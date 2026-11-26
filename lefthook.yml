@@ -31,7 +31,7 @@ pre-commit:
             glob: "**/*.md"
             # Vendored CLI-managed OpenSpec skills (see .fdignore): same
             # documented exclusion as the fd-driven gates.
-            exclude: ".agents/skills/openspec-*/**"
+            exclude: ".agents/skills/openspec*/**"
             run: |
               NPM_CONFIG_PREFIX="$(mise where npm:remark-cli)" mise exec -- remark {files} --no-stdout --frail --quiet
               mise exec -- markdownlint-cli2 --no-globs {files}
@@ -73,7 +73,7 @@ pre-commit:
             # runner stages them into their own workdir and environment, so
             # repository mypy does not check their internals.
             exclude:
-              - ".agents/skills/openspec-*/**"
+              - ".agents/skills/openspec*/**"
               - "apps/**"
               - "evals/live/**"
             run: mise exec -- uv run --locked mypy {files}
@@ -102,7 +102,7 @@ pre-commit:
             # Same live-fixture boundary as the types job: fixture tests run
             # in the scenario's own environment via the live runner.
             exclude:
-              - ".agents/skills/openspec-*/**"
+              - ".agents/skills/openspec*/**"
               - "apps/**"
               - "evals/live/**"
             # Changed test files run directly; a staged module with no
