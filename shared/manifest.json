@@ -24,8 +24,8 @@
         "target": "portable_gitlab/mr_publication.py"
       },
       {
-        "source": "references/portable_gitlab/review_semver.py",
-        "target": "portable_gitlab/review_semver.py"
+        "source": "references/portable_gitlab/release_inventory.py",
+        "target": "portable_gitlab/release_inventory.py"
       },
       {
         "source": "references/portable_gitlab/artifact-contracts-v2.schema.json",
@@ -735,8 +735,16 @@
       "destination": "release-prepare/scripts/portable_runtime/contract.py"
     },
     {
+      "source": "references/portable_gitlab/release_inventory.py",
+      "destination": "release-prepare/scripts/portable_runtime/release_inventory.py"
+    },
+    {
       "source": "references/portable_gitlab/contract.py",
       "destination": "release-review/scripts/portable_runtime/contract.py"
+    },
+    {
+      "source": "references/portable_gitlab/release_inventory.py",
+      "destination": "release-review/scripts/portable_runtime/release_inventory.py"
     },
     {
       "source": "references/portable_gitlab/contracts-v2.md",
@@ -757,18 +765,6 @@
     {
       "source": "references/portable_gitlab/mr_publication.py",
       "destination": "mr-prepare/scripts/portable_runtime/mr_publication.py"
-    },
-    {
-      "source": "references/portable_gitlab/review_semver.py",
-      "destination": "mr-prepare/scripts/portable_runtime/review_semver.py"
-    },
-    {
-      "source": "references/portable_gitlab/review_semver.py",
-      "destination": "release-prepare/scripts/portable_runtime/review_semver.py"
-    },
-    {
-      "source": "references/portable_gitlab/review_semver.py",
-      "destination": "release-review/scripts/portable_runtime/review_semver.py"
     },
     {
       "source": "references/python_runtime/__init__.py",

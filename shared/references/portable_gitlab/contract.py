@@ -206,6 +206,7 @@ LABEL_VALUE_ALIASES = {
         "community": "inner_source",
     },
 }
+RELEASE_PROFILES = {"release-prepare", "release-review"}
 PROFILES = {
     "task-triage": {"issues"},
     "task-review": {"issues", "merge_requests"},
@@ -227,6 +228,15 @@ ARTIFACT_KINDS = {
 
 class WorkflowError(ValueError):
     """Expected contract or collection failure."""
+
+
+def release_inventory_module() -> Any:
+    """Load the shared release inventory from the materialized runtime."""
+    try:
+        from . import release_inventory as module
+    except ImportError:  # direct file loading by tests
+        module = importlib.import_module("release_inventory")
+    return module
 
 
 class ContractArgumentParser(argparse.ArgumentParser):
@@ -592,13 +602,11 @@ def is_sha(value: object, *, nullable: bool = False) -> bool:
 
 
 def component_is_valid(value: object) -> bool:
-    if not isinstance(value, dict) or set(value) != {
-        "items",
-        "complete",
-        "errors",
-        "pages",
-        "truncated",
-    }:
+    if not isinstance(value, dict):
+        return False
+    required = {"items", "complete", "errors", "pages", "truncated"}
+    keys = set(value)
+    if keys != required and keys != required | {"applicable"}:
         return False
     return (
         isinstance(value["items"], list)
@@ -608,6 +616,7 @@ def component_is_valid(value: object) -> bool:
         and isinstance(value["pages"], int)
         and value["pages"] >= 0
         and isinstance(value["truncated"], bool)
+        and ("applicable" not in value or isinstance(value["applicable"], bool))
     )
 
 
@@ -1101,7 +1110,7 @@ def release_content_template(bundle_file: str, inventory_file: str) -> dict[str,
     source = regular_file(Path(bundle_file), "evidence snapshot")
     _, bundle = artifact_payload(source, "evidence_snapshot")
     root = artifact_root(Path(str(bundle["artifact_root"])))
-    inventory_module = importlib.import_module("release_inventory")
+    inventory_module = release_inventory_module()
     _, release_inventory, _inventory_digest = inventory_module.validate_inventory_binding(
         inventory_file, source
     )
@@ -1265,7 +1274,7 @@ def rebind_release_plan(plan_value: str) -> dict[str, object]:
         locale=cast("str", baseline.get("project", {}).get("locale", "en")),
     )
     source = Path(str(bundle["preview_artifact_path"]))
-    inventory_module = importlib.import_module("release_inventory")
+    inventory_module = release_inventory_module()
     previous_ref = (
         cast("str", previous_inventory.get("previous_ref"))
         if previous_inventory.get("previous_ref_explicit")
@@ -1697,10 +1706,13 @@ def validate_v2_artifact(value: dict[str, Any], kind: str) -> None:
                 "project",
                 "object",
                 "labels",
+                "label_catalog",
                 "changed_files",
                 "commits",
                 "pipelines",
                 "discussions",
+                "merge_policy",
+                "gaps",
                 "head_sha",
                 "base_sha",
                 "start_sha",
@@ -1728,6 +1740,9 @@ def validate_v2_artifact(value: dict[str, Any], kind: str) -> None:
                 component_is_valid(payload[key])
                 for key in ("labels", "changed_files", "commits", "pipelines", "discussions")
             )
+            or not label_catalog_is_valid(payload["label_catalog"])
+            or not merge_policy_is_valid(payload["merge_policy"])
+            or not gaps_are_valid(payload["gaps"])
             or not all(
                 is_sha(payload[key], nullable=True) for key in ("head_sha", "base_sha", "start_sha")
             )
@@ -1765,6 +1780,7 @@ def validate_v2_artifact(value: dict[str, Any], kind: str) -> None:
             "milestone_candidates",
             "work_item_candidates",
             "collection_completeness",
+            "gaps",
             "errors",
             "warnings",
             "complete",
@@ -1812,6 +1828,7 @@ def validate_v2_artifact(value: dict[str, Any], kind: str) -> None:
                     "warnings",
                 )
             )
+            or not gaps_are_valid(payload["gaps"])
             or not isinstance(payload["collection_completeness"], dict)
             or set(payload["collection_completeness"])
             != {"component_merge_requests", "project_milestones", "work_items"}
@@ -1831,6 +1848,7 @@ def validate_v2_artifact(value: dict[str, Any], kind: str) -> None:
                 "reviewers",
                 "milestone_candidates",
                 "work_item_candidates",
+                "gaps",
                 "errors",
                 "warnings",
             }
@@ -2357,14 +2375,18 @@ def component(
     errors: list[str] | None = None,
     pages: int = 0,
     truncated: bool = False,
+    applicable: bool | None = None,
 ) -> dict[str, object]:
-    return {
+    value: dict[str, object] = {
         "items": items or [],
         "complete": complete,
         "errors": errors or [],
         "pages": pages,
         "truncated": truncated,
     }
+    if applicable is not None:
+        value["applicable"] = applicable
+    return value
 
 
 def select_exact_pipeline(pipelines: dict[str, object], head_sha: str) -> dict[str, Any] | None:
@@ -2538,6 +2560,123 @@ def collect_pipeline_jobs(
     }
 
 
+def label_catalog_component(labels: dict[str, object]) -> dict[str, object]:
+    """Project labels with their semantic role and value, complete or not."""
+    items: list[dict[str, object]] = []
+    for value in cast("list[object]", labels.get("items", [])):
+        if not isinstance(value, dict) or not nonempty_string(value.get("name")):
+            continue
+        semantics = label_semantics(value)
+        description = value.get("description")
+        items.append(
+            {
+                "name": value["name"],
+                "description": description if isinstance(description, str) else None,
+                "semantic_role": semantics[0] if semantics is not None else None,
+                "semantic_value": semantics[1] if semantics is not None else None,
+            }
+        )
+    return {"items": items, "complete": labels.get("complete") is True}
+
+
+def label_catalog_is_valid(value: object) -> bool:
+    if not isinstance(value, dict) or set(value) != {"items", "complete"}:
+        return False
+    if not isinstance(value["items"], list) or not isinstance(value["complete"], bool):
+        return False
+    for item in cast("list[object]", value["items"]):
+        if (
+            not isinstance(item, dict)
+            or set(item) != {"name", "description", "semantic_role", "semantic_value"}
+            or not nonempty_string(item.get("name"))
+            or not (item.get("description") is None or isinstance(item.get("description"), str))
+            or not (item.get("semantic_role") is None or isinstance(item.get("semantic_role"), str))
+            or not (
+                item.get("semantic_value") is None or isinstance(item.get("semantic_value"), str)
+            )
+        ):
+            return False
+    return True
+
+
+def project_merge_policy(project: dict[str, object]) -> dict[str, object]:
+    """The project merge setting that decides whether a thread blocks merge."""
+    value = project.get("only_allow_merge_if_all_discussions_are_resolved")
+    if isinstance(value, bool):
+        return {"all_threads_resolved": value, "complete": True, "reason": None}
+    return {
+        "all_threads_resolved": None,
+        "complete": False,
+        "reason": "the project merge-thread setting is unavailable",
+    }
+
+
+def merge_policy_is_valid(value: object) -> bool:
+    return (
+        isinstance(value, dict)
+        and set(value) == {"all_threads_resolved", "complete", "reason"}
+        and (
+            value["all_threads_resolved"] is None or isinstance(value["all_threads_resolved"], bool)
+        )
+        and isinstance(value["complete"], bool)
+        and (value["reason"] is None or nonempty_string(value["reason"]))
+        and (value["all_threads_resolved"] is not None or value["complete"] is False)
+    )
+
+
+EVIDENCE_GAP_AFFECTS = {
+    "labels": ["label catalog"],
+    "changed_files": ["changed files"],
+    "commits": ["commits"],
+    "pipelines": ["pipelines"],
+    "discussions": ["discussions"],
+    "merge_policy": ["merge-thread policy"],
+}
+
+
+def evidence_gaps(bundle: dict[str, object]) -> list[dict[str, object]]:
+    """Per-field evidence gaps that never suppress independent conclusions."""
+    components = bundle.get("components_complete")
+    gaps: list[dict[str, object]] = []
+    if isinstance(components, dict):
+        for field, complete in cast("dict[str, bool]", components).items():
+            if complete:
+                continue
+            gaps.append(
+                {
+                    "field": field,
+                    "reason": f"{field} evidence collection is incomplete",
+                    "affects": EVIDENCE_GAP_AFFECTS.get(field, [field]),
+                }
+            )
+    policy = bundle.get("merge_policy")
+    if isinstance(policy, dict) and policy.get("complete") is not True:
+        gaps.append(
+            {
+                "field": "merge_policy",
+                "reason": str(policy.get("reason") or "the merge-thread policy is unavailable"),
+                "affects": EVIDENCE_GAP_AFFECTS["merge_policy"],
+            }
+        )
+    return gaps
+
+
+def gaps_are_valid(value: object) -> bool:
+    if not isinstance(value, list):
+        return False
+    for item in cast("list[object]", value):
+        if (
+            not isinstance(item, dict)
+            or set(item) != {"field", "reason", "affects"}
+            or not nonempty_string(item.get("field"))
+            or not nonempty_string(item.get("reason"))
+            or not isinstance(item.get("affects"), list)
+            or not all(nonempty_string(entry) for entry in cast("list[object]", item["affects"]))
+        ):
+            return False
+    return True
+
+
 def collect(
     target: dict[str, object], profile: str, *, persist: bool = True, locale: str = "en"
 ) -> dict[str, object]:
@@ -2664,13 +2803,21 @@ def collect(
                         pages=cast("int", commits["pages"]),
                         truncated=True,
                     )
-                pipelines = paginated(
-                    hostname,
-                    f"projects/{project_id}/pipelines?sha={urlquote(head_sha, safe='')}",
+                pipelines = (
+                    component(applicable=False)
+                    if profile in RELEASE_PROFILES
+                    else paginated(
+                        hostname,
+                        f"projects/{project_id}/pipelines?sha={urlquote(head_sha, safe='')}",
+                    )
                 )
             else:
-                pipelines = component(
-                    complete=False, errors=["exact head SHA is unavailable"], truncated=True
+                pipelines = (
+                    component(applicable=False)
+                    if profile in RELEASE_PROFILES
+                    else component(
+                        complete=False, errors=["exact head SHA is unavailable"], truncated=True
+                    )
                 )
                 commits = component(
                     complete=False, errors=["exact head SHA is unavailable"], truncated=True
@@ -2707,6 +2854,9 @@ def collect(
                 "discussions": bool(discussions["complete"]),
             },
         }
+    bundle["label_catalog"] = label_catalog_component(labels)
+    bundle["merge_policy"] = project_merge_policy(project)
+    bundle["gaps"] = evidence_gaps(bundle)
     components_complete = cast("dict[str, bool]", bundle["components_complete"])
     if profile == "mr-prepare":
         from .mr_publication import collect_templates
@@ -3586,7 +3736,7 @@ def scaffold(
     if profile == "release-prepare":
         if inventory_file is None:
             raise WorkflowError("release publication plan requires --inventory")
-        inventory_module = importlib.import_module("release_inventory")
+        inventory_module = release_inventory_module()
         _, release_inventory, inventory_digest = inventory_module.validate_inventory_binding(
             inventory_file, source
         )
@@ -3774,7 +3924,7 @@ def plan_context(
         inventory_digest = plan.get("inventory_digest")
         if not is_digest(inventory_digest):
             raise WorkflowError("release publication plan inventory digest is invalid")
-        inventory_module = importlib.import_module("release_inventory")
+        inventory_module = release_inventory_module()
         inventory_path = root / "artifacts" / "release_inventory" / f"{inventory_digest}.json"
         _, release_inventory, actual_inventory_digest = inventory_module.validate_inventory_binding(
             inventory_path, source
@@ -3908,7 +4058,7 @@ def finalize_plan(
         plan_label_review is None or plan_label_review.get("complete") is True
     )
     if release_inventory is not None:
-        inventory_module = importlib.import_module("release_inventory")
+        inventory_module = release_inventory_module()
         current_inventory = inventory_module.refresh_inventory(release_inventory, source)
         if inventory_module.inventory_fingerprint(
             release_inventory
@@ -4014,7 +4164,7 @@ def post_merge_plan(
             "release merge request is not completely merged at the approved original head"
         )
     evidence_path, evidence_digest = write_artifact(root, "evidence_snapshot", current)
-    inventory_module = importlib.import_module("release_inventory")
+    inventory_module = release_inventory_module()
     previous_ref = inventory.get("previous_ref") if inventory.get("previous_ref_explicit") else None
     current_inventory = inventory_module.collect_inventory(
         current,
@@ -4323,7 +4473,7 @@ def run(profile: str, expected: set[str], argv: list[str] | None = None) -> int:
             elif args.command == "finalize":
                 mr_locale = input_payload.get("mr_content", {}).get("locale", "en")
         if args.command == "inventory":
-            inventory_module = importlib.import_module("release_inventory")
+            inventory_module = release_inventory_module()
             inventory_result = inventory_module.prepare_inventory(
                 args.evidence,
                 args.repo_root,

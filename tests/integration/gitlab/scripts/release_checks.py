@@ -193,6 +193,30 @@ def run_actor(
         actor=actor,
     )
     inventory = json.loads(Path(inventory_result["artifact_path"]).read_text())["payload"]
+    evidence_payload = json.loads(Path(evidence["artifact_path"]).read_text())["payload"]
+    project = stand.request("GET", prefix)
+    verify(
+        evidence_payload["pipelines"].get("applicable") is False
+        and evidence_payload["pipelines"]["items"] == [],
+        "Release evidence requested or reported pipelines",
+    )
+    verify(
+        evidence_payload["merge_policy"]["all_threads_resolved"]
+        == project["only_allow_merge_if_all_discussions_are_resolved"]
+        and evidence_payload["merge_policy"]["complete"] is True,
+        "Release evidence lost the project merge-thread setting",
+    )
+    verify(
+        evidence_payload["label_catalog"]["complete"] is True
+        and {"type::release", "semver::patch"}
+        <= {item["name"] for item in evidence_payload["label_catalog"]["items"]},
+        "Release evidence lost the complete project label catalog",
+    )
+    verify(
+        inventory["gaps"] == []
+        and all(item.get("pipelines_applicable") is False for item in inventory["merge_requests"]),
+        "Complete release inventory reported a gap or collected component pipelines",
+    )
     verify(
         inventory["complete"]
         and inventory["head_sha"] == f["head"]

@@ -12,9 +12,12 @@ from typing import TYPE_CHECKING, Any, cast
 from urllib.parse import quote as urlquote
 
 if TYPE_CHECKING:
-    from shared.references.portable_gitlab import contract as portable
+    from . import contract as portable
 else:
-    from portable_runtime import contract as portable
+    try:
+        from . import contract as portable
+    except ImportError:  # direct file loading by tests
+        from portable_runtime import contract as portable
 
 DEFAULT_WORKERS = 8
 MAX_WORKERS = 32
@@ -358,50 +361,19 @@ def collect_component_merge_request(
         closes_issues.append(item)
     closes_issues.sort(key=lambda item: valid_iid(item.get("iid")) or 0)
 
-    pipelines, pipeline_errors, pipelines_complete = paginated_items(
-        hostname, f"{base}/pipelines", "component_mr_pipelines_api", iid=iid
-    )
-    errors.extend(pipeline_errors)
-    pipeline_items: list[dict[str, Any]] = []
-    diff_refs = details.get("diff_refs")
-    pipeline_head_sha = diff_refs.get("head_sha") if isinstance(diff_refs, dict) else None
-    if not isinstance(pipeline_head_sha, str) or not pipeline_head_sha:
-        errors.append(
-            collection_error(
-                "component_mr_pipelines_format",
-                "component MR has no exact pipeline head SHA",
-                iid=iid,
-            )
-        )
-        pipelines_complete = False
-    for index, item in enumerate(pipelines):
-        if not isinstance(item, dict):
-            errors.append(
-                collection_error(
-                    "component_mr_pipelines_format",
-                    "pipeline entry is not an object",
-                    iid=iid,
-                    entry_index=index,
-                )
-            )
-            pipelines_complete = False
-            continue
-        if item.get("sha") == pipeline_head_sha:
-            pipeline_items.append(item)
-    pipeline_items.sort(key=lambda item: int(item.get("id", 0)))
     details.update(
         {
             "approved_by": approved_by,
             "discussions": discussions,
             "notes": notes,
             "closes_issues": closes_issues,
-            "pipelines": pipeline_items,
-            "pipeline_head_sha": pipeline_head_sha,
+            "pipelines": [],
+            "pipeline_head_sha": None,
+            "pipelines_applicable": False,
             "collection_complete": not errors
             and discussions_complete
             and notes_complete
-            and closes_complete
-            and pipelines_complete,
+            and closes_complete,
         }
     )
     return iid, details, errors, not errors
@@ -1067,6 +1039,9 @@ def collect_inventory(
         "project_milestones": project_milestones_complete,
         "work_items": release_closes_complete and work_items_complete,
     }
+    gaps = inventory_gaps(
+        errors, collection_completeness, cast("list[dict[str, Any]]", evidence.get("gaps", []))
+    )
     return {
         "schema_version": portable.ARTIFACT_VERSION,
         "profile": "release-prepare",
@@ -1091,6 +1066,7 @@ def collect_inventory(
         "milestone_candidates": milestones,
         "work_item_candidates": work_items,
         "collection_completeness": collection_completeness,
+        "gaps": gaps,
         "errors": errors,
         "warnings": warnings,
         "complete": not errors and all(collection_completeness.values()),
@@ -1104,10 +1080,82 @@ def collect_inventory(
             "reviewers": len(reviewers),
             "milestone_candidates": len(milestones),
             "work_item_candidates": len(work_items),
+            "gaps": len(gaps),
             "errors": len(errors),
             "warnings": len(warnings),
         },
     }
+
+
+INVENTORY_GAP_AFFECTS = {
+    "release_mr_evidence": ["inventory completeness"],
+    "commit_merge_requests": ["commits", "merge_requests"],
+    "component_merge_requests": [
+        "merge_requests",
+        "contributors",
+        "reviewers",
+        "work_item_candidates",
+    ],
+    "milestone_candidates": ["milestone_candidates"],
+    "work_item_candidates": ["work_item_candidates"],
+}
+
+
+def gap_field(scope: str) -> str:
+    if scope.startswith("commit_merge_requests"):
+        return "commit_merge_requests"
+    if scope.startswith(("component_mr", "component_mr_limit")):
+        return "component_merge_requests"
+    if scope.startswith(("project_milestones", "milestone")):
+        return "milestone_candidates"
+    if scope.startswith(("work_item", "release_mr_closes_issues")):
+        return "work_item_candidates"
+    if scope == "release_mr_evidence":
+        return "release_mr_evidence"
+    return scope
+
+
+def inventory_gaps(
+    errors: list[dict[str, Any]],
+    collection_completeness: dict[str, bool],
+    evidence_gaps: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Per-field gaps that never suppress conclusions from complete fields."""
+    gaps: dict[str, dict[str, Any]] = {}
+    for gap in evidence_gaps:
+        field = gap.get("field")
+        if isinstance(field, str) and field:
+            gaps[field] = gap
+    for error in errors:
+        scope = error.get("scope")
+        if not isinstance(scope, str) or not scope:
+            continue
+        field = gap_field(scope)
+        if field in gaps:
+            continue
+        message = error.get("message")
+        gaps[field] = {
+            "field": field,
+            "reason": portable.redact(message if isinstance(message, str) else scope),
+            "affects": INVENTORY_GAP_AFFECTS.get(field, [field]),
+        }
+    for field, complete in collection_completeness.items():
+        if complete:
+            continue
+        gap_field_name = {
+            "component_merge_requests": "component_merge_requests",
+            "project_milestones": "milestone_candidates",
+            "work_items": "work_item_candidates",
+        }[field]
+        gaps.setdefault(
+            gap_field_name,
+            {
+                "field": gap_field_name,
+                "reason": f"{field} collection is incomplete",
+                "affects": INVENTORY_GAP_AFFECTS[gap_field_name],
+            },
+        )
+    return [gaps[field] for field in sorted(gaps)]
 
 
 def prepare_inventory(

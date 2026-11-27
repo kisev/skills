@@ -949,3 +949,12 @@ def test_code_simplify_prevention_and_audit_contract() -> None:
         "never becomes a new finding or a `minimum_fix`",
     ):
         assert marker in criteria, marker
+
+
+def test_release_skills_materialize_one_shared_inventory_without_dead_payload() -> None:
+    canonical = (ROOT / "shared/references/portable_gitlab/release_inventory.py").read_bytes()
+    for skill in ("release-prepare", "release-review"):
+        runtime = BUILT_SKILLS / skill / "scripts/portable_runtime"
+        assert (runtime / "release_inventory.py").read_bytes() == canonical, skill
+        assert not (runtime / "review_semver.py").exists(), skill
+    assert not (ROOT / "shared/references/portable_gitlab/review_semver.py").exists()

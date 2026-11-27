@@ -103,7 +103,7 @@ base_sha = os.environ.get("FAKE_BASE_SHA", "a")
 start_sha = os.environ.get("FAKE_START_SHA", "b")
 changed_path = os.environ.get("FAKE_CHANGED_PATH")
 if endpoint.startswith("projects/group%2Fproject"):
-    value = {{"id": 19, "path_with_namespace": "group/project", "default_branch": "main", "merge_requests_template": os.environ.get("FAKE_MR_DEFAULT_TEMPLATE")}}
+    value = {{"id": 19, "path_with_namespace": "group/project", "default_branch": "main", "merge_requests_template": os.environ.get("FAKE_MR_DEFAULT_TEMPLATE"), "only_allow_merge_if_all_discussions_are_resolved": True}}
 elif endpoint == "projects/19/repository/commits/main":
     value = {{"id": "a"}}
 elif endpoint == "projects/19/repository/branches/main":
@@ -807,6 +807,7 @@ print(json.dumps(value))
                     "reviewers": 0,
                     "milestone_candidates": 0,
                     "work_item_candidates": 3,
+                    "gaps": 0,
                     "errors": 0,
                     "warnings": 0,
                 },
@@ -1472,11 +1473,63 @@ print(json.dumps(value))
             patch.dict(os.environ, {"XDG_STATE_HOME": temporary}),
             patch.object(module, "glab_json", side_effect=fake),
         ):
-            bundle = module.collect(target, "release-review")
+            bundle = module.collect(target, "task-review")
         self.assertTrue(bundle["retrieval_complete"])
         self.assertIn("projects/19/pipelines?sha=c&per_page=100&page=1", calls)
         self.assertNotIn("projects/19/merge_requests/7/pipelines?per_page=100&page=1", calls)
         self.assertIn("projects/19/merge_requests/7/commits?per_page=100&page=1", calls)
+        self.assertNotIn("applicable", bundle["pipelines"])
+
+    def test_release_profiles_skip_pipeline_collection(self) -> None:
+        module = load_module(
+            ROOT / "shared/references/portable_gitlab/contract.py", "canonical_gitlab_release"
+        )
+        target = {
+            "url": "https://gitlab.example/group/project/-/merge_requests/7",
+            "hostname": "gitlab.example",
+            "project_path": "group/project",
+            "kind": "merge_requests",
+            "iid": 7,
+        }
+        calls: list[str] = []
+
+        def fake(_hostname: str, endpoint: str) -> object:
+            calls.append(endpoint)
+            if endpoint.startswith("projects/group%2Fproject"):
+                return {
+                    "id": 19,
+                    "only_allow_merge_if_all_discussions_are_resolved": True,
+                }
+            if endpoint == "projects/19/merge_requests/7":
+                return {
+                    "iid": 7,
+                    "labels": [],
+                    "diff_refs": {"base_sha": "a", "start_sha": "b", "head_sha": "c"},
+                }
+            if endpoint == "projects/19/merge_requests/7/changes":
+                return {
+                    "changes": [],
+                    "diff_refs": {"base_sha": "a", "start_sha": "b", "head_sha": "c"},
+                }
+            if endpoint.startswith("projects/19/merge_requests/7/commits"):
+                return [{"id": "c"}]
+            return []
+
+        with (
+            tempfile.TemporaryDirectory() as temporary,
+            patch.dict(os.environ, {"XDG_STATE_HOME": temporary}),
+            patch.object(module, "glab_json", side_effect=fake),
+        ):
+            bundle = module.collect(target, "release-review")
+        self.assertTrue(bundle["retrieval_complete"])
+        self.assertNotIn("projects/19/pipelines?sha=c&per_page=100&page=1", calls)
+        self.assertFalse(bundle["pipelines"]["applicable"])
+        self.assertEqual(bundle["pipelines"]["items"], [])
+        self.assertTrue(bundle["pipelines"]["complete"])
+        self.assertEqual(
+            bundle["merge_policy"],
+            {"all_threads_resolved": True, "complete": True, "reason": None},
+        )
 
     def test_collect_pipeline_jobs_redacts_traces_and_traverses_downstreams(self) -> None:
         module = load_module(

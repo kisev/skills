@@ -17,6 +17,16 @@ claims, prior decisions, open questions, and a thread registry to one evidence
 digest. `publication_plan` binds its evidence digest. `analysis_report` records
 `run_id`, `session_id`, and findings bound to the selected evidence.
 
+Release evidence carries the complete paginated project label catalog as
+`label_catalog` with its semantic role/value projection, the project
+all-threads-resolved merge setting as `merge_policy`, and a per-field `gaps`
+list. Each gap names the uncollected field, its reason, and the conclusions it
+affects; a gap never suppresses conclusions from complete fields. Release
+profiles mark `pipelines` not applicable and request no pipeline endpoint,
+while other profiles keep their existing pipeline collection. Release
+inventories carry the same `gaps` contract and mark component-MR pipelines not
+applicable.
+
 Release and legacy MR publication plans may contain a semantic `label_review`.
 It maps closed semantic roles and values to unique labels from the complete
 project and inherited-group catalog, preserves unknown labels, and records only

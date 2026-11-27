@@ -32,7 +32,50 @@
         "complete": { "type": "boolean" },
         "errors": { "type": "array", "items": { "type": "string" } },
         "pages": { "type": "integer", "minimum": 0 },
-        "truncated": { "type": "boolean" }
+        "truncated": { "type": "boolean" },
+        "applicable": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "evidence_gap": {
+      "type": "object",
+      "required": ["field", "reason", "affects"],
+      "properties": {
+        "field": { "type": "string", "minLength": 1 },
+        "reason": { "type": "string", "minLength": 1 },
+        "affects": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+      },
+      "additionalProperties": false
+    },
+    "label_catalog": {
+      "type": "object",
+      "required": ["items", "complete"],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "description", "semantic_role", "semantic_value"],
+            "properties": {
+              "name": { "type": "string", "minLength": 1 },
+              "description": { "type": ["string", "null"] },
+              "semantic_role": { "type": ["string", "null"] },
+              "semantic_value": { "type": ["string", "null"] }
+            },
+            "additionalProperties": false
+          }
+        },
+        "complete": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "merge_policy": {
+      "type": "object",
+      "required": ["all_threads_resolved", "complete", "reason"],
+      "properties": {
+        "all_threads_resolved": { "type": ["boolean", "null"] },
+        "complete": { "type": "boolean" },
+        "reason": { "type": ["string", "null"] }
       },
       "additionalProperties": false
     },
@@ -957,6 +1000,7 @@
         "reviewers",
         "milestone_candidates",
         "work_item_candidates",
+        "gaps",
         "errors",
         "warnings"
       ],
@@ -968,6 +1012,7 @@
         "reviewers": { "type": "integer", "minimum": 0 },
         "milestone_candidates": { "type": "integer", "minimum": 0 },
         "work_item_candidates": { "type": "integer", "minimum": 0 },
+        "gaps": { "type": "integer", "minimum": 0 },
         "errors": { "type": "integer", "minimum": 0 },
         "warnings": { "type": "integer", "minimum": 0 }
       },
@@ -1052,10 +1097,13 @@
                 "project",
                 "object",
                 "labels",
+                "label_catalog",
                 "changed_files",
                 "commits",
                 "pipelines",
                 "discussions",
+                "merge_policy",
+                "gaps",
                 "head_sha",
                 "base_sha",
                 "start_sha",
@@ -1073,10 +1121,13 @@
                 "project": { "type": "object" },
                 "object": { "type": "object" },
                 "labels": { "$ref": "#/$defs/component" },
+                "label_catalog": { "$ref": "#/$defs/label_catalog" },
                 "changed_files": { "$ref": "#/$defs/component" },
                 "commits": { "$ref": "#/$defs/component" },
                 "pipelines": { "$ref": "#/$defs/component" },
                 "discussions": { "$ref": "#/$defs/component" },
+                "merge_policy": { "$ref": "#/$defs/merge_policy" },
+                "gaps": { "type": "array", "items": { "$ref": "#/$defs/evidence_gap" } },
                 "head_sha": { "anyOf": [{ "$ref": "#/$defs/sha" }, { "type": "null" }] },
                 "base_sha": { "anyOf": [{ "$ref": "#/$defs/sha" }, { "type": "null" }] },
                 "start_sha": { "anyOf": [{ "$ref": "#/$defs/sha" }, { "type": "null" }] },
@@ -1144,6 +1195,7 @@
                 "milestone_candidates",
                 "work_item_candidates",
                 "collection_completeness",
+                "gaps",
                 "errors",
                 "warnings",
                 "complete",
@@ -1187,6 +1239,7 @@
                     "work_items": { "type": "boolean" }
                   }
                 },
+                "gaps": { "type": "array", "items": { "$ref": "#/$defs/evidence_gap" } },
                 "errors": { "type": "array" },
                 "warnings": { "type": "array" },
                 "complete": { "type": "boolean" },

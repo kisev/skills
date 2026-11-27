@@ -11,7 +11,7 @@ import pytest
 from shared.references.portable_gitlab import contract as portable_contract
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / "skills/release-prepare/scripts/release_inventory.py"
+SCRIPT = ROOT / "shared/references/portable_gitlab/release_inventory.py"
 
 
 class WorkflowError(Exception):
@@ -388,5 +388,120 @@ def test_failed_required_collection_is_redacted_and_incomplete(inventory: Any) -
             "project_id": 19,
             "iid": 1,
             "message": "request [REDACTED] failed",
+        }
+    ]
+
+
+def test_work_item_gap_preserves_commit_conclusions(inventory: Any) -> None:
+    gaps = inventory.inventory_gaps(
+        [{"scope": "work_item_links_api", "iid": 1, "message": "request secret failed"}],
+        {
+            "component_merge_requests": True,
+            "project_milestones": True,
+            "work_items": False,
+        },
+        [],
+    )
+
+    assert gaps == [
+        {
+            "field": "work_item_candidates",
+            "reason": "request [REDACTED] failed",
+            "affects": ["work_item_candidates"],
+        }
+    ]
+
+
+def test_unsupported_label_intent_is_preserved_without_a_delta() -> None:
+    intent = {
+        "change_type": "release",
+        "workflow_state": None,
+        "urgency": None,
+        "impact": None,
+        "compatibility": "major",
+        "origin": None,
+    }
+    bundle = {
+        "labels": {
+            "items": [
+                {
+                    "name": "kind::release",
+                    "description": "semantic-role: change_type; semantic-value: release",
+                },
+                {
+                    "name": "semver::minor",
+                    "description": "semantic-role: compatibility; semantic-value: minor",
+                },
+            ],
+            "complete": True,
+        },
+        "object": {"labels": []},
+    }
+
+    review = portable_contract.review_labels(bundle, intent)
+
+    assert review["add"] == ["kind::release"]
+    assert set(review["add"]).issubset({"kind::release", "semver::minor"})
+    assert review["remove"] == []
+    assert review["complete"] is True
+    compatibility = next(item for item in review["decisions"] if item["role"] == "compatibility")
+    assert compatibility["desired_label"] is None
+    assert compatibility["action"] == "unsupported"
+
+
+def test_label_catalog_exposes_semantic_roles_and_values() -> None:
+    catalog = portable_contract.label_catalog_component(
+        {
+            "items": [
+                {
+                    "name": "kind::release",
+                    "description": "semantic-role: change_type; semantic-value: release",
+                },
+                {"name": "unstructured"},
+            ],
+            "complete": True,
+        }
+    )
+
+    assert catalog == {
+        "items": [
+            {
+                "name": "kind::release",
+                "description": "semantic-role: change_type; semantic-value: release",
+                "semantic_role": "change_type",
+                "semantic_value": "release",
+            },
+            {
+                "name": "unstructured",
+                "description": None,
+                "semantic_role": None,
+                "semantic_value": None,
+            },
+        ],
+        "complete": True,
+    }
+
+
+def test_merge_policy_reports_enabled_disabled_and_unavailable() -> None:
+    assert portable_contract.project_merge_policy(
+        {"only_allow_merge_if_all_discussions_are_resolved": True}
+    ) == {"all_threads_resolved": True, "complete": True, "reason": None}
+    assert portable_contract.project_merge_policy(
+        {"only_allow_merge_if_all_discussions_are_resolved": False}
+    ) == {"all_threads_resolved": False, "complete": True, "reason": None}
+    unavailable = portable_contract.project_merge_policy({})
+    assert unavailable["all_threads_resolved"] is None
+    assert unavailable["complete"] is False
+    assert unavailable["reason"]
+    assert portable_contract.evidence_gaps(
+        {
+            "components_complete": {"labels": True},
+            "merge_policy": unavailable,
+        }
+    ) == [
+        {
+            "field": "merge_policy",
+            "reason": str(unavailable["reason"]),
+            "affects": ["merge-thread policy"],
         }
     ]
