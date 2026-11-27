@@ -1,0 +1,35 @@
+# Tasks
+
+## 1. Remove release automation from the runbook
+
+- [ ] 1.1 Remove the `post_merge` stage, merge command, GitLab Release command, and work-item commands from release planning and verify the release integration checks show no mutation after the announcement thread
+- [ ] 1.2 Remove `work_items` from the release content template, prefill, validation, and fixtures and verify `tests/test_release_authoring_surfaces.py` and `tests/test_application_workflows.py` pass
+- [ ] 1.3 Remove pipeline consumption and CI reporting from release preparation and verify no release runbook section mentions a pipeline or exact-SHA CI status
+
+## 2. Formatting contract
+
+- [ ] 2.1 Expose unsupported label intents as gaps, keep label mapping to the existing catalog, and verify tests reject label creation and near-match substitution
+- [ ] 2.2 Make contributor and reviewer sections conditional on the current description or local template, remove them from `release-examples.md`, and verify the fallback examples contain no people sections
+- [ ] 2.3 Create the announcement as a resolvable discussion thread, report the project all-threads-resolved setting, and verify the fake-GLab workflow test asserts the exact command and thread behavior
+- [ ] 2.4 Report each uncollected field locally in the runbook and chat summary and verify a failed people or label read leaves unrelated formatting commands usable
+
+## 3. Humanize fallback and dependencies
+
+- [ ] 3.1 Add `humanize-patterns.md` to the release-prepare manifest, change the relation to `recommends`, and verify `task generate:check` plus the relation contract test pass
+- [ ] 3.2 Apply the bundled humanize patterns when the skill is absent and verify the workflow test covers the fallback and the final AI-tell check
+
+## 4. Skill text and documentation
+
+- [ ] 4.1 Rewrite `skills/release-prepare/SKILL.source.md` and `references/workflow.md` for the formatting-only contract and verify the root skill contract tests cover the new boundaries
+- [ ] 4.2 Rewrite `docs/reference/release-prepare.md` and `docs/ru/reference/release-prepare.md` without finalize, rebind, post-merge, merge, release, or CI stages and verify `task docs:check` and `task locale:check` pass
+- [ ] 4.3 Update the release-preparation evals and trigger invariants for the formatting-only contract and verify the scenario files validate
+
+## 5. Integration and verification
+
+- [ ] 5.1 Update `tests/integration/gitlab/scripts/release_checks.py` for formatting-only commands, announcement thread, labels, milestone, and gaps, then verify the release integration checks pass as both roles
+- [ ] 5.2 Run `task check`, `task gates:check`, `task generate:check`, and `openspec validate --changes --strict`
+- [ ] 5.3 Run the full pressure scenario for `release-prepare` through the live-runs system and record the result
+
+## Workflow follow-up
+
+- Apply after `spec-release-evidence` and before `spec-release-review`.

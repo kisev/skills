@@ -2,22 +2,25 @@
 
 ## Why
 
-release-prepare — core skill confirmed in the foundation renegotiation (see `renegotiate-foundation`): frequently used and staying. This change gives the component its exhaustive
-specification and executes the renegotiation decisions that concern it.
+`release-prepare` currently prepares a full release chain: pre-merge formatting, merge, post-merge GitLab Release, work-item closures, and pipeline reporting. The skill's job is narrower: prepare the release MR formatting so a human can review and merge it. The wider chain hides that boundary, adds CI and publishing concerns the skill does not own, and couples the runbook to commands the owner does not want.
 
 ## What Changes
 
-Builds the stable-release runbook from one release MR: exact tag-to-head inventory with full pagination, SemVer rationale, release notes, announcement, illustration prompt, manual commands; the post-merge phase creates the GitLab Release.
-
-Decided rework: weight hygiene — a 54KB bytecode cache sits in the tree; the 47KB inventory engine is the heaviest single runtime.
-Open: exhaustive capability spec.
+- **BREAKING**: narrow the runbook to formatting-only commands: update the release MR title, description, labels, milestone, and create the announcement discussion thread. Remove merge, GitLab Release, post-merge refresh, and work-item close/comment commands.
+- Treat work items as evidence for completeness and changelog items, not as actions; remove work-item decision rows and their machine prefill.
+- Map semantic label intent to the project's existing label catalog; report unsupported intents as gaps and never propose a new label.
+- Keep contributors and reviewers only when the current MR description or local template already contains those sections; remove them from the built-in fallback structure.
+- Create the announcement as an unresolved discussion thread and report whether the project's all-threads-resolved merge check is enabled.
+- Replace the hard `humanize` dependency with the bundled `humanize-patterns.md` fallback and change the relation to `recommends`.
+- Report each uncollected field as a local gap instead of blocking the whole runbook.
+- Remove pipeline collection and CI reporting from release preparation.
+- Update the workflow, entrypoint text, built-in examples, and the release-preparation docs page and its Russian mirror.
 
 ## Capabilities
 
 ### New Capabilities
 
-None yet — the exhaustive capability spec for this component is drafted
-inside this change when it is picked up.
+- `release-prepare`: the formatting-only release MR runbook contract, its inputs, label and milestone mapping, announcement thread, per-field gaps, and manual publication boundary.
 
 ### Modified Capabilities
 
@@ -25,4 +28,4 @@ None.
 
 ## Impact
 
-`skills/release-prepare`.
+`skills/release-prepare/`, `shared/references/portable_gitlab/contract.py` release-planning branches, `shared/manifest.json`, `shared/skill-relations.json`, `docs/reference/release-prepare.md` and its Russian mirror, release evals, root contract tests, and the GitLab integration stand.
