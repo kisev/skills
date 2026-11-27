@@ -6,6 +6,7 @@
 - [x] 1.2 Remove `work_items` from the release content template, prefill, the release section of `artifact-contracts-v2.schema.json`, validation, and fixtures, update `tests/test_json_schemas.py`, and verify `tests/test_release_authoring_surfaces.py` and `tests/test_application_workflows.py` pass
 - [x] 1.3 Remove pipeline consumption and CI reporting from release preparation and verify no release runbook section mentions a pipeline or exact-SHA CI status
 - [x] 1.4 Update the old-chain assertions in `tests/test_release_planning.py` and `tests/test_release_contract.py` for the formatting-only lifecycle and verify those suites pass
+- [x] 1.5 Remove the merge, post-merge, release, and work-item wording from the Runbook shape section in `references/release-examples.md`, pin the examples in `test_release_prepare_contract_is_formatting_only`, and verify the release authoring tests pass
 
 ## 2. Formatting contract
 

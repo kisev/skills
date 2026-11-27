@@ -1004,6 +1004,20 @@ def test_release_prepare_contract_is_formatting_only() -> None:
     )
     assert "**Contributors:**" not in examples
     assert "**Reviewers:**" not in examples
+    for marker in (
+        "announcement discussion thread",
+        "no merge, GitLab Release, post-merge, or work-item command",
+    ):
+        assert marker in examples, marker
+    for forbidden in (
+        "After merge, the read-only helper",
+        "approved work-item commands",
+        "the exact release command",
+        "announcement comment",
+        "show `close`, `comment`, or `no action`",
+        "and merge.",
+    ):
+        assert forbidden not in examples, forbidden
     built = (BUILT_SKILLS / "release-prepare/references/humanize-patterns.md").read_bytes()
     assert built == (ROOT / "shared/references/humanize-patterns.md").read_bytes()
     relations = json.loads((ROOT / "shared/skill-relations.json").read_text(encoding="utf-8"))
