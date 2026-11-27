@@ -25,7 +25,13 @@ The runtime lives in the shared portable contract, which also serves `mr-prepare
 
 ## Decisions
 
-### Keep one runbook and remove later phases
+### Keep the scaffold / finalize / rebind lifecycle
+
+Keep the content-addressed stable runbook, `finalize`, and the one-step `rebind`. The formatting runbook still binds to exact base, start, head, milestone, labels, and content, so those bindings can go stale while the MR moves. `rebind` remains the single recovery path.
+
+Alternative: remove the lifecycle and treat the runbook as a one-shot document. Rejected because stale formatting commands are as dangerous as stale publication commands, and manual re-walking of prepare, inventory, content, and scaffold would reintroduce the drift the lifecycle prevents.
+
+### Remove only the later phases
 
 Keep the content-addressed stable runbook, but remove the `post_merge` stage, the merge command, the release command, and the work-item commands. The runbook ends after the announcement thread command.
 

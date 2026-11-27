@@ -22,12 +22,17 @@ Review one release merge request independently and report in chat whether its fo
 
 ### Requirement: Exact input and shared inventory
 
-`release-review` SHALL accept one exact release MR URL and one local checkout, SHALL resolve the exact base, start, and head SHA, and SHALL build a formal tag-to-head inventory through the shared release evidence engine.
+`release-review` SHALL accept one exact release MR URL and, for inventory, one local checkout that resolves the exact base, start, and head SHA. Without a usable checkout it SHALL report inventory-dependent fields as gaps and SHALL NOT claim a reviewed range.
 
 #### Scenario: Checkout does not resolve the head
 
 - **WHEN** the local checkout cannot resolve the release head SHA
 - **THEN** the review reports that field as unverified instead of claiming a reviewed range
+
+#### Scenario: No checkout provided
+
+- **WHEN** the user provides no local checkout
+- **THEN** inventory-dependent coverage is reported as gaps and the outcome token is `partial`
 
 #### Scenario: Component coverage
 
@@ -89,6 +94,20 @@ The review SHALL judge whether included work items are covered and appear comple
 
 - **WHEN** a required field cannot be collected
 - **THEN** the report names that field and its affected conclusions before the token
+
+### Requirement: Changelog content check
+
+The review SHALL verify every description item against the shared changelog register, including user-visible behavior, a 2–6 word heading, per-artifact reachability, and no contrast framing, and SHALL report a failing item as a finding.
+
+#### Scenario: Item is not user-visible
+
+- **WHEN** a description item describes internal refactoring without user-visible behavior
+- **THEN** the review reports a finding with the minimum fix
+
+#### Scenario: Follow-up commit is separate
+
+- **WHEN** a follow-up commit for an included component MR appears as its own item
+- **THEN** the review reports that it must fold into the component MR item
 
 ### Requirement: Per-field gaps and stable tokens
 

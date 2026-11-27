@@ -7,6 +7,7 @@
 ## What Changes
 
 - **BREAKING**: narrow the runbook to formatting-only commands: update the release MR title, description, labels, milestone, and create the announcement discussion thread. Remove merge, GitLab Release, post-merge refresh, and work-item close/comment commands.
+- Keep the content-addressed stable runbook lifecycle (`scaffold`, `finalize`, one-step `rebind`); only the post-merge, merge, release, work-item, and CI phases are removed.
 - Treat work items as evidence for completeness and changelog items, not as actions; remove work-item decision rows and their machine prefill.
 - Map semantic label intent to the project's existing label catalog; report unsupported intents as gaps and never propose a new label.
 - Keep contributors and reviewers only when the current MR description or local template already contains those sections; remove them from the built-in fallback structure.
@@ -28,4 +29,4 @@ None.
 
 ## Impact
 
-`skills/release-prepare/`, `shared/references/portable_gitlab/contract.py` release-planning branches, `shared/manifest.json`, `shared/skill-relations.json`, `docs/reference/release-prepare.md` and its Russian mirror, release evals, root contract tests, and the GitLab integration stand.
+`skills/release-prepare/`, `shared/references/portable_gitlab/contract.py` release-planning branches, `shared/references/portable_gitlab/artifact-contracts-v2.schema.json`, `shared/manifest.json`, `shared/skill-relations.json`, `docs/reference/release-prepare.md` and its Russian mirror, release evals, root contract tests, `tests/test_json_schemas.py`, and the GitLab integration stand.

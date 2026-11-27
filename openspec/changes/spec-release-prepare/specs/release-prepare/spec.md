@@ -34,6 +34,53 @@ Prepare one formatting-only runbook for a release merge request: exact release i
 - **WHEN** one inventory component is uncollected
 - **THEN** the runbook still reports conclusions from the remaining components and names the affected field as a gap
 
+### Requirement: Version decision
+
+`release-prepare` SHALL select MAJOR, MINOR, or PATCH from observable compatibility, configuration, schema, API, default, migration, and deprecation changes, and SHALL require the exact next stable SemVer bump for a stable `v*` boundary or an independently confirmed version for a full-SHA boundary.
+
+#### Scenario: Stable tag boundary
+
+- **WHEN** the previous boundary is a stable `v*` tag
+- **THEN** the selected version is the exact next stable SemVer bump that matches the compatibility impact
+
+#### Scenario: Full-SHA boundary
+
+- **WHEN** the previous boundary is a full commit SHA
+- **THEN** the user supplies an independently confirmed stable version and compatibility impact
+
+#### Scenario: Invalid version boundary
+
+- **WHEN** the boundary or version is prerelease, build metadata, pre-1.0, or absent without a `1.0.0` major release
+- **THEN** the skill refuses the version decision and reports the fail-closed reason
+
+### Requirement: Changelog register
+
+`release-prepare` SHALL bound every description item to user-visible behavior with the shared changelog register, including a 2–6 word heading, per-artifact reachability, no contrast framing, and the register's done-when check before finalizing.
+
+#### Scenario: Follow-up commit folded
+
+- **WHEN** a follow-up commit belongs to a component MR already in the release
+- **THEN** its item is folded into that component MR item rather than listed separately
+
+#### Scenario: Contrast framing rejected
+
+- **WHEN** a drafted item uses an "X, not Y" contrast frame
+- **THEN** the register check rejects it and requires a plain user-visible statement
+
+### Requirement: Stable runbook lifecycle
+
+`release-prepare` SHALL publish one content-addressed stable runbook, SHALL validate its exact binding before reporting it ready, and SHALL offer one `rebind` command when the binding changes.
+
+#### Scenario: Changed binding
+
+- **WHEN** the base, start, or head SHA, milestone, labels, inventory, or content changes after scaffold
+- **THEN** finalize reports the runbook as stale and prints the one-step rebind command
+
+#### Scenario: Rebind refreshes the same runbook
+
+- **WHEN** the user runs the printed rebind command
+- **THEN** fresh evidence and inventory rebuild the same stable runbook and finalize it again
+
 ### Requirement: Label intent mapping
 
 The skill SHALL map the release marker, SemVer impact, and change type to existing project labels from the collected catalog and SHALL never create a label.

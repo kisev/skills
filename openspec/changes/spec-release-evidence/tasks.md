@@ -4,6 +4,7 @@
 
 - [ ] 1.1 Move `skills/release-prepare/scripts/release_inventory.py` to `shared/references/portable_gitlab/release_inventory.py`, update the portable contract import to the materialized module, and verify both release archives contain it after `task generate`
 - [ ] 1.2 Add `shared/manifest.json` destinations for `release-prepare/scripts/portable_runtime/release_inventory.py` and `release-review/scripts/portable_runtime/release_inventory.py` and verify `task generate:check` passes
+- [ ] 1.3 Remove the local `skills/release-prepare/scripts/__pycache__/` bytecode cache and verify no `__pycache__` remains under `skills/release-prepare/`
 
 ## 2. Per-field gaps and project evidence
 

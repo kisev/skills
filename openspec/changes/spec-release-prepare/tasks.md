@@ -3,8 +3,9 @@
 ## 1. Remove release automation from the runbook
 
 - [ ] 1.1 Remove the `post_merge` stage, merge command, GitLab Release command, and work-item commands from release planning and verify the release integration checks show no mutation after the announcement thread
-- [ ] 1.2 Remove `work_items` from the release content template, prefill, validation, and fixtures and verify `tests/test_release_authoring_surfaces.py` and `tests/test_application_workflows.py` pass
+- [ ] 1.2 Remove `work_items` from the release content template, prefill, the release section of `artifact-contracts-v2.schema.json`, validation, and fixtures, update `tests/test_json_schemas.py`, and verify `tests/test_release_authoring_surfaces.py` and `tests/test_application_workflows.py` pass
 - [ ] 1.3 Remove pipeline consumption and CI reporting from release preparation and verify no release runbook section mentions a pipeline or exact-SHA CI status
+- [ ] 1.4 Update the old-chain assertions in `tests/test_release_planning.py` and `tests/test_release_contract.py` for the formatting-only lifecycle and verify those suites pass
 
 ## 2. Formatting contract
 
@@ -21,7 +22,7 @@
 ## 4. Skill text and documentation
 
 - [ ] 4.1 Rewrite `skills/release-prepare/SKILL.source.md` and `references/workflow.md` for the formatting-only contract and verify the root skill contract tests cover the new boundaries
-- [ ] 4.2 Rewrite `docs/reference/release-prepare.md` and `docs/ru/reference/release-prepare.md` without finalize, rebind, post-merge, merge, release, or CI stages and verify `task docs:check` and `task locale:check` pass
+- [ ] 4.2 Rewrite `docs/reference/release-prepare.md`, `docs/ru/reference/release-prepare.md`, and the release-prepare entry in `docs/reference/skill-catalog.md` and its Russian mirror without post-merge, merge, release, or CI stages while keeping scaffold, finalize, and rebind, then verify `task docs:check` and `task locale:check` pass
 - [ ] 4.3 Update the release-preparation evals and trigger invariants for the formatting-only contract and verify the scenario files validate
 
 ## 5. Integration and verification

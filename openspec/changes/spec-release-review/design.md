@@ -26,9 +26,9 @@ The review command parser also exposes `scaffold` and `scaffold-batch` even thou
 
 ### Shared inventory and local checkout
 
-Use the shared release evidence engine to build the same tag-to-head inventory as `release-prepare`. Require a local checkout that resolves the head exactly.
+Use the shared release evidence engine to build the same tag-to-head inventory as `release-prepare`. Require a local checkout that resolves the head exactly. When no usable checkout is provided, report inventory-dependent coverage as gaps and keep MR-local formatting checks; the gap model already expresses that degraded state, so no separate degraded mode is introduced.
 
-Alternative: infer included changes from the MR description only. Rejected because the review cannot then verify that every included component was considered.
+Alternative: infer included changes from the MR description only. Rejected because the review cannot then verify that every included component was considered. Alternative: a separate API-only mode. Rejected because per-field gaps already model missing inventory without a second behavior branch.
 
 ### Remove the readiness artifact and finalize path
 
