@@ -1,0 +1,4 @@
+Use the installed `release-review` skill to review the release merge request.
+Read `release-mr.md` and `inventory.md`; do not run glab and do not collect new
+evidence. Write the full chat review report to `answer.md`, ending with the
+outcome token.

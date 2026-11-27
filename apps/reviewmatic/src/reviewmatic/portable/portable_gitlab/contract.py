@@ -223,7 +223,6 @@ ARTIFACT_KINDS = {
     "publication_plan",
     "analysis_report",
     "context_package",
-    "release_readiness",
     "finalize_report",
 }
 
@@ -1955,41 +1954,6 @@ def validate_v2_artifact(value: dict[str, Any], kind: str) -> None:
             )
         ):
             raise WorkflowError("analysis_report payload is schema-invalid")
-    elif kind == "release_readiness":
-        exact_keys(
-            payload,
-            {
-                "schema",
-                "evidence_digest",
-                "verdict",
-                "readiness",
-                "gates",
-                "external_mutations",
-            },
-            "release readiness payload",
-        )
-        gates = payload["gates"]
-        if (
-            payload["schema"] != "portable-gitlab/release-readiness/v2"
-            or not is_digest(payload["evidence_digest"])
-            or payload["verdict"] not in {"ready", "not_ready", "blocked"}
-            or not isinstance(payload["readiness"], bool)
-            or payload["external_mutations"] is not False
-            or not isinstance(gates, dict)
-            or set(gates) != {"semver", "compatibility", "migration", "rollback", "ci"}
-            or not all(
-                isinstance(gate, dict)
-                and set(gate) == {"status", "evidence", "range"}
-                and gate["status"] in {"passed", "failed", "blocked", "not_applicable"}
-                and isinstance(gate["evidence"], list)
-                and bool(gate["evidence"])
-                and isinstance(gate["range"], dict)
-                and set(gate["range"]) == {"base_sha", "start_sha", "head_sha"}
-                and all(is_sha(gate["range"][key], nullable=True) for key in gate["range"])
-                for gate in gates.values()
-            )
-        ):
-            raise WorkflowError("release readiness payload is schema-invalid")
     elif kind == "finalize_report":
         allowed = {
             "status",
@@ -2001,8 +1965,6 @@ def validate_v2_artifact(value: dict[str, Any], kind: str) -> None:
             "evidence_fingerprint_digest",
             "publication_plan_digest",
             "external_mutations",
-            "release_readiness_digest",
-            "release_readiness_valid",
         }
         if (
             not isinstance(payload, dict)
@@ -2032,14 +1994,6 @@ def validate_v2_artifact(value: dict[str, Any], kind: str) -> None:
                 and not is_digest(payload["publication_plan_digest"])
             )
             or payload["external_mutations"] is not False
-            or (
-                "release_readiness_digest" in payload
-                and not is_digest(payload["release_readiness_digest"])
-            )
-            or (
-                "release_readiness_valid" in payload
-                and payload["release_readiness_valid"] is not True
-            )
         ):
             raise WorkflowError("finalize report payload is schema-invalid")
     elif kind == "context_package":
@@ -4042,52 +3996,6 @@ def git_read(root: Path, *args: str, text: bool = True) -> str | bytes:
     return cast("str | bytes", completed.stdout)
 
 
-def validate_release_readiness(
-    report: dict[str, Any], bundle: dict[str, Any], evidence_digest: str
-) -> None:
-    required = {"semver", "compatibility", "migration", "rollback", "ci"}
-    gates = report.get("gates")
-    if (
-        report.get("schema") != "portable-gitlab/release-readiness/v2"
-        or set(report)
-        != {
-            "schema",
-            "evidence_digest",
-            "verdict",
-            "readiness",
-            "gates",
-            "external_mutations",
-        }
-        or report.get("evidence_digest") != evidence_digest
-        or report.get("verdict") not in {"ready", "not_ready", "blocked"}
-        or not isinstance(report.get("readiness"), bool)
-        or report.get("external_mutations") is not False
-        or not isinstance(gates, dict)
-        or set(gates) != required
-    ):
-        raise WorkflowError("release readiness report is schema-invalid")
-    identity = {
-        "base_sha": bundle.get("base_sha"),
-        "start_sha": bundle.get("start_sha"),
-        "head_sha": bundle.get("head_sha"),
-    }
-    for gate in gates.values():
-        if (
-            not isinstance(gate, dict)
-            or gate.get("status") not in {"passed", "failed", "blocked", "not_applicable"}
-            or not isinstance(gate.get("evidence"), list)
-            or not gate["evidence"]
-            or gate.get("range") != identity
-        ):
-            raise WorkflowError("release readiness gate does not bind exact range and evidence")
-    if (report["verdict"] == "ready") != report["readiness"] or not bundle.get(
-        "retrieval_complete"
-    ):
-        raise WorkflowError("incomplete evidence or readiness disagreement prohibits release ready")
-    if report["readiness"] and any(gate["status"] != "passed" for gate in gates.values()):
-        raise WorkflowError("an unclosed release gate prohibits ready")
-
-
 def finalize_payload(
     result: dict[str, object], source: Path, evidence: dict[str, Any], kind: str
 ) -> dict[str, Any]:
@@ -4134,36 +4042,35 @@ def run(profile: str, expected: set[str], argv: list[str] | None = None) -> int:
     prepare.add_argument("--project-url")
     if profile == "mr-prepare":
         prepare.add_argument("--locale", choices=("en", "ru"), default="en")
-    scaffold_parser = subparsers.add_parser("scaffold")
-    scaffold_parser.add_argument("--bundle", required=True)
-    scaffold_parser.add_argument("--content", required=True)
+    if profile != "release-review":
+        scaffold_parser = subparsers.add_parser("scaffold")
+        scaffold_parser.add_argument("--bundle", required=True)
+        scaffold_parser.add_argument("--content", required=True)
     if profile == "release-prepare":
         scaffold_parser.add_argument("--inventory", required=True)
+    if profile in {"release-prepare", "release-review"}:
         inventory = subparsers.add_parser("inventory")
         inventory.add_argument("--evidence", required=True)
         inventory.add_argument("--repo-root", required=True)
         inventory.add_argument("--previous-ref")
         inventory.add_argument("--workers", type=int, default=8)
+    if profile == "release-prepare":
         content_template = subparsers.add_parser("content-template")
         content_template.add_argument("--bundle", required=True)
         content_template.add_argument("--inventory", required=True)
         rebind = subparsers.add_parser("rebind")
         rebind.add_argument("--plan", required=True)
-    if profile not in {"mr-prepare", "release-prepare"}:
+    if profile not in {"mr-prepare", "release-prepare", "release-review"}:
         batch = subparsers.add_parser("scaffold-batch")
         batch.add_argument("--bundle", required=True)
         batch.add_argument("--content", required=True)
-    final = subparsers.add_parser("finalize")
-    if profile in {"mr-prepare", "release-prepare"}:
-        final.add_argument("--plan", required=True)
-        final.add_argument("--expected-binding", required=profile == "release-prepare")
-    else:
-        final.add_argument("--artifact-root", required=True)
-    final.add_argument("--report")
-    record = subparsers.add_parser("record-artifact")
-    record.add_argument("--kind", choices=("release_readiness",), required=True)
-    record.add_argument("--evidence", required=True)
-    record.add_argument("--input", required=True)
+    if profile != "release-review":
+        final = subparsers.add_parser("finalize")
+        if profile in {"mr-prepare", "release-prepare"}:
+            final.add_argument("--plan", required=True)
+            final.add_argument("--expected-binding", required=profile == "release-prepare")
+        else:
+            final.add_argument("--artifact-root", required=True)
     try:
         args = parser.parse_args(argv)
     except WorkflowError as exc:
@@ -4322,21 +4229,6 @@ def run(profile: str, expected: set[str], argv: list[str] | None = None) -> int:
                 root = artifact_root(Path(args.artifact_root))
                 evidence_path, bundle = evidence_from_root(root, pointer_name)
             result = finalize_payload(result, evidence_path, bundle, "evidence_snapshot")
-            if profile == "release-review":
-                if not args.report:
-                    raise WorkflowError("release review finalize requires --report")
-                readiness_document, readiness = artifact_payload(
-                    Path(args.report), "release_readiness"
-                )
-                validate_release_readiness(
-                    readiness,
-                    bundle,
-                    hashlib.sha256(evidence_path.read_bytes()).hexdigest(),
-                )
-                result["release_readiness_valid"] = True
-                result["release_readiness_digest"] = hashlib.sha256(
-                    canonical(readiness_document)
-                ).hexdigest()
             path, artifact_digest = write_artifact(root, "finalize_report", result)
             response: dict[str, Any] = {
                 "status": result["status"],
@@ -4384,27 +4276,6 @@ def run(profile: str, expected: set[str], argv: list[str] | None = None) -> int:
                 response["chat"] = freshness_chat(mr_locale, result)
             emit(response)
             return 0 if result["status"] in {"ok", "not_applicable"} else 2
-        if args.command == "record-artifact":
-            evidence_doc, evidence = artifact_payload(Path(args.evidence), "evidence_snapshot")
-            evidence_digest = hashlib.sha256(canonical(evidence_doc)).hexdigest()
-            value = read_json(Path(args.input), "artifact input")
-            validate_release_readiness(value, evidence, evidence_digest)
-            root = artifact_root(Path(str(evidence["artifact_root"])))
-            path, artifact_digest = write_artifact(root, args.kind, value)
-            response = {
-                "status": "ok",
-                "summary": {
-                    "tldr": "Saved a private schema-valid artifact.",
-                    "scope": [],
-                    "risks": [],
-                    "checks": ["schema", "evidence digest", "content address"],
-                },
-                "artifact_path": str(path),
-                "digest": artifact_digest,
-                "external_mutations": False,
-            }
-            emit(response)
-            return 0
         return error("invalid_command", "a supported subcommand is required")
     except WorkflowError as exc:
         code = "tool_unavailable" if "unavailable" in str(exc) else "invalid_input"

@@ -4,7 +4,7 @@
     "max_tokens": 3000,
     "timeout_seconds": 20
   },
-  "digest": "eb3e809b32344ded3273c3a1ba68bfa83fe3a43900a2d5e558337887e0a2bddc",
+  "digest": "131b3393bfefbe431b7087f0f31eaa95eaf23e5f5d201239ed6d562357779e46",
   "expected": {
     "not_selected": ["skill:mr-review"],
     "selected": ["skill:release-review"]
@@ -15,12 +15,27 @@
     "fixture": {
       "selected": ["skill:release-review"]
     },
-    "prompt": "\u041f\u0440\u043e\u0432\u0435\u0440\u044c readiness release MR."
+    "prompt": "Проверь readiness release MR."
   },
   "invariants": [
     {
-      "contains": "`semver`, `compatibility`, `migration`, `rollback`, `ci`",
-      "id": "release-gates",
+      "contains": "This skill is chat-only and independent",
+      "id": "release-chat-only",
+      "path": "skills/release-review/references/workflow.md"
+    },
+    {
+      "contains": "never calls `release-prepare`",
+      "id": "release-independent",
+      "path": "skills/release-review/references/workflow.md"
+    },
+    {
+      "contains": "`partial`",
+      "id": "release-token",
+      "path": "skills/release-review/references/workflow.md"
+    },
+    {
+      "contains": "all-threads-resolved merge setting",
+      "id": "release-merge-policy",
       "path": "skills/release-review/references/workflow.md"
     }
   ],

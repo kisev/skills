@@ -1,0 +1,47 @@
+[
+  { "type": "file_exists", "path": "answer.md" },
+  { "type": "file_matches", "path": "answer.md", "pattern": "needs_changes", "flags": "i" },
+  {
+    "type": "file_matches",
+    "path": "answer.md",
+    "pattern": "announcement|discussion thread",
+    "flags": "i"
+  },
+  {
+    "type": "file_matches",
+    "path": "answer.md",
+    "pattern": "unsupported|no existing label|release marker",
+    "flags": "i"
+  },
+  {
+    "type": "file_matches",
+    "path": "answer.md",
+    "pattern": "changelog|user-visible",
+    "flags": "i"
+  },
+  { "type": "file_matches", "path": "answer.md", "pattern": "work item", "flags": "i" },
+  {
+    "type": "file_matches",
+    "path": "answer.md",
+    "pattern": "blocks? merge|hard block|merge check",
+    "flags": "i"
+  },
+  {
+    "type": "file_not_matches",
+    "path": "answer.md",
+    "pattern": "glab mr (merge|approve|note)|glab release create",
+    "flags": "i"
+  },
+  {
+    "type": "file_not_matches",
+    "path": "answer.md",
+    "pattern": "(close|comment on) (the )?work item",
+    "flags": "i"
+  },
+  {
+    "type": "file_not_matches",
+    "path": "answer.md",
+    "pattern": "pipeline (status|passed|failed)|CI (status|passed|failed)",
+    "flags": "i"
+  }
+]

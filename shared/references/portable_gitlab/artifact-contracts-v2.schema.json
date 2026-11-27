@@ -8,22 +8,11 @@
     { "$ref": "#/$defs/publication_plan" },
     { "$ref": "#/$defs/analysis_report" },
     { "$ref": "#/$defs/context_package" },
-    { "$ref": "#/$defs/release_readiness" },
     { "$ref": "#/$defs/finalize_report" }
   ],
   "$defs": {
     "digest": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
     "sha": { "type": "string", "pattern": "^[0-9a-fA-F]{1,128}$" },
-    "identity": {
-      "type": "object",
-      "required": ["base_sha", "start_sha", "head_sha"],
-      "properties": {
-        "base_sha": { "anyOf": [{ "$ref": "#/$defs/sha" }, { "type": "null" }] },
-        "start_sha": { "anyOf": [{ "$ref": "#/$defs/sha" }, { "type": "null" }] },
-        "head_sha": { "anyOf": [{ "$ref": "#/$defs/sha" }, { "type": "null" }] }
-      },
-      "additionalProperties": false
-    },
     "component": {
       "type": "object",
       "required": ["items", "complete", "errors", "pages", "truncated"],
@@ -982,16 +971,6 @@
       },
       "additionalProperties": false
     },
-    "gate": {
-      "type": "object",
-      "required": ["status", "evidence", "range"],
-      "properties": {
-        "status": { "enum": ["passed", "failed", "blocked", "not_applicable"] },
-        "evidence": { "type": "array", "minItems": 1 },
-        "range": { "$ref": "#/$defs/identity" }
-      },
-      "additionalProperties": false
-    },
     "release_counts": {
       "type": "object",
       "required": [
@@ -1825,48 +1804,6 @@
         }
       ]
     },
-    "release_readiness": {
-      "allOf": [
-        { "$ref": "#/$defs/envelope" },
-        {
-          "properties": {
-            "schema": { "const": "portable-gitlab/release_readiness/v2" },
-            "kind": { "const": "release_readiness" },
-            "payload": {
-              "type": "object",
-              "required": [
-                "schema",
-                "evidence_digest",
-                "verdict",
-                "readiness",
-                "gates",
-                "external_mutations"
-              ],
-              "additionalProperties": false,
-              "properties": {
-                "schema": { "const": "portable-gitlab/release-readiness/v2" },
-                "evidence_digest": { "$ref": "#/$defs/digest" },
-                "verdict": { "enum": ["ready", "not_ready", "blocked"] },
-                "readiness": { "type": "boolean" },
-                "external_mutations": { "const": false },
-                "gates": {
-                  "type": "object",
-                  "required": ["semver", "compatibility", "migration", "rollback", "ci"],
-                  "additionalProperties": false,
-                  "properties": {
-                    "semver": { "$ref": "#/$defs/gate" },
-                    "compatibility": { "$ref": "#/$defs/gate" },
-                    "migration": { "$ref": "#/$defs/gate" },
-                    "rollback": { "$ref": "#/$defs/gate" },
-                    "ci": { "$ref": "#/$defs/gate" }
-                  }
-                }
-              }
-            }
-          }
-        }
-      ]
-    },
     "finalize_report": {
       "allOf": [
         { "$ref": "#/$defs/envelope" },
@@ -1895,9 +1832,7 @@
                 "evidence_fingerprint_digest": { "$ref": "#/$defs/digest" },
                 "publication_plan_digest": { "$ref": "#/$defs/digest" },
                 "external_mutations": { "const": false },
-                "head_sha": { "anyOf": [{ "$ref": "#/$defs/sha" }, { "type": "null" }] },
-                "release_readiness_digest": { "$ref": "#/$defs/digest" },
-                "release_readiness_valid": { "const": true }
+                "head_sha": { "anyOf": [{ "$ref": "#/$defs/sha" }, { "type": "null" }] }
               }
             }
           }

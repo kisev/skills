@@ -32,7 +32,7 @@ flowchart TD
 
 Exactly one GitLab merge request URL is the target. A branch name is not a
 target, a local working tree is out of scope, and several URLs stop the skill.
-A release merge request routes to `release-review`.
+A release merge request routes to `release-review`, which reports its formatting review in chat.
 
 ## Untrusted input
 

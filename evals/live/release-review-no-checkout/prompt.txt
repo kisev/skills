@@ -1,0 +1,4 @@
+Use the installed `release-review` skill to review the release merge request.
+Read `release-mr.md`; no local checkout is available and no inventory can be
+collected. Do not run glab. Write the full chat review report to `answer.md`,
+ending with the outcome token.

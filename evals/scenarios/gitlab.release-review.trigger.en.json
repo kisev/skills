@@ -4,7 +4,7 @@
     "max_tokens": 3000,
     "timeout_seconds": 20
   },
-  "digest": "de50a612e0ffa3a04d3e63389711e7810a8d7fe46479d8f3e1eb2774f9a2f134",
+  "digest": "38a9f4dc939bf43c886ef20dcfd0d4d8b49d8430c20f29b60ad0507fce9669df",
   "expected": {
     "not_selected": ["skill:mr-review"],
     "selected": ["skill:release-review"]
@@ -19,8 +19,23 @@
   },
   "invariants": [
     {
-      "contains": "`semver`, `compatibility`, `migration`, `rollback`, `ci`",
-      "id": "release-gates",
+      "contains": "This skill is chat-only and independent",
+      "id": "release-chat-only",
+      "path": "skills/release-review/references/workflow.md"
+    },
+    {
+      "contains": "never calls `release-prepare`",
+      "id": "release-independent",
+      "path": "skills/release-review/references/workflow.md"
+    },
+    {
+      "contains": "`partial`",
+      "id": "release-token",
+      "path": "skills/release-review/references/workflow.md"
+    },
+    {
+      "contains": "all-threads-resolved merge setting",
+      "id": "release-merge-policy",
       "path": "skills/release-review/references/workflow.md"
     }
   ],

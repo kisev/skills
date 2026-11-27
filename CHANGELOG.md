@@ -40,6 +40,11 @@ All notable changes to this project are documented in this file. Entries follow
   commits into its MR item, and claims only the surfaces its artifact
   actually reaches; a review verifies the register item by item with a
   done-when checklist.
+- `release-review` becomes an independent chat-only formatting review: it builds
+  the shared tag-to-head inventory from a local checkout, reports title,
+  description, existing labels, milestone, announcement thread, SemVer, type,
+  content, and work-item coverage in the response, and derives `ready`,
+  `needs_changes`, or `partial` from independent findings and data completeness.
 - `humanize` gains the positive half of editing: restore the author's voice
   (opinion, rhythm, first person, specificity) after removing tells, then run
   a final audit for what still reads as machine writing, including the
@@ -52,6 +57,10 @@ All notable changes to this project are documented in this file. Entries follow
 
 ### Removed
 
+- **BREAKING**: `release-review` no longer defines the `release_readiness`
+  artifact or exposes `record-artifact`, `finalize --report`, `scaffold`, and
+  `scaffold-batch`; it also stops assessing a CI gate and collecting pipelines.
+  Review output is chat-only and leaves every external system unchanged.
 - **BREAKING**: the shared v2 GitLab artifact contract no longer defines or
   accepts the retired `code-review` profile, the `local` target scope,
   `local_wip_snapshot`, `local_review_report`, `review_context`, `review_plan`,

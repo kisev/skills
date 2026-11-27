@@ -204,12 +204,7 @@ def component() -> dict[str, Any]:
     return {"items": [], "complete": True, "errors": [], "pages": 1, "truncated": False}
 
 
-def identity() -> dict[str, str]:
-    return {"base_sha": "a", "start_sha": "b", "head_sha": "c"}
-
-
 def artifact_instances() -> list[dict[str, Any]]:
-    gate = {"status": "passed", "evidence": ["task check"], "range": identity()}
     context_binding = {
         "evidence_digest": DIGEST,
         "artifact_root": "/tmp/portable-artifacts",
@@ -429,23 +424,6 @@ def artifact_instances() -> list[dict[str, Any]]:
             },
         },
     )
-    readiness = envelope(
-        "release_readiness",
-        {
-            "schema": "portable-gitlab/release-readiness/v2",
-            "evidence_digest": DIGEST,
-            "verdict": "ready",
-            "readiness": True,
-            "gates": {
-                "semver": gate,
-                "compatibility": gate,
-                "migration": gate,
-                "rollback": gate,
-                "ci": gate,
-            },
-            "external_mutations": False,
-        },
-    )
     finalized = envelope(
         "finalize_report",
         {
@@ -463,7 +441,6 @@ def artifact_instances() -> list[dict[str, Any]]:
         evidence,
         inventory,
         publication,
-        readiness,
         finalized,
         context_package_mr,
         context_package_local,
@@ -538,7 +515,6 @@ def validate_shared_contract_instances() -> None:
         "finalize_report",
         "publication_plan",
         "release_inventory",
-        "release_readiness",
     }
     for instance in instances:
         artifact_validator.validate(instance)

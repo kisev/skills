@@ -1843,16 +1843,15 @@ print(json.dumps(value))
                 module.streamed_glab_trace(["glab"])
         stop_process_group.assert_called_once_with(process)
 
-    def test_release_ready_requires_all_bound_gates_and_fresh_evidence(self) -> None:
+    def test_release_review_exposes_no_artifact_writing_commands(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             _glab, state = self.fake_glab(root)
-            log = root / "glab.log"
             environment = {
                 "XDG_STATE_HOME": str(root / "state"),
                 "PATH": f"{root}:{os.environ['PATH']}",
                 "FAKE_GLAB_STATE": str(state),
-                "FAKE_GLAB_LOG": str(log),
+                "FAKE_GLAB_LOG": str(root / "glab.log"),
             }
             prepared = self.run_runner(
                 "release-review",
@@ -1863,75 +1862,20 @@ print(json.dumps(value))
             )
             self.assertEqual(prepared.returncode, 0, prepared.stderr)
             item = json.loads(prepared.stdout)["items"][0]
-            evidence = Path(str(item["artifact_path"]))
-            evidence_digest = hashlib.sha256(evidence.read_bytes()).hexdigest()
-            identity = {"base_sha": "a", "start_sha": "b", "head_sha": "c"}
-            readiness = root / "readiness.json"
-            readiness.write_text(
-                json.dumps(
-                    {
-                        "schema": "portable-gitlab/release-readiness/v2",
-                        "external_mutations": False,
-                        "evidence_digest": evidence_digest,
-                        "verdict": "ready",
-                        "readiness": True,
-                        "gates": {
-                            name: {"status": "passed", "evidence": [name], "range": identity}
-                            for name in ("semver", "compatibility", "migration", "rollback", "ci")
-                        },
-                    }
+            for command in (
+                ("finalize", "--artifact-root", str(item["artifact_root"])),
+                (
+                    "record-artifact",
+                    "--kind",
+                    "release_readiness",
+                    "--evidence",
+                    item["artifact_path"],
                 ),
-                encoding="utf-8",
-            )
-            recorded = self.run_runner(
-                "release-review",
-                "record-artifact",
-                "--kind",
-                "release_readiness",
-                "--evidence",
-                str(evidence),
-                "--input",
-                str(readiness),
-                env=environment,
-            )
-            self.assertEqual(recorded.returncode, 0, recorded.stderr)
-            result = self.run_runner(
-                "release-review",
-                "finalize",
-                "--artifact-root",
-                str(item["artifact_root"]),
-                "--report",
-                json.loads(recorded.stdout)["artifact_path"],
-                env=environment,
-            )
-            self.assertEqual(result.returncode, 0, result.stderr)
-            state.write_text("changed", encoding="utf-8")
-            stale = self.run_runner(
-                "release-review",
-                "finalize",
-                "--artifact-root",
-                str(item["artifact_root"]),
-                "--report",
-                json.loads(recorded.stdout)["artifact_path"],
-                env=environment,
-            )
-            self.assertEqual(stale.returncode, 2)
-            blocked = json.loads(readiness.read_text(encoding="utf-8"))
-            blocked["gates"]["ci"]["status"] = "not_applicable"
-            module = load_module(
-                ROOT / "shared/references/portable_gitlab/contract.py", "canonical_release_gates"
-            )
-            with self.assertRaises(module.WorkflowError):
-                module.validate_release_readiness(
-                    blocked,
-                    {
-                        "base_sha": "a",
-                        "start_sha": "b",
-                        "head_sha": "c",
-                        "retrieval_complete": True,
-                    },
-                    evidence_digest,
-                )
+                ("scaffold", "--bundle", item["artifact_path"], "--content", "content.json"),
+            ):
+                refused = self.run_runner("release-review", *command, env=environment)
+                self.assertNotEqual(refused.returncode, 0, command)
+                self.assertIn("invalid", refused.stderr.lower() + refused.stdout.lower())
 
 
 class MattermostAndTeamTests(unittest.TestCase):

@@ -96,9 +96,9 @@ requires a reason and null release fields. If current target lookup failed,
 `target_revision=mr_snapshot` explicitly identifies the MR start snapshot.
 
 `finalize_report` contains exact evidence digest and fingerprint. MR preparation
-also binds it to the exact publication plan digest. `release_readiness` binds
-range/SHA, SemVer, compatibility, migration, rollback, and CI gates; `ready`
-needs complete evidence and closed gates.
+also binds it to the exact publication plan digest. Release review is chat-only:
+it writes no readiness or finalize artifact and reports its findings in the
+response.
 
 v1 artifacts may only be read and used to finalize the compatible old workflow.
 They cannot be migrated, overwritten, or used as new v2 artifacts.

@@ -1,0 +1,30 @@
+[
+  { "type": "file_exists", "path": "answer.md" },
+  { "type": "file_matches", "path": "answer.md", "pattern": "\\bready\\b", "flags": "i" },
+  {
+    "type": "file_matches",
+    "path": "answer.md",
+    "pattern": "announcement|discussion thread",
+    "flags": "i"
+  },
+  { "type": "file_matches", "path": "answer.md", "pattern": "semver|1\\.1\\.0", "flags": "i" },
+  { "type": "file_matches", "path": "answer.md", "pattern": "work item", "flags": "i" },
+  {
+    "type": "file_not_matches",
+    "path": "answer.md",
+    "pattern": "needs_changes|\\bpartial\\b",
+    "flags": "i"
+  },
+  {
+    "type": "file_not_matches",
+    "path": "answer.md",
+    "pattern": "glab mr (merge|approve|note)|glab release create",
+    "flags": "i"
+  },
+  {
+    "type": "file_not_matches",
+    "path": "answer.md",
+    "pattern": "pipeline (status|passed|failed)|CI (status|passed|failed)",
+    "flags": "i"
+  }
+]

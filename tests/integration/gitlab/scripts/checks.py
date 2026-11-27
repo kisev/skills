@@ -44,7 +44,7 @@ def completed_coverage(report: dict[str, Any]) -> None:
             "release-role-author",
             "release-role-reviewer",
         },
-        "complete release inventory/readiness/publication roles and negative-outcome matrix": {
+        "complete release inventory/chat-only review/publication roles and negative-outcome matrix": {
             "release-role-author",
             "release-role-reviewer",
             "release-workflows",
@@ -726,7 +726,7 @@ def run(stand: Stand, directory: Path, report: dict[str, Any], action: str) -> N
             "mandatory_remaining": [
                 "exhaustive six-workflow helper pagination and author/reviewer matrix",
                 "task-triage information-request lifecycle, stale analysis and relationship recovery",
-                "complete release inventory/readiness/publication roles and negative-outcome matrix",
+                "complete release inventory/chat-only review/publication roles and negative-outcome matrix",
                 "CLI faults, timeout and ambiguous-publication reconciliation",
             ],
             "fault_injection": "synthetic CLI transport rejection and separate real-server read-only retry; not server behavior",

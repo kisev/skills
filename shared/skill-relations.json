@@ -149,7 +149,7 @@
       "from": "mr-review",
       "to": "release-review",
       "type": "recommends",
-      "reason": "release MRs route to it for the release verdict"
+      "reason": "release MRs route to it for the chat-only formatting review and outcome token"
     },
     {
       "from": "mr-review",
@@ -215,13 +215,13 @@
       "from": "release-prepare",
       "to": "release-review",
       "type": "recommends",
-      "reason": "release MR readiness verdict before merge"
+      "reason": "independent chat-only review of the prepared release MR formatting"
     },
     {
       "from": "release-review",
       "to": "release-prepare",
       "type": "recommends",
-      "reason": "the release runbook and publication plan come from it"
+      "reason": "the formatting runbook and release evidence come from it"
     },
     {
       "from": "mattermost",

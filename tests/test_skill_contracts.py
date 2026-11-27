@@ -960,6 +960,30 @@ def test_release_skills_materialize_one_shared_inventory_without_dead_payload() 
     assert not (ROOT / "shared/references/portable_gitlab/review_semver.py").exists()
 
 
+def test_release_review_contract_is_chat_only_formatting() -> None:
+    workflow = (ROOT / "skills/release-review/references/workflow.md").read_text(encoding="utf-8")
+    for marker in (
+        "This skill is chat-only and independent",
+        "never calls `release-prepare`",
+        "No pipeline endpoint is requested and no CI status is assessed",
+        "all-threads-resolved merge setting",
+        "announcement discussion thread",
+        "never propose creating a label or substituting a near match",
+        "A failed work-item read is a local gap",
+        "Keep `findings` and `data_complete` independent",
+        "`partial` when data is incomplete",
+        "otherwise `needs_changes` when at least one finding exists",
+        "otherwise `ready`",
+        "Do not create a worktree",
+        "GET-only GitLab reads and local Git reads",
+    ):
+        assert marker in workflow, marker
+    assert "`semver`, `compatibility`, `migration`, `rollback`, `ci`" not in workflow
+    contract = (ROOT / "shared/references/portable_gitlab/contract.py").read_text(encoding="utf-8")
+    assert "release_readiness" not in contract
+    assert "record-artifact" not in contract
+
+
 def test_release_prepare_contract_is_formatting_only() -> None:
     workflow = (ROOT / "skills/release-prepare/references/workflow.md").read_text(encoding="utf-8")
     for marker in (

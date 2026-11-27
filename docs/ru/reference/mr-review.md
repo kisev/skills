@@ -32,7 +32,7 @@ flowchart TD
 
 Цель — ровно один URL GitLab merge request. Имя ветки целью не является,
 локальные изменения вне области, несколько URL останавливают навык. Release
-merge request уходит в `release-review`.
+merge request уходит в `release-review`, который выдаёт ревью форматирования в чате.
 
 ## Недоверенный ввод
 

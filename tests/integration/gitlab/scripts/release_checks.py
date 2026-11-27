@@ -1,9 +1,7 @@
-"""Exact inventories/readiness and copied release commands on synthetic GitLab data."""
+"""Exact inventories, chat-only review, and copied release commands on synthetic GitLab data."""
 
 from __future__ import annotations
 
-import copy
-import hashlib
 import json
 import shlex
 import subprocess
@@ -293,7 +291,7 @@ def run_actor(
     negatives = publication_negatives(
         stand, f, directory, actor, evidence, inventory_result, source, plan, repo
     )
-    readiness_evidence = readiness(stand, f, directory, actor)
+    review_evidence = review_contract(stand, f, directory, repo, actor)
     runbook = Path(plan["markdown_path"]).read_text()
     (directory / "pre-merge-runbook.md").write_text(runbook)
     copied = [text for text in commands(runbook) if "glab" in shlex.split(text)]
@@ -346,7 +344,7 @@ def run_actor(
         "milestone": selected["title"],
         "actor_id": stand.manifest["users"][actor]["id"],
         "negative_cases": negatives,
-        "readiness": readiness_evidence,
+        "review": review_evidence,
         "receipt_origin": "deterministic content; not a real critic or agent run",
     }
 
@@ -459,8 +457,12 @@ def publication_negatives(
     return list(cases)
 
 
-def readiness(
-    stand: Stand, f: dict[str, Any], directory: Path, actor: str = "reviewer"
+def review_contract(
+    stand: Stand,
+    f: dict[str, Any],
+    directory: Path,
+    repo: Path,
+    actor: str = "reviewer",
 ) -> dict[str, Any]:
     prepared = invoke(
         stand,
@@ -482,109 +484,64 @@ def readiness(
     verify(denied["status"] != "ok", "Unauthorized release review was accepted")
     item = prepared["items"][0]
     bundle = json.loads(Path(item["artifact_path"]).read_text())["payload"]
-    identity = {key: bundle[key] for key in ("base_sha", "start_sha", "head_sha")}
-    for verdict in ("ready", "not_ready", "blocked"):
-        value: dict[str, Any] = {
-            "schema": "portable-gitlab/release-readiness/v2",
-            "external_mutations": False,
-            "evidence_digest": hashlib.sha256(Path(item["artifact_path"]).read_bytes()).hexdigest(),
-            "verdict": verdict,
-            "readiness": verdict == "ready",
-            "gates": {
-                name: {
-                    "status": "passed",
-                    "evidence": [
-                        "Deterministic fixture assessment; exact files in fixture.json and real shell jobs/traces in pipeline.json. No model assessment claimed."
-                    ],
-                    "range": identity,
-                }
-                for name in ("semver", "compatibility", "migration", "rollback", "ci")
-            },
-        }
-        if verdict != "ready":
-            value["gates"]["ci"]["status"] = "failed" if verdict == "not_ready" else "blocked"
-        source = directory / ("readiness-input-" + verdict + ".json")
-        write_json(source, value)
-        recorded = invoke(
-            stand,
-            "release-review",
-            [
-                "record-artifact",
-                "--kind",
-                "release_readiness",
-                "--evidence",
-                item["artifact_path"],
-                "--input",
-                str(source),
-            ],
-            directory,
-            "readiness-record-" + verdict,
-            actor=actor,
-        )
-        finalized = invoke(
-            stand,
-            "release-review",
-            [
-                "finalize",
-                "--artifact-root",
-                item["artifact_root"],
-                "--report",
-                recorded["artifact_path"],
-            ],
-            directory,
-            "readiness-finalize-" + verdict,
-            actor=actor,
-        )
-        stored = json.loads(Path(recorded["artifact_path"]).read_text())["payload"]
-        verify(
-            stored["verdict"] == verdict
-            and stored["readiness"] == (verdict == "ready")
-            and finalized["result"]["release_readiness_valid"],
-            "Readiness verdict or exact binding was lost",
-        )
-    negative_inputs: dict[str, dict[str, Any]] = {
-        "wrong-evidence-digest": {"evidence_digest": "0" * 64},
-        "inconsistent-verdict": {"verdict": "ready", "readiness": False},
-        "external-mutation": {"external_mutations": True},
-    }
-    ready_source = json.loads((directory / "readiness-input-ready.json").read_text())
-    stale_range = copy.deepcopy(ready_source)
-    stale_range["gates"]["ci"]["range"]["head_sha"] = "0" * 40
-    missing_gate = copy.deepcopy(ready_source)
-    del missing_gate["gates"]["rollback"]
-    candidates = {name: {**ready_source, **changes} for name, changes in negative_inputs.items()}
-    candidates.update({"stale-gate-range": stale_range, "missing-gate": missing_gate})
+    verify(
+        bundle["pipelines"].get("applicable") is False
+        and bundle["pipelines"]["items"] == []
+        and bundle["merge_policy"]["complete"] is True
+        and bundle["label_catalog"]["complete"] is True,
+        "Review evidence lost the merge policy, label catalog, or collected a pipeline",
+    )
+    inventory = invoke(
+        stand,
+        "release-review",
+        [
+            "inventory",
+            "--evidence",
+            item["artifact_path"],
+            "--repo-root",
+            str(repo),
+            "--previous-ref",
+            f["base"],
+        ],
+        directory,
+        "review-inventory",
+        actor=actor,
+    )
+    payload = json.loads(Path(inventory["artifact_path"]).read_text())["payload"]
+    verify(
+        inventory["status"] == "ok"
+        and inventory["complete"]
+        and payload["head_sha"] == f["head"]
+        and payload["gaps"] == [],
+        "Review inventory did not resolve the exact release range",
+    )
     endpoint = f["prefix"] + f"/merge_requests/{f['mr']['iid']}"
     before = stand.request("GET", endpoint)
     discussions = pages(stand, endpoint + "/discussions")
-    for name, value in candidates.items():
-        source = directory / ("readiness-invalid-" + name + ".json")
-        write_json(source, value)
-        refused = invoke(
+    refused = ["scaffold", "finalize", "record-artifact"]
+    for name in refused:
+        answer = invoke(
             stand,
             "release-review",
-            [
-                "record-artifact",
-                "--kind",
-                "release_readiness",
-                "--evidence",
-                item["artifact_path"],
-                "--input",
-                str(source),
-            ],
+            [name],
             directory,
-            "readiness-refused-" + name,
+            "review-refused-" + name,
             actor=actor,
             expected=2,
         )
-        verify(refused["status"] != "ok", "Invalid readiness was accepted")
+        verify(answer["status"] == "error", name + " was exposed by the chat-only review")
+    artifacts = Path(item["artifact_root"]) / "artifacts"
+    verify(
+        {path.name for path in artifacts.iterdir()} == {"evidence_snapshot", "release_inventory"},
+        "Review wrote an artifact outside read-only evidence and inventory",
+    )
     verify(
         before == stand.request("GET", endpoint)
         and discussions == pages(stand, endpoint + "/discussions"),
-        "Readiness checks mutated the server",
+        "Release review mutated the server",
     )
     return {
-        "verdicts": ["ready", "not_ready", "blocked"],
-        "negative_cases": list(candidates),
+        "inventory": inventory["artifact_path"],
+        "refused_commands": refused,
         "actor_id": stand.manifest["users"][actor]["id"],
     }
