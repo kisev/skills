@@ -18,7 +18,7 @@
 
 - [ ] 3.1 Rewrite `skills/release-review/SKILL.source.md` and `references/workflow.md` for the chat-only contract, shared inventory, and token rules, then verify the root skill contract tests
 - [ ] 3.2 Update release-review evals to remove the gate-list invariant and cover chat-only output, tokens, and gaps, then verify the scenario files validate
-- [ ] 3.3 Update `docs/reference/mr-review.md` and its Russian mirror where the release-review routing description changes, then verify `task docs:check` and `task locale:check`
+- [ ] 3.3 Update `docs/reference/mr-review.md` and its Russian mirror where the release-review routing description changes, and the `release-review` entry in `docs/reference/skill-catalog.md` and its Russian mirror for the chat-only formatting scope, then verify `task docs:check` and `task locale:check`
 - [ ] 3.4 Add the Unreleased changelog entries for the release skill changes in `CHANGELOG.md` and `CHANGELOG.ru.md` and verify `task locale:check`
 
 ## 4. Integration and verification

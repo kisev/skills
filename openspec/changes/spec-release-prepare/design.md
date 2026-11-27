@@ -33,7 +33,7 @@ Alternative: remove the lifecycle and treat the runbook as a one-shot document. 
 
 ### Remove only the later phases
 
-Keep the content-addressed stable runbook, but remove the `post_merge` stage, the merge command, the release command, and the work-item commands. The runbook ends after the announcement thread command.
+Remove the `post_merge` stage, the merge command, the release command, and the work-item commands. The runbook ends after the announcement thread command.
 
 Alternative: keep a second post-merge runbook. Rejected because the skill no longer owns merge or release, so a post-merge phase has no preparation target.
 
