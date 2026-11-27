@@ -1505,6 +1505,10 @@
     {
       "source": "references/clarity-rules.md",
       "destination": "mr-review/references/clarity-rules.md"
+    },
+    {
+      "source": "references/humanize-patterns.md",
+      "destination": "release-prepare/references/humanize-patterns.md"
     }
   ]
 }

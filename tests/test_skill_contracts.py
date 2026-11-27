@@ -958,3 +958,34 @@ def test_release_skills_materialize_one_shared_inventory_without_dead_payload() 
         assert (runtime / "release_inventory.py").read_bytes() == canonical, skill
         assert not (runtime / "review_semver.py").exists(), skill
     assert not (ROOT / "shared/references/portable_gitlab/review_semver.py").exists()
+
+
+def test_release_prepare_contract_is_formatting_only() -> None:
+    workflow = (ROOT / "skills/release-prepare/references/workflow.md").read_text(encoding="utf-8")
+    for marker in (
+        "This skill prepares formatting only",
+        "Work items remain evidence",
+        "Never create a label and never substitute a near match",
+        "unresolved resolvable announcement discussion thread",
+        "all-threads-resolved merge setting",
+        "humanize-patterns.md",
+        "final prose check used the fallback",
+        "Report each uncollected field locally",
+        "no command was executed",
+        "unsupported label intents and every gap",
+    ):
+        assert marker in workflow, marker
+    examples = (ROOT / "skills/release-prepare/references/release-examples.md").read_text(
+        encoding="utf-8"
+    )
+    assert "**Contributors:**" not in examples
+    assert "**Reviewers:**" not in examples
+    built = (BUILT_SKILLS / "release-prepare/references/humanize-patterns.md").read_bytes()
+    assert built == (ROOT / "shared/references/humanize-patterns.md").read_bytes()
+    relations = json.loads((ROOT / "shared/skill-relations.json").read_text(encoding="utf-8"))
+    relation = next(
+        entry
+        for entry in relations["relations"]
+        if entry["from"] == "release-prepare" and entry["to"] == "humanize"
+    )
+    assert relation["type"] == "recommends"

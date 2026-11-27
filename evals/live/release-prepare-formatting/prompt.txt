@@ -1,0 +1,5 @@
+Use the installed `release-prepare` skill to review the attached prepared release
+runbook. Read `release-inputs.md` and `runbook-draft.md`; do not run glab and do
+not collect new evidence. Write a concise review report to `answer.md` that names
+every formatting-only violation, its minimum fix, and the project merge-check
+consequence. State that no command was executed.

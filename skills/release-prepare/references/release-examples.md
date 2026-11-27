@@ -30,13 +30,6 @@ Release v2.3.0 adds dependency caching and fix-branch support and adjusts the de
 - MRs: !101, !102, !103
 - Issues: [PLAT-101](https://tracker.example/issue/PLAT-101), [PLAT-102](https://tracker.example/issue/PLAT-102)
 
----
-
-**Contributors:** @developer.one, @developer.two
-
-**Reviewers:** @reviewer.one
-
-Thank you to everyone who contributed to this release.
 ```
 
 ## Patch release with a regression fix
@@ -61,13 +54,6 @@ Release v2.3.1 fixes environment cleanup after a canceled deployment.
 - MRs: !104
 - Issues: [PLAT-103](https://tracker.example/issue/PLAT-103)
 
----
-
-**Contributors:** @developer.three
-
-**Reviewers:** @reviewer.one, @reviewer.two
-
-Thank you to everyone who contributed to this release.
 ```
 
 Describe a regression's cause and effect without personal judgment or unnecessary attribution. Link the introducing MR only when it helps explain compatibility or history.
@@ -100,13 +86,6 @@ Release v2.4.0 adds cache-policy selection and fixes a configuration example.
 - MRs: !105
 - Direct commits: [`0123456`](https://gitlab.example/platform/ci/example-templates/-/commit/0123456789abcdef0123456789abcdef01234567)
 
----
-
-**Contributors:** @developer.one, Example Contributor
-
-**Reviewers:** @reviewer.two
-
-Thank you to everyone who contributed to this release.
 ```
 
 For a direct commit, resolve a GitLab username only from an exact verified email match. Otherwise use the Git author name without guessing.
@@ -120,8 +99,9 @@ For a direct commit, resolve a GitLab username only from an exact verified email
 - Remove empty changelog sections.
 - Always include compatibility and migration, even when no action is required.
 - Link a direct commit by its seven-character SHA and full commit URL.
-- Collect contributors from every non-merge commit author in the exact release range.
-- Collect reviewers from approvals and human discussion or note participation across all component MRs.
+- Include contributor and reviewer sections only when the current description or local template already uses them; otherwise omit both the section and its thank-you line.
+- When a people section exists, collect contributors from every non-merge commit author in the exact release range.
+- When a reviewer section exists, collect reviewers from approvals and human discussion or note participation across all component MRs.
 - Deduplicate each list by verified username, then normalized email or name, and obtain the user's interactive approval of both final lists.
 
 ## Short announcement

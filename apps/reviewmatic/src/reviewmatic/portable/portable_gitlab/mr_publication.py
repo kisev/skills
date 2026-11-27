@@ -1,7 +1,5 @@
 """Manual MR metadata plans, template discovery, and localized presentation."""
 
-import base64
-import binascii
 import hashlib
 import json
 import shlex
@@ -9,8 +7,7 @@ import sys
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, cast
-from urllib.parse import quote
+from typing import TYPE_CHECKING, Any
 
 from . import contract as portable
 from .label_assessment import validate_label_assessments
@@ -63,104 +60,6 @@ def publication_lock(root: Path) -> Iterator[None]:
         yield
     finally:
         lock.rmdir()
-
-
-def collect_templates(host: str, project: dict[str, Any]) -> dict[str, Any]:
-    result: dict[str, Any] = {"complete": True, "items": [], "errors": [], "revision": None}
-    default = project.get("merge_requests_template")
-    if default is not None and (not isinstance(default, str) or len(default.encode()) > 262144):
-        result["complete"] = False
-        result["errors"].append(
-            "project default template is invalid or exceeds the collection bound"
-        )
-        return result
-    if isinstance(default, str) and default.strip():
-        result["items"].append(
-            {"id": "project-default", "body": default, "source": "project", "default": True}
-        )
-    try:
-        branch = project.get("default_branch")
-        if not isinstance(branch, str) or not branch.strip():
-            raise portable.WorkflowError("project default branch is unavailable")
-        prefix = f"projects/{project['id']}/repository"
-        commit = portable.glab_json(host, f"{prefix}/commits/{quote(branch, safe='')}")
-        if not isinstance(commit, dict) or not portable.is_sha(commit.get("id")):
-            raise portable.WorkflowError("template revision is unavailable")
-        revision = commit["id"]
-        result["revision"] = revision
-        path = ""
-        for directory in (".gitlab", "merge_request_templates", None):
-            tree = portable.paginated(
-                host, f"{prefix}/tree?ref={revision}&path={quote(path, safe='')}"
-            )
-            if not tree["complete"]:
-                raise portable.WorkflowError("template directory listing is incomplete")
-            entries = cast("list[object]", tree["items"])
-            if not all(
-                isinstance(item, dict)
-                and isinstance(item.get("path"), str)
-                and item.get("type") in {"tree", "blob", "commit"}
-                for item in entries
-            ):
-                raise portable.WorkflowError("template directory listing is invalid")
-            if directory is not None:
-                expected = f"{path}/{directory}".lstrip("/")
-                if not any(
-                    isinstance(item, dict)
-                    and item.get("path") == expected
-                    and item.get("type") == "tree"
-                    for item in entries
-                ):
-                    return result
-                path = expected
-                continue
-            files = [
-                item
-                for item in entries
-                if isinstance(item, dict)
-                and item.get("type") == "blob"
-                and isinstance(item.get("path"), str)
-                and item["path"].endswith(".md")
-            ]
-            if len(files) > 50:
-                raise portable.WorkflowError("template count exceeds the collection bound")
-            size = 0
-            for item in sorted(files, key=lambda value: value["path"]):
-                file_path = item["path"]
-                if Path(file_path).parent.as_posix() != path:
-                    raise portable.WorkflowError("template path escapes its directory")
-                data = portable.glab_json(
-                    host, f"{prefix}/files/{quote(file_path, safe='')}?ref={revision}"
-                )
-                if (
-                    not isinstance(data, dict)
-                    or data.get("encoding") != "base64"
-                    or data.get("file_path") != file_path
-                ):
-                    raise portable.WorkflowError("template file response is invalid")
-                body = base64.b64decode(data["content"], validate=True).decode("utf-8")
-                size += len(body.encode())
-                if size > 262144:
-                    raise portable.WorkflowError("template content exceeds the collection bound")
-                result["items"].append(
-                    {
-                        "id": file_path,
-                        "body": body,
-                        "source": f"{project['id']}:{revision}:{file_path}",
-                        "default": Path(file_path).name == "Default.md",
-                    }
-                )
-    except (
-        portable.WorkflowError,
-        KeyError,
-        TypeError,
-        ValueError,
-        UnicodeError,
-        binascii.Error,
-    ) as exc:
-        result["complete"] = False
-        result["errors"].append(str(exc))
-    return result
 
 
 def validate_content(

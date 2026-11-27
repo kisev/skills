@@ -44,32 +44,6 @@ RELEASE_CONTENT_INLINE: dict[str, Any] = {
         "reference": "A restrained technical editorial",
         "custom": None,
     },
-    "work_items": [
-        {
-            "project_id": 19,
-            "iid": 21,
-            "action": "close",
-            "rationale": "Delivered in this release.",
-            "uncertain": False,
-            "comment": None,
-        },
-        {
-            "project_id": 19,
-            "iid": 22,
-            "action": "comment",
-            "rationale": "Needs a release reference.",
-            "uncertain": True,
-            "comment": "Released in v1.1.0; follow-up remains open.",
-        },
-        {
-            "project_id": 19,
-            "iid": 23,
-            "action": "no_action",
-            "rationale": "Documentation reference only.",
-            "uncertain": False,
-            "comment": None,
-        },
-    ],
     "label_intent": {
         "change_type": "release",
         "workflow_state": None,
@@ -129,6 +103,10 @@ class ReleaseAuthoringSurfaceTests(unittest.TestCase):
             "FAKE_HEAD_SHA": head_sha,
             "FAKE_ASSOCIATED_SHA": head_sha,
             "FAKE_COMPONENT_DESCRIPTION": "Closes #21, follows up #22, and documents #23.",
+            "FAKE_MR_DESCRIPTION": (
+                "### Compatibility and migration\n\n- Migration: none\n\n"
+                "**Contributors:** @developer\n\n**Reviewers:** @reviewer\n"
+            ),
         }
 
     def _prepared(self, root: Path) -> tuple[dict[str, str], str, str]:
@@ -172,14 +150,14 @@ class ReleaseAuthoringSurfaceTests(unittest.TestCase):
             template = json.loads(Path(answer["template_path"]).read_text(encoding="utf-8"))
             # Inventory choices are machine-prefilled; the agent edits semantics.
             self.assertEqual(template["contributors"], ["Example Developer"])
-            self.assertEqual(sorted(item["iid"] for item in template["work_items"]), [21, 22, 23])
+            self.assertNotIn("work_items", template)
             self.assertEqual(template["label_intent"]["change_type"], "release")
             self.assertEqual(template["illustration_prompt"], "")
             for asset in answer["prose_assets"]:
                 self.assertTrue(Path(asset["path"]).is_file(), asset)
             contract = answer["contract"]
             self.assertIn("never read runtime sources", contract["reading_discipline"])
-            self.assertEqual(contract["work_items[].action"], "one of: close, comment, no_action")
+            self.assertIn("prefilled only when", contract["contributors_reviewers"])
             self.assertIn("decline", contract["illustration_prompt"])
             self.assertIn("humanize", contract["prose"])
             self.assertIn("scaffold", answer["next_action"]["command"])
@@ -235,9 +213,12 @@ class ReleaseAuthoringSurfaceTests(unittest.TestCase):
             self.assertNotIn("description_file", stored)
             markdown = Path(str(scaffold["markdown_path"])).read_text(encoding="utf-8")
             self.assertIn("Declined: no artwork ships with this release.", markdown)
-            # C2/C3: the runbook explains itself and carries full URLs.
+            # The formatting-only runbook explains itself and stops before merge.
             self.assertIn("- Format:", markdown)
-            self.assertIn("https://gitlab.example/group/project/-/issues/21", markdown)
+            self.assertIn("--resolvable=true", markdown)
+            self.assertIn("blocks merge", markdown)
+            self.assertNotIn("glab mr merge", markdown)
+            self.assertNotIn("glab release create", markdown)
             # The stored plan stays finalizable: companions and requests agree.
             finalized = HELPERS.run_runner(
                 "release-prepare",

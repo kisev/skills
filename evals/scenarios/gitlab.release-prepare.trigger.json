@@ -4,7 +4,7 @@
     "max_tokens": 3000,
     "timeout_seconds": 20
   },
-  "digest": "c30a67b1977c6c02946a7eda7f768fecd5dd848a6fe6dc7ab7ba07143598a9df",
+  "digest": "3bdfea144f78524fc250c356175c8db2c8d9ebd17e4299022f7a826f54aed390",
   "expected": {
     "not_selected": ["skill:release-review"],
     "selected": ["skill:release-prepare"]
@@ -21,6 +21,16 @@
     {
       "contains": "exact base/start/head SHA",
       "id": "release-range",
+      "path": "skills/release-prepare/references/workflow.md"
+    },
+    {
+      "contains": "This skill prepares formatting only",
+      "id": "release-formatting-only",
+      "path": "skills/release-prepare/references/workflow.md"
+    },
+    {
+      "contains": "unresolved resolvable announcement discussion thread",
+      "id": "release-announcement-thread",
       "path": "skills/release-prepare/references/workflow.md"
     }
   ],

@@ -120,12 +120,12 @@ respond successfully. Startup failures remain failures; API writes are not retri
 | Transport fault/retry | Inject CLI failure, then retry the actual collector | Failure is nonzero; retry has complete evidence; server unchanged |
 | Mutation faults | Cancel before dispatch, cancel/timeout after a real write while suppressing its response | Nonzero job; one exact issue after controlled retry or read-only reconciliation; ambiguous writes are not blindly repeated |
 | Task triage publication | Collect and render with the real helper, then copy commands as author/reviewer | No preparation write; exact title/description/labels/milestone and supported CE link |
-| Release workflows | Each role collects inventory/readiness and copies pre/post-merge runbooks using its own closing issue | Complete inventory, literal MR/release content, announcement author and exact publication SHA; invalid bindings, incomplete inventory, premature post-merge and invalid readiness are rejected without writes; deterministic decisions are not model assessments |
+| Release workflows | Each role collects inventory/readiness and copies the formatting runbook using its own closing issue | Complete inventory, literal MR title/description/labels/milestone, one unresolved resolvable announcement thread, active milestone and untouched work item; invalid bindings and incomplete inventory are rejected without writes; deterministic decisions are not model assessments |
 | Retention boundary (separate lifecycle task) | Down/up and recreate retain fixtures | Fixture branch/tag trees, issues/MR discussions and metadata match; no manual-content comparison is claimed |
 
 The API/backend report claims complete coverage only when all mandatory checks pass:
 resource pagination, both roles, copied commands, same-file reassessment, triage
-lifecycle and release inventory/readiness/publication with negative cases.
+lifecycle and release inventory/readiness/formatting runbook with negative cases.
 Baseline API checks or a focused scenario alone do not establish that result.
 The reusable resource catalog supplies real second pages; issue links instead use
 the observed CE limit of 100 and its whole-collection semantics. Stress CI jobs and

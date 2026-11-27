@@ -40,8 +40,8 @@ metadata-edit summary and SemVer rationale. `requests` stores exact immutable
 JSON payloads and explicit-host manual `glab` commands. Title and description
 requests contain only changed fields; labels use add/remove delta. No command is
 executed by a runner. Legacy MR plans remain readable but require fresh
-preparation before finalize. Release preparation retains its existing content
-contract.
+preparation before finalize. Release preparation uses the formatting-only
+release content shape described below.
 
 Failed-job trace collection streams response headers and content under one
 absolute deadline and a hard byte bound. It terminates the child process group
@@ -72,18 +72,20 @@ pointer to the exact immutable plan. Finalization binds that pointer to the
 scaffold binding and rejects superseded or modified plans. Incomplete scaffolds
 do not replace the previous stable result. The release inventory also binds
 component-MR approvals and conversations, contributor and reviewer candidates,
-milestone candidates, and bounded work-item evidence. Release content records
-the approved people and milestone, illustration preset, and one
-rationale-backed decision for every candidate work item.
+milestone candidates, and bounded work-item evidence. Work items stay evidence:
+release content has no decision rows and the runbook has no work-item command.
 
-The pre-merge release plan contains manual `glab` commands only. A read-only
-`post-merge` transition verifies the merged MR, refreshes evidence and inventory,
-then atomically replaces the same stable runbook with commands bound to the
-exact publication SHA. Request bodies and long content remain immutable and
-content-addressed. Neither phase executes a remote mutation. The announcement
-command retains its illustration attachment without `--unique`, which glab
-forbids with `--attach`. It does not promise remote deduplication; the runbook
-requires checking the target discussion before repetition.
+The formatting runbook contains manual `glab` commands only: create the selected
+milestone when needed, update the release MR title, description, existing
+labels, and milestone, and create one unresolved resolvable announcement
+discussion thread. It ends after that thread and never contains merge, GitLab
+Release, post-merge, work-item, or pipeline commands. Contributors and reviewers
+are prefilled only when the current description or local template already has
+their sections. Unsupported label intents become gaps, never new labels or near
+matches. The announcement thread retains its illustration attachment without
+`--unique`, which glab forbids with `--attach`; it does not promise remote
+deduplication, so the runbook requires checking the target discussion before
+repetition.
 
 Contract 6 adds required `semver_assessment` to the content and plan. Existing
 `semver_impact`/`semver_rationale` describe only the MR contribution and select

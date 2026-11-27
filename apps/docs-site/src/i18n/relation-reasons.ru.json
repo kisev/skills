@@ -20,7 +20,7 @@
   "mr-review|humanize|recommends": "применяется к черновикам ответов в тредах перед публикацией",
   "mr-review|release-review|recommends": "релизные MR направляются к нему за релизным вердиктом",
   "mr-review|task-prepare|recommends": "полная подготовка доработок вне MR — отдельный вызов",
-  "release-prepare|humanize|uses": "применяется к тексту release notes и анонса",
+  "release-prepare|humanize|recommends": "необязательная полировка прозы; архив также содержит humanize-patterns.md как fallback",
   "release-prepare|release-review|recommends": "вердикт о готовности релизного MR до слияния",
   "release-review|release-prepare|recommends": "релизный runbook и план публикации готовятся им",
   "skill-doctor|humanize|uses": "применяется к тексту диагнозов и баг-репортов",

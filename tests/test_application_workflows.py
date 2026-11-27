@@ -830,32 +830,6 @@ print(json.dumps(value))
                             "reference": "A restrained technical editorial",
                             "custom": None,
                         },
-                        "work_items": [
-                            {
-                                "project_id": 19,
-                                "iid": 21,
-                                "action": "close",
-                                "rationale": "Delivered in this release.",
-                                "uncertain": False,
-                                "comment": None,
-                            },
-                            {
-                                "project_id": 19,
-                                "iid": 22,
-                                "action": "comment",
-                                "rationale": "Needs a release reference.",
-                                "uncertain": True,
-                                "comment": "Released in v1.1.0; follow-up remains open.",
-                            },
-                            {
-                                "project_id": 19,
-                                "iid": 23,
-                                "action": "no_action",
-                                "rationale": "Documentation reference only.",
-                                "uncertain": False,
-                                "comment": None,
-                            },
-                        ],
                         "label_intent": {
                             "change_type": "release",
                             "workflow_state": None,
@@ -905,7 +879,7 @@ print(json.dumps(value))
                     for request in plan_payload["requests"]
                 )
             )
-            self.assertEqual(plan_payload["stage"], "pre_merge")
+            self.assertNotIn("stage", plan_payload)
             self.assertEqual(plan_payload["release_content"]["contributors"], ["Example Developer"])
             self.assertEqual(plan_payload["label_review"]["add"], ["ship-ready", "next-compatible"])
             markdown_value = stable_markdown.read_text(encoding="utf-8")
@@ -922,12 +896,11 @@ print(json.dumps(value))
                 if request["id"] == "publish-announcement"
             )
             self.assertIn("--attach", announcement["command"])
+            self.assertIn("--resolvable=true", announcement["command"])
             self.assertNotIn("--unique", announcement["command"])
             self.assertIn("not deduplicated by glab", markdown_value)
-            self.assertIn(
-                f"glab mr merge 7 -R https://gitlab.example/group/project --sha {head_sha}",
-                markdown_value,
-            )
+            self.assertNotIn("glab mr merge", markdown_value)
+            self.assertNotIn("glab release create", markdown_value)
             request_assets = [
                 Path(asset["path"])
                 for request in scaffold["requests"]
@@ -1056,155 +1029,6 @@ print(json.dumps(value))
                 "release_inventory", json.loads(participant_stale.stdout)["result"]["changed"]
             )
 
-            merge_sha = "d" * 40
-            unapplied = self.run_runner(
-                "release-prepare",
-                "post-merge",
-                "--plan",
-                str(stable_plan),
-                "--expected-binding",
-                scaffold["binding"],
-                env={**environment, "FAKE_MR_STATE": "merged", "FAKE_MERGE_SHA": merge_sha},
-            )
-            self.assertEqual(unapplied.returncode, 2)
-            self.assertIn("does not match the approved", unapplied.stdout)
-            merged_environment = {
-                **environment,
-                "FAKE_MR_STATE": "merged",
-                "FAKE_MERGE_SHA": merge_sha,
-                "FAKE_MR_TITLE": "Prepare updated release publication artifacts",
-                "FAKE_MR_DESCRIPTION": "### Compatibility and migration\n\n- Migration: none\n",
-                "FAKE_MR_LABELS": json.dumps(["ship-ready", "next-compatible"]),
-                "FAKE_MILESTONE_TITLE": "Release 1.1.0",
-            }
-            merge_command = next(
-                request["command"]
-                for request in current_plan_payload["requests"]
-                if request["command"] is not None and " glab mr merge " in request["command"]
-            )
-            executed_merge = subprocess.run(
-                ["sh", "-c", merge_command],
-                cwd=repository,
-                env=environment,
-                text=True,
-                capture_output=True,
-                check=False,
-            )
-            self.assertEqual(
-                executed_merge.returncode, 0, executed_merge.stdout + executed_merge.stderr
-            )
-            wrong_tag = self.run_runner(
-                "release-prepare",
-                "post-merge",
-                "--plan",
-                str(stable_plan),
-                "--expected-binding",
-                scaffold["binding"],
-                env={
-                    **merged_environment,
-                    "FAKE_TAGS": json.dumps([{"name": "v1.1.0", "commit": {"id": "e" * 40}}]),
-                },
-            )
-            self.assertEqual(wrong_tag.returncode, 2)
-            self.assertIn("different commit", wrong_tag.stdout)
-            post_merged = self.run_runner(
-                "release-prepare",
-                "post-merge",
-                "--plan",
-                str(stable_plan),
-                "--expected-binding",
-                scaffold["binding"],
-                env=merged_environment,
-            )
-            self.assertEqual(post_merged.returncode, 0, post_merged.stdout + post_merged.stderr)
-            post_result = json.loads(post_merged.stdout)
-            self.assertEqual(post_result["stage"], "post_merge")
-            self.assertEqual(post_result["post_merge_sha"], merge_sha)
-            post_document = json.loads(
-                Path(post_result["artifact_path"]).read_text(encoding="utf-8")
-            )
-            self.assertEqual(post_document["payload"]["post_merge_sha"], merge_sha)
-            post_markdown = Path(post_result["markdown_path"]).read_text(encoding="utf-8")
-            self.assertIn(f"glab release create v1.1.0 --ref {merge_sha}", post_markdown)
-            self.assertIn("--method PUT projects/19/issues/21", post_markdown)
-            self.assertIn("--method POST projects/19/issues/22/notes", post_markdown)
-            self.assertEqual(post_markdown.count("--silent"), 2)
-            self.assertIn("Documentation reference only.", post_markdown)
-            self.assertNotIn("projects/19/issues/23 --header", post_markdown)
-            post_finalized = self.run_runner(
-                "release-prepare",
-                "finalize",
-                "--plan",
-                str(stable_plan),
-                "--expected-binding",
-                post_result["binding"],
-                env=merged_environment,
-            )
-            self.assertEqual(
-                post_finalized.returncode, 0, post_finalized.stdout + post_finalized.stderr
-            )
-            refreshed_content = root / "refreshed-release-content.json"
-            refreshed_content_value = json.loads(content.read_text(encoding="utf-8"))
-            refreshed_content_value["reviewers"] = ["@new-reviewer"]
-            refreshed_content.write_text(json.dumps(refreshed_content_value), encoding="utf-8")
-            changed_participants_environment = {
-                **merged_environment,
-                "FAKE_APPROVED_BY": json.dumps(
-                    [{"user": {"username": "new-reviewer", "name": "New Reviewer"}}]
-                ),
-            }
-            participant_refresh = self.run_runner(
-                "release-prepare",
-                "post-merge",
-                "--plan",
-                str(stable_plan),
-                "--expected-binding",
-                post_result["binding"],
-                "--content",
-                str(refreshed_content),
-                env=changed_participants_environment,
-            )
-            self.assertEqual(
-                participant_refresh.returncode,
-                0,
-                participant_refresh.stdout + participant_refresh.stderr,
-            )
-            participant_result = json.loads(participant_refresh.stdout)
-            participant_document = json.loads(
-                Path(participant_result["artifact_path"]).read_text(encoding="utf-8")
-            )
-            self.assertEqual(
-                participant_document["payload"]["release_content"]["reviewers"],
-                ["@new-reviewer"],
-            )
-            participant_finalized = self.run_runner(
-                "release-prepare",
-                "finalize",
-                "--plan",
-                str(stable_plan),
-                "--expected-binding",
-                participant_result["binding"],
-                env=changed_participants_environment,
-            )
-            self.assertEqual(
-                participant_finalized.returncode,
-                0,
-                participant_finalized.stdout + participant_finalized.stderr,
-            )
-            refreshed_post = self.run_runner(
-                "release-prepare",
-                "post-merge",
-                "--plan",
-                str(stable_plan),
-                "--expected-binding",
-                participant_result["binding"],
-                env=changed_participants_environment,
-            )
-            self.assertEqual(
-                refreshed_post.returncode, 0, refreshed_post.stdout + refreshed_post.stderr
-            )
-            self.assertEqual(json.loads(refreshed_post.stdout)["stage"], "post_merge")
-
     def test_release_stable_publication_rolls_back_pointer_failure(self) -> None:
         from shared.references.portable_gitlab import contract
 
@@ -1276,6 +1100,10 @@ print(json.dumps(value))
                         "name": "compatible-fix",
                         "description": "semantic-role=compatibility; semantic-value=patch",
                     },
+                    {
+                        "name": "almost-compatible",
+                        "description": "semantic-role: compatibility; semantic-value: major",
+                    },
                 ],
                 "complete": True,
             },
@@ -1298,6 +1126,9 @@ print(json.dumps(value))
             ["team-owned", "legacy release", "customer-defect", "risk/high", "compatible-fix"],
         )
         self.assertIn("legacy release", result["proposed"])
+        self.assertNotIn("almost-compatible", result["add"])
+        self.assertNotIn("almost-compatible", result["proposed"])
+        self.assertEqual(result["unsupported_intents"], ["origin=external"])
         origin = next(item for item in result["decisions"] if item["role"] == "origin")
         self.assertEqual(origin["action"], "unsupported")
 
@@ -1312,6 +1143,119 @@ print(json.dumps(value))
         self.assertFalse(unresolved["complete"])
         self.assertNotIn("customer-defect", unresolved["add"])
         self.assertNotIn("kind/feature", unresolved["remove"])
+
+    def test_release_gaps_keep_unsupported_intents_local(self) -> None:
+        from shared.references.portable_gitlab import contract
+
+        gaps = contract.release_plan_gaps(
+            {
+                "gaps": [
+                    {
+                        "field": "work_item_candidates",
+                        "reason": "request failed",
+                        "affects": ["work_item_candidates"],
+                    }
+                ]
+            },
+            {
+                "decisions": [
+                    {
+                        "role": "origin",
+                        "intent": "external",
+                        "action": "unsupported",
+                    }
+                ]
+            },
+        )
+
+        self.assertEqual(
+            gaps,
+            [
+                {
+                    "field": "work_item_candidates",
+                    "reason": "request failed",
+                    "affects": ["work_item_candidates"],
+                },
+                {
+                    "field": "label:origin",
+                    "reason": "no existing label represents origin=external",
+                    "affects": ["label intent"],
+                },
+            ],
+        )
+
+    def test_release_people_sections_are_conditional(self) -> None:
+        from shared.references.portable_gitlab import contract
+
+        self.assertEqual(
+            contract.release_people_sections(
+                {"object": {"description": "Plain release notes."}, "project": {}}
+            ),
+            (False, False),
+        )
+        self.assertEqual(
+            contract.release_people_sections(
+                {
+                    "object": {"description": "**Contributors:** @one"},
+                    "project": {},
+                }
+            ),
+            (True, False),
+        )
+        self.assertEqual(
+            contract.release_people_sections(
+                {
+                    "object": {"description": "Plain release notes."},
+                    "project": {
+                        "mr_templates": {
+                            "items": [{"body": "## Reviewers\n\n@two"}],
+                            "complete": True,
+                        }
+                    },
+                }
+            ),
+            (False, True),
+        )
+
+    def test_release_merge_policy_statement_reports_all_states(self) -> None:
+        from shared.references.portable_gitlab import contract
+
+        self.assertIn(
+            "blocks merge",
+            contract.merge_policy_statement(
+                {
+                    "merge_policy": {
+                        "all_threads_resolved": True,
+                        "complete": True,
+                        "reason": None,
+                    }
+                }
+            ),
+        )
+        self.assertIn(
+            "does not hard-block merge",
+            contract.merge_policy_statement(
+                {
+                    "merge_policy": {
+                        "all_threads_resolved": False,
+                        "complete": True,
+                        "reason": None,
+                    }
+                }
+            ),
+        )
+        self.assertIn(
+            "report this field as a gap",
+            contract.merge_policy_statement(
+                {
+                    "merge_policy": {
+                        "all_threads_resolved": None,
+                        "complete": False,
+                        "reason": "unavailable",
+                    }
+                }
+            ),
+        )
 
     def test_release_content_requires_exact_inventory_choices(self) -> None:
         from shared.references.portable_gitlab import contract
@@ -1344,25 +1288,13 @@ print(json.dumps(value))
                 "reference": "Technical editorial",
                 "custom": None,
             },
-            "work_items": [
-                {
-                    "project_id": 19,
-                    "iid": 21,
-                    "action": "comment",
-                    "rationale": "Keep open for verification.",
-                    "uncertain": True,
-                    "comment": "Released; verification remains.",
-                }
-            ],
         }
         self.assertTrue(contract.release_content_is_valid(content, inventory))
 
         mutations: tuple[Callable[[dict[str, Any]], object], ...] = (
             lambda value: value["contributors"].append("unknown"),
             lambda value: value["reviewers"].append("@unknown"),
-            lambda value: value["work_items"].append(dict(value["work_items"][0])),
-            lambda value: value["work_items"][0].update({"iid": 22}),
-            lambda value: value["work_items"][0].update({"comment": None}),
+            lambda value: value.update({"work_items": []}),
             lambda value: value["illustration_style"].update({"reference": None}),
         )
         for mutate in mutations:

@@ -54,7 +54,7 @@ are not included.
 | `mattermost` | Read bounded Mattermost conversations and prepare manual publications, including opt-in Issue/MR cards. |
 | `mattermost-triage` | Find Mattermost conversations that need attention and prepare durable manual response plans. |
 | `mr-prepare` | Prepare metadata and a local publication plan for a GitLab MR. |
-| `release-prepare` | Prepare a release MR, inventory, announcement, and publication plan. |
+| `release-prepare` | Prepare a formatting-only release MR runbook with exact inventory evidence, existing labels, milestone, and an announcement thread. |
 | `release-review` | Review a release MR for completeness and compatibility. |
 | `rtk` | Use RTK selectively to compress verbose command output. |
 | `skill-doctor` | Diagnose current-session skill usage into private incremental notes and prepare confirmed public bug reports. |

@@ -155,7 +155,8 @@
         "add",
         "remove",
         "decisions",
-        "unresolved"
+        "unresolved",
+        "unsupported_intents"
       ],
       "properties": {
         "complete": { "type": "boolean" },
@@ -165,7 +166,8 @@
         "add": { "type": "array", "items": { "type": "string" } },
         "remove": { "type": "array", "items": { "type": "string" } },
         "decisions": { "type": "array", "items": { "$ref": "#/$defs/label_decision" } },
-        "unresolved": { "type": "array", "items": { "type": "string" } }
+        "unresolved": { "type": "array", "items": { "type": "string" } },
+        "unsupported_intents": { "type": "array", "items": { "type": "string" } }
       },
       "additionalProperties": false
     },
@@ -1347,30 +1349,9 @@
                       "release_version",
                       "companions",
                       "label_review",
-                      "stage",
                       "release_content",
-                      "requests",
-                      "post_merge_sha",
-                      "release_target_state"
+                      "requests"
                     ]
-                  }
-                },
-                {
-                  "if": { "properties": { "stage": { "const": "pre_merge" } } },
-                  "then": {
-                    "properties": {
-                      "post_merge_sha": { "type": "null" },
-                      "release_target_state": { "type": "null" }
-                    }
-                  },
-                  "else": {
-                    "if": { "properties": { "stage": { "const": "post_merge" } } },
-                    "then": {
-                      "properties": {
-                        "post_merge_sha": { "$ref": "#/$defs/sha" },
-                        "release_target_state": { "type": "object" }
-                      }
-                    }
                   }
                 }
               ],
@@ -1389,28 +1370,6 @@
                   "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$"
                 },
                 "companions": { "type": "array", "items": { "$ref": "#/$defs/companion" } },
-                "stage": { "enum": ["pre_merge", "post_merge"] },
-                "post_merge_sha": {
-                  "anyOf": [{ "$ref": "#/$defs/sha" }, { "type": "null" }]
-                },
-                "release_target_state": {
-                  "anyOf": [
-                    { "type": "null" },
-                    {
-                      "type": "object",
-                      "additionalProperties": false,
-                      "required": ["tag_name", "tag_exists", "tag_sha", "release_exists"],
-                      "properties": {
-                        "tag_name": { "type": "string", "minLength": 1 },
-                        "tag_exists": { "type": "boolean" },
-                        "tag_sha": {
-                          "anyOf": [{ "$ref": "#/$defs/sha" }, { "type": "null" }]
-                        },
-                        "release_exists": { "const": false }
-                      }
-                    }
-                  ]
-                },
                 "release_content": {
                   "type": "object",
                   "additionalProperties": false,
@@ -1424,8 +1383,7 @@
                     "milestone_title",
                     "contributors",
                     "reviewers",
-                    "illustration_style",
-                    "work_items"
+                    "illustration_style"
                   ],
                   "properties": {
                     "title": { "type": "string", "minLength": 1 },
@@ -1480,40 +1438,6 @@
                           "else": { "properties": { "custom": { "type": "null" } } }
                         }
                       ]
-                    },
-                    "work_items": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "additionalProperties": false,
-                        "required": [
-                          "project_id",
-                          "iid",
-                          "action",
-                          "rationale",
-                          "uncertain",
-                          "comment"
-                        ],
-                        "properties": {
-                          "project_id": { "type": "integer", "minimum": 1 },
-                          "iid": { "type": "integer", "minimum": 1 },
-                          "action": { "enum": ["close", "comment", "no_action"] },
-                          "rationale": { "type": "string", "minLength": 1 },
-                          "uncertain": { "type": "boolean" },
-                          "comment": { "type": ["string", "null"] }
-                        },
-                        "allOf": [
-                          {
-                            "if": { "properties": { "action": { "const": "comment" } } },
-                            "then": {
-                              "properties": {
-                                "comment": { "type": "string", "minLength": 1 }
-                              }
-                            },
-                            "else": { "properties": { "comment": { "type": "null" } } }
-                          }
-                        ]
-                      }
                     }
                   }
                 },
@@ -1607,10 +1531,9 @@
                       {
                         "type": "object",
                         "additionalProperties": false,
-                        "required": ["id", "stage", "operation", "command", "assets"],
+                        "required": ["id", "operation", "command", "assets"],
                         "properties": {
                           "id": { "type": "string", "minLength": 1 },
-                          "stage": { "enum": ["pre_merge", "post_merge"] },
                           "operation": { "type": "string", "minLength": 1 },
                           "command": { "type": ["string", "null"] },
                           "assets": {

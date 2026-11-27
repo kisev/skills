@@ -123,12 +123,12 @@ HTTP-отказ. Диагностируй изменения адресов/ма
 | Transport fault/retry | Синтетический отказ CLI, затем настоящий collector | Ошибка даёт nonzero; повтор собирает полный evidence; сервер не изменился |
 | Mutation faults | Отмена до отправки; отмена/таймаут после настоящей записи с подавленным ответом | Nonzero job; ровно один точный issue после контролируемого повтора или read-only сверки; неоднозначную запись вслепую не повторяют |
 | Публикация task triage | Настоящий helper собирает и формирует план, команды копируются от автора/ревьюера | Подготовка не пишет; точные title/description/labels/milestone и поддерживаемая CE связь |
-| Workflows релиза | Каждая роль собирает inventory/readiness и копирует pre/post-merge runbooks со своей closing issue | Полный inventory, точные тексты MR/release, автор announcement и publication SHA; неверные bindings, неполный inventory, преждевременный post-merge и неверная readiness отклоняются без записи; fixture-решения не выдают за оценку модели |
+| Workflows релиза | Каждая роль собирает inventory/readiness и копирует formatting-ранбук со своей closing issue | Полный inventory, точные title/description/labels/milestone MR, один неразрешённый resolvable-тред анонса, активный майлстоун и нетронутый воркетайд; неверные bindings и неполный inventory отклоняются без записи; fixture-решения не выдают за оценку модели |
 | Граница сохранения (отдельная lifecycle-задача) | Down/up и recreate сохраняют fixtures | Деревья branches/tags, discussions issues/MR и метаданные fixtures совпадают; сверка содержимого manual не заявляется |
 
 Отчёт API/backend объявляет охват полным только при прохождении всех обязательных
 проверок: пагинации ресурсов, обеих ролей, копируемых команд, same-file reassessment,
-triage lifecycle и release inventory/readiness/publication с негативными случаями.
+triage lifecycle и release inventory/readiness/formatting-ранбук с негативными случаями.
 Базовых API-проверок или отдельного сценария недостаточно.
 Повторно используемый каталог создаёт настоящие вторые страницы; issue links
 проверяются на наблюдённом пределе CE в 100 связей как единая коллекция.

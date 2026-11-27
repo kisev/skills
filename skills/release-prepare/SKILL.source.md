@@ -1,10 +1,10 @@
 ---
 name: release-prepare
 description: >-
-  Prepare one stable GitLab release runbook from an exact tag-to-head
-  inventory, with SemVer rationale, release notes, announcement, illustration
-  prompt, and exactly bound manual glab commands. Use when the user asks to
-  prepare a stable release from an exact release MR.
+  Prepare one formatting-only GitLab release runbook from an exact tag-to-head
+  inventory: reviewed title, description, existing labels, milestone, and an
+  unresolved announcement discussion thread, with exactly bound manual glab
+  commands. Use when the user asks to prepare a stable release merge request.
   Russian discovery terms: подготовить релиз.
 license: MIT
 metadata:
@@ -15,7 +15,7 @@ metadata:
 
 # release-prepare
 
-Before any other work in the first session, run `python3 scripts/check_environment.py` from the skill directory and show its output: it prints one OK/FAIL line per external tool from `references/requirements.json` (glab) with the copy-ready install command for every failure. It installs nothing and makes no network call; never install a tool automatically, print the command for the user.
+Before any other work in the first session, run `python3 scripts/check_environment.py` from the skill directory and show its output: it prints one OK/FAIL line per external tool from `references/requirements.json` (git and glab) with the copy-ready install command for every failure. It installs nothing and makes no network call; never install a tool automatically, print the command for the user.
 
 Before asking the user, apply `references/question-guidelines.md`.
 
@@ -36,4 +36,9 @@ contracts.
 
 Apply `references/interaction-contract.md` for evidence and mutation rules.
 
-The one-page map of the release chain — every stage from the release MR evidence through finalize, rebind, and the post-merge refresh — is the repository page `docs/reference/release-prepare.md`.
+Apply the `humanize` skill when it is available; otherwise apply the bundled
+`references/humanize-patterns.md` and complete the same final AI-tell check.
+
+The one-page map of the formatting-only release runbook — evidence, inventory,
+decisions, scaffold, finalize, and rebind — is the repository page
+`docs/reference/release-prepare.md`.

@@ -258,17 +258,6 @@ def run_actor(
         "contributors": [person["display"] for person in inventory["contributors"]],
         "reviewers": ["@" + person["username"] for person in inventory["reviewers"]],
         "illustration_style": {"preset": "neutral_abstract", "reference": None, "custom": None},
-        "work_items": [
-            {
-                "project_id": item["project_id"],
-                "iid": item["iid"],
-                "action": "close" if item["iid"] == original["issue"]["iid"] else "no_action",
-                "rationale": "Close the completed synthetic release issue explicitly; retain related fixture issues that are not completed.",
-                "uncertain": False,
-                "comment": None,
-            }
-            for item in inventory["work_item_candidates"]
-        ],
     }
     source = directory / "content.json"
     write_json(source, content)
@@ -310,75 +299,51 @@ def run_actor(
     copied = [text for text in commands(runbook) if "glab" in shlex.split(text)]
     verify(
         len(copied) == len([request for request in plan["requests"] if request["command"]]),
-        "Pre-merge runbook lost a generated mutation command",
+        "Formatting runbook lost a generated mutation command",
     )
     for index, text in enumerate(copied):
-        execute(stand, text, directory, f"pre-merge-{index}", actor)
+        execute(stand, text, directory, f"formatting-{index}", actor)
     actual = stand.request("GET", endpoint)
     verify(
-        actual["state"] == "merged"
+        actual["state"] == "opened"
         and actual["title"] == content["title"]
         and actual["description"] == content["description"]
         and actual["milestone"]["title"] == content["milestone_title"]
         and set(actual["labels"]) == {"type::release", "semver::patch"},
-        "Copied release MR publication differs from the approved content",
+        "Copied formatting commands differ from the approved content or merged the MR",
     )
-    stale = invoke(
-        stand,
-        "release-prepare",
-        ["finalize", "--plan", plan["plan_path"], "--expected-binding", plan["binding"]],
-        directory,
-        "stale-pre-merge-finalize",
-        actor=actor,
-        expected=2,
-    )
-    verify(stale["status"] == "stale", "Changed release evidence was incorrectly accepted as fresh")
-    notes = pages(stand, endpoint + "/notes")
+    discussions = pages(stand, endpoint + "/discussions")
     announcements = [
-        note for note in notes if not note["system"] and content["announcement"] in note["body"]
+        discussion
+        for discussion in discussions
+        if any(
+            not note["system"] and content["announcement"] in note["body"]
+            for note in discussion.get("notes", [])
+        )
     ]
     verify(
         len(announcements) == 1
-        and "/uploads/" in announcements[0]["body"]
-        and announcements[0]["author"]["id"] == stand.manifest["users"][actor]["id"],
-        "Copied announcement or real prompt attachment is missing/duplicated",
+        and any(
+            note.get("resolvable") is True and note.get("resolved") is False
+            for note in announcements[0].get("notes", [])
+        )
+        and "/uploads/" in json.dumps(announcements[0])
+        and announcements[0]["notes"][0]["author"]["id"] == stand.manifest["users"][actor]["id"],
+        "Announcement is not one unresolved resolvable thread with the expected attachment",
     )
-    write_json(directory / "server-announcement.json", announcements)
-    post = invoke(
-        stand,
-        "release-prepare",
-        ["post-merge", "--plan", plan["plan_path"], "--expected-binding", plan["binding"]],
-        directory,
-        "post-merge",
-        actor=actor,
-    )
-    postbook = Path(post["markdown_path"]).read_text()
-    (directory / "post-merge-runbook.md").write_text(postbook)
-    for index, text in enumerate(
-        text for text in commands(postbook) if "glab" in shlex.split(text)
-    ):
-        execute(stand, text, directory, f"post-merge-{index}", actor)
-    release = stand.request("GET", prefix + "/releases/v" + version)
-    verify(
-        release["commit"]["id"] == actual["merge_commit_sha"]
-        and release["description"] == content["description"],
-        "Copied release publication is not bound to the exact merge commit/content",
-    )
-    write_json(directory / "server-release.json", release)
+    write_json(directory / "server-announcement.json", announcements[0])
     milestones = pages(stand, prefix + "/milestones")
     selected = next(item for item in milestones if item["title"] == content["milestone_title"])
-    verify(
-        selected["state"] == "closed", "Copied release command did not close its selected milestone"
-    )
-    closed_issue = stand.request("GET", prefix + f"/issues/{original['issue']['iid']}")
-    verify(closed_issue["state"] == "closed", "Copied release work-item closure failed")
-    write_json(directory / "server-closed-issue.json", closed_issue)
+    verify(selected["state"] == "active", "Formatting runbook closed the new milestone")
+    work_item = stand.request("GET", prefix + f"/issues/{original['issue']['iid']}")
+    verify(work_item["state"] == "opened", "Formatting runbook mutated a work item")
+    write_json(directory / "server-work-item.json", work_item)
     return {
         "head": f["head"],
         "component_mr": component["iid"],
         "inventory": inventory_result,
-        "release": release["tag_name"],
-        "publication_sha": release["commit"]["id"],
+        "announcement_discussion": announcements[0]["id"],
+        "milestone": selected["title"],
         "actor_id": stand.manifest["users"][actor]["id"],
         "negative_cases": negatives,
         "readiness": readiness_evidence,
@@ -449,13 +414,6 @@ def publication_negatives(
             plan["plan_path"],
             "--expected-binding",
             "0" * 64,
-        ],
-        "post-merge-before-merge": [
-            "post-merge",
-            "--plan",
-            plan["plan_path"],
-            "--expected-binding",
-            plan["binding"],
         ],
     }
     for name, args in cases.items():

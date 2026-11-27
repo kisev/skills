@@ -106,8 +106,8 @@
     {
       "from": "release-prepare",
       "to": "humanize",
-      "type": "uses",
-      "reason": "applied to release notes and announcement prose"
+      "type": "recommends",
+      "reason": "optional prose polish; the archive also ships humanize-patterns.md as a fallback"
     },
     {
       "from": "mattermost-triage",

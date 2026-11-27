@@ -27,4 +27,4 @@ None.
 
 ## Impact
 
-`skills/release-review/`, `shared/references/portable_gitlab/artifact-contracts-v2.schema.json`, the shared portable contract, release evals, root contract tests, and the GitLab integration stand.
+`skills/release-review/`, `shared/references/portable_gitlab/artifact-contracts-v2.schema.json`, the shared portable contract, `shared/skill-relations.json`, `apps/docs-site/src/i18n/relation-reasons.ru.json`, release evals, root contract tests, and the GitLab integration stand.

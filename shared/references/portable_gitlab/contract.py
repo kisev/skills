@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import argparse
+import base64
+import binascii
 import hashlib
 import importlib
 import importlib.util
@@ -751,6 +753,7 @@ def review_labels(bundle: dict[str, Any], intent: dict[str, str | None]) -> dict
     add: list[str] = []
     remove: list[str] = []
     unresolved: list[str] = []
+    unsupported: list[str] = []
     decisions: list[dict[str, Any]] = []
     catalog_complete = labels_component.get("complete") is True
     for role in LABEL_ROLE_VALUES:
@@ -790,6 +793,7 @@ def review_labels(bundle: dict[str, Any], intent: dict[str, str | None]) -> dict
             )
             continue
         if not matching:
+            unsupported.append(f"{role}={requested}")
             decisions.append(
                 {
                     "role": role,
@@ -829,6 +833,7 @@ def review_labels(bundle: dict[str, Any], intent: dict[str, str | None]) -> dict
         "remove": remove,
         "decisions": decisions,
         "unresolved": unresolved,
+        "unsupported_intents": unsupported,
     }
 
 
@@ -842,6 +847,7 @@ def label_review_is_valid(value: object) -> bool:
         "remove",
         "decisions",
         "unresolved",
+        "unsupported_intents",
     }:
         return False
     if (
@@ -849,7 +855,14 @@ def label_review_is_valid(value: object) -> bool:
         or not label_intent_is_valid(value["intent"])
         or not all(
             isinstance(value[key], list) and all(isinstance(item, str) for item in value[key])
-            for key in ("current", "proposed", "add", "remove", "unresolved")
+            for key in (
+                "current",
+                "proposed",
+                "add",
+                "remove",
+                "unresolved",
+                "unsupported_intents",
+            )
         )
         or not isinstance(value["decisions"], list)
     ):
@@ -1037,7 +1050,6 @@ def normalize_release_content_input(value: object, base_directory: Path) -> dict
         "contributors",
         "reviewers",
         "illustration_style",
-        "work_items",
         "description_file",
         "announcement_file",
     }
@@ -1103,6 +1115,41 @@ def normalize_release_content_input(value: object, base_directory: Path) -> dict
     return cast("dict[str, Any]", content)
 
 
+PEOPLE_SECTION_RE = re.compile(
+    r"(?im)^\s*(?:#{1,6}\s*|\*\*)?\s*(?P<label>contributors?|reviewers?)\b"
+)
+
+
+def text_has_people_section(text: object, label: str) -> bool:
+    if not isinstance(text, str):
+        return False
+    return any(
+        match.group("label").casefold().startswith(label)
+        for match in PEOPLE_SECTION_RE.finditer(text)
+    )
+
+
+def release_people_sections(bundle: dict[str, Any]) -> tuple[bool, bool]:
+    """Whether the current description or local templates already use people sections."""
+    texts: list[object] = []
+    object_value = bundle.get("object")
+    if isinstance(object_value, dict):
+        texts.append(object_value.get("description"))
+    project = bundle.get("project")
+    if isinstance(project, dict):
+        templates = project.get("mr_templates")
+        if isinstance(templates, dict):
+            texts.extend(
+                item.get("body")
+                for item in cast("list[object]", templates.get("items", []))
+                if isinstance(item, dict)
+            )
+    return (
+        any(text_has_people_section(text, "contributor") for text in texts),
+        any(text_has_people_section(text, "reviewer") for text in texts),
+    )
+
+
 def release_content_template(bundle_file: str, inventory_file: str) -> dict[str, object]:
     """Materialize the prefilled release content template with its printed
     field contract (decision 80/B2): the author edits semantics and prose
@@ -1118,28 +1165,25 @@ def release_content_template(bundle_file: str, inventory_file: str) -> dict[str,
     template_path = authoring / "release-content.template.json"
     description_path = authoring / "release-description.md"
     announcement_path = authoring / "release-announcement.md"
-    contributors = [
-        str(item["display"])
-        for item in cast("list[dict[str, Any]]", release_inventory.get("contributors", []))
-        if isinstance(item, dict) and nonempty_string(item.get("display"))
-    ]
-    reviewers = [
-        f"@{item['username']}"
-        for item in cast("list[dict[str, Any]]", release_inventory.get("reviewers", []))
-        if isinstance(item, dict) and nonempty_string(item.get("username"))
-    ]
-    work_items = [
-        {
-            "project_id": int(item["project_id"]),
-            "iid": int(item["iid"]),
-            "action": "",
-            "rationale": "",
-            "uncertain": False,
-            "comment": None,
-        }
-        for item in cast("list[dict[str, Any]]", release_inventory.get("work_item_candidates", []))
-        if isinstance(item, dict)
-    ]
+    has_contributor_section, has_reviewer_section = release_people_sections(bundle)
+    contributors = (
+        [
+            str(item["display"])
+            for item in cast("list[dict[str, Any]]", release_inventory.get("contributors", []))
+            if isinstance(item, dict) and nonempty_string(item.get("display"))
+        ]
+        if has_contributor_section
+        else []
+    )
+    reviewers = (
+        [
+            f"@{item['username']}"
+            for item in cast("list[dict[str, Any]]", release_inventory.get("reviewers", []))
+            if isinstance(item, dict) and nonempty_string(item.get("username"))
+        ]
+        if has_reviewer_section
+        else []
+    )
     template = {
         "title": "",
         "description_file": description_path.name,
@@ -1155,7 +1199,6 @@ def release_content_template(bundle_file: str, inventory_file: str) -> dict[str,
         "contributors": contributors,
         "reviewers": reviewers,
         "illustration_style": {"preset": "", "reference": None, "custom": None},
-        "work_items": work_items,
     }
     write_json(template_path, template)
     for prose_path, role in (
@@ -1194,9 +1237,6 @@ def release_content_template(bundle_file: str, inventory_file: str) -> dict[str,
             "contributors": contributors,
             "reviewers": reviewers,
             "milestone_candidates": milestone_titles,
-            "work_item_candidates": [
-                {"project_id": item["project_id"], "iid": item["iid"]} for item in work_items
-            ],
             "previous_ref": previous_ref if isinstance(previous_ref, str) else None,
         },
         "contract": {
@@ -1223,21 +1263,15 @@ def release_content_template(bundle_file: str, inventory_file: str) -> dict[str,
                 "optional: leave the empty string to decline the illustration - the runtime "
                 "records the declined note; never invent an artwork prompt"
             ),
-            "work_items[].action": "one of: close, comment, no_action",
-            "work_items[].comment": ("non-null prose only when action is comment; null otherwise"),
-            "work_items[].rationale": "non-empty, evidence-based",
-            "work_items[].uncertain": "boolean; make uncertainty prominent, never ask work-item questions",
-            "work_items coverage": (
-                "exactly one decision row per inventory work_item_candidate, no extras"
-            ),
             "prose": (
                 "description and announcement are prose assets: author the listed .md files "
                 "in the language of the latest user request; never inline long prose into the "
                 "JSON, and run the humanize pass over both before scaffolding"
             ),
             "contributors_reviewers": (
-                "subsets of the inventory lists prefilled above; deduplicated by verified "
-                "GitLab identity"
+                "subsets of the inventory lists, prefilled only when the current description "
+                "or local template already contains the matching section; deduplicated by "
+                "verified GitLab identity; keep both lists empty when no section exists"
             ),
         },
         "next_action": {
@@ -1343,12 +1377,10 @@ def release_content_shape_is_valid(value: object) -> bool:
         "contributors",
         "reviewers",
         "illustration_style",
-        "work_items",
     }
     if not isinstance(value, dict) or set(value) != required:
         return False
     style = value.get("illustration_style")
-    work_items = value.get("work_items")
     contributors = value.get("contributors")
     reviewers = value.get("reviewers")
     return not (
@@ -1380,7 +1412,6 @@ def release_content_shape_is_valid(value: object) -> bool:
         or (style.get("custom") is not None and not nonempty_string(style["custom"]))
         or (style["preset"] == "literary") != nonempty_string(style.get("reference"))
         or (style["preset"] == "custom") != nonempty_string(style.get("custom"))
-        or not isinstance(work_items, list)
     )
 
 
@@ -1390,7 +1421,6 @@ def release_content_is_valid(value: object, inventory: dict[str, Any]) -> bool:
     content = cast("dict[str, Any]", value)
     contributors = cast("list[str]", content["contributors"])
     reviewers = cast("list[str]", content["reviewers"])
-    work_items = cast("list[dict[str, Any]]", content["work_items"])
     version = parse_semver(content["version"])
     previous_ref = inventory.get("previous_ref")
     compatibility = cast("dict[str, object]", content["label_intent"]).get("compatibility")
@@ -1428,38 +1458,9 @@ def release_content_is_valid(value: object, inventory: dict[str, Any]) -> bool:
         for item in inventory.get("reviewers", [])
         if isinstance(item, dict) and nonempty_string(item.get("username"))
     }
-    if not set(contributors).issubset(contributor_values) or not set(reviewers).issubset(
+    return set(contributors).issubset(contributor_values) and set(reviewers).issubset(
         reviewer_values
-    ):
-        return False
-    candidates = {
-        (item.get("project_id"), item.get("iid"))
-        for item in inventory.get("work_item_candidates", [])
-        if isinstance(item, dict)
-    }
-    decisions: set[tuple[int, int]] = set()
-    for item in work_items:
-        if (
-            not isinstance(item, dict)
-            or set(item) != {"project_id", "iid", "action", "rationale", "uncertain", "comment"}
-            or not isinstance(item.get("project_id"), int)
-            or isinstance(item.get("project_id"), bool)
-            or not isinstance(item.get("iid"), int)
-            or isinstance(item.get("iid"), bool)
-            or item["project_id"] < 1
-            or item["iid"] < 1
-            or item.get("action") not in {"close", "comment", "no_action"}
-            or not nonempty_string(item.get("rationale"))
-            or not isinstance(item.get("uncertain"), bool)
-            or (item.get("comment") is not None and not nonempty_string(item["comment"]))
-            or (item["action"] == "comment") != nonempty_string(item.get("comment"))
-        ):
-            return False
-        identity = (item["project_id"], item["iid"])
-        if identity in decisions:
-            return False
-        decisions.add(identity)
-    return decisions == candidates
+    )
 
 
 def release_requests_are_valid(value: object) -> bool:
@@ -1469,10 +1470,9 @@ def release_requests_are_valid(value: object) -> bool:
     for item in value:
         if (
             not isinstance(item, dict)
-            or set(item) != {"id", "stage", "operation", "command", "assets"}
+            or set(item) != {"id", "operation", "command", "assets"}
             or not nonempty_string(item.get("id"))
             or item["id"] in request_ids
-            or item.get("stage") not in {"pre_merge", "post_merge"}
             or not nonempty_string(item.get("operation"))
             or (item.get("command") is not None and not nonempty_string(item["command"]))
             or not isinstance(item.get("assets"), list)
@@ -1494,23 +1494,6 @@ def release_requests_are_valid(value: object) -> bool:
             ):
                 return False
     return True
-
-
-def release_target_state_is_valid(value: object, stage: object, post_merge_sha: object) -> bool:
-    if stage == "pre_merge":
-        return value is None and post_merge_sha is None
-    return (
-        stage == "post_merge"
-        and isinstance(value, dict)
-        and set(value) == {"tag_name", "tag_exists", "tag_sha", "release_exists"}
-        and nonempty_string(value.get("tag_name"))
-        and isinstance(value.get("tag_exists"), bool)
-        and is_sha(value.get("tag_sha"), nullable=True)
-        and isinstance(value.get("release_exists"), bool)
-        and value["tag_exists"] == (value["tag_sha"] is not None)
-        and value["tag_sha"] in {None, post_merge_sha}
-        and value["release_exists"] is False
-    )
 
 
 def artifact_schema() -> dict[str, Any]:
@@ -1872,11 +1855,8 @@ def validate_v2_artifact(value: dict[str, Any], kind: str) -> None:
             "inventory_digest",
             "release_version",
             "companions",
-            "stage",
             "release_content",
             "requests",
-            "post_merge_sha",
-            "release_target_state",
         }
         label_fields = {"label_review"}
         profile = payload.get("profile")
@@ -1911,19 +1891,10 @@ def validate_v2_artifact(value: dict[str, Any], kind: str) -> None:
                     not is_digest(payload.get("inventory_digest"))
                     or parse_semver(payload.get("release_version")) is None
                     or not companions_are_valid(payload.get("companions"))
-                    or payload.get("stage") not in {"pre_merge", "post_merge"}
                     or not release_content_shape_is_valid(payload.get("release_content"))
                     or payload.get("release_version")
                     != cast("dict[str, object]", payload.get("release_content"))["version"]
                     or not release_requests_are_valid(payload.get("requests"))
-                    or not is_sha(payload.get("post_merge_sha"), nullable=True)
-                    or (payload.get("stage") == "pre_merge")
-                    != (payload.get("post_merge_sha") is None)
-                    or not release_target_state_is_valid(
-                        payload.get("release_target_state"),
-                        payload.get("stage"),
-                        payload.get("post_merge_sha"),
-                    )
                 )
             )
             or (
@@ -2631,6 +2602,7 @@ EVIDENCE_GAP_AFFECTS = {
     "pipelines": ["pipelines"],
     "discussions": ["discussions"],
     "merge_policy": ["merge-thread policy"],
+    "mr_templates": ["conditional people sections"],
 }
 
 
@@ -2649,6 +2621,16 @@ def evidence_gaps(bundle: dict[str, object]) -> list[dict[str, object]]:
                     "affects": EVIDENCE_GAP_AFFECTS.get(field, [field]),
                 }
             )
+    project = bundle.get("project")
+    templates = project.get("mr_templates") if isinstance(project, dict) else None
+    if isinstance(templates, dict) and templates.get("complete") is not True:
+        gaps.append(
+            {
+                "field": "mr_templates",
+                "reason": "local merge request template collection is incomplete",
+                "affects": EVIDENCE_GAP_AFFECTS["mr_templates"],
+            }
+        )
     policy = bundle.get("merge_policy")
     if isinstance(policy, dict) and policy.get("complete") is not True:
         gaps.append(
@@ -2675,6 +2657,102 @@ def gaps_are_valid(value: object) -> bool:
         ):
             return False
     return True
+
+
+def collect_templates(host: str, project: dict[str, Any]) -> dict[str, Any]:
+    result: dict[str, Any] = {"complete": True, "items": [], "errors": [], "revision": None}
+    default = project.get("merge_requests_template")
+    if default is not None and (not isinstance(default, str) or len(default.encode()) > 262144):
+        result["complete"] = False
+        result["errors"].append(
+            "project default template is invalid or exceeds the collection bound"
+        )
+        return result
+    if isinstance(default, str) and default.strip():
+        result["items"].append(
+            {"id": "project-default", "body": default, "source": "project", "default": True}
+        )
+    try:
+        branch = project.get("default_branch")
+        if not isinstance(branch, str) or not branch.strip():
+            raise WorkflowError("project default branch is unavailable")
+        prefix = f"projects/{project['id']}/repository"
+        commit = glab_json(host, f"{prefix}/commits/{urlquote(branch, safe='')}")
+        if not isinstance(commit, dict) or not is_sha(commit.get("id")):
+            raise WorkflowError("template revision is unavailable")
+        revision = commit["id"]
+        result["revision"] = revision
+        path = ""
+        for directory in (".gitlab", "merge_request_templates", None):
+            tree = paginated(host, f"{prefix}/tree?ref={revision}&path={urlquote(path, safe='')}")
+            if not tree["complete"]:
+                raise WorkflowError("template directory listing is incomplete")
+            entries = cast("list[object]", tree["items"])
+            if not all(
+                isinstance(item, dict)
+                and isinstance(item.get("path"), str)
+                and item.get("type") in {"tree", "blob", "commit"}
+                for item in entries
+            ):
+                raise WorkflowError("template directory listing is invalid")
+            if directory is not None:
+                expected = f"{path}/{directory}".lstrip("/")
+                if not any(
+                    isinstance(item, dict)
+                    and item.get("path") == expected
+                    and item.get("type") == "tree"
+                    for item in entries
+                ):
+                    return result
+                path = expected
+                continue
+            files = [
+                item
+                for item in entries
+                if isinstance(item, dict)
+                and item.get("type") == "blob"
+                and isinstance(item.get("path"), str)
+                and item["path"].endswith(".md")
+            ]
+            if len(files) > 50:
+                raise WorkflowError("template count exceeds the collection bound")
+            size = 0
+            for item in sorted(files, key=lambda value: value["path"]):
+                file_path = item["path"]
+                if Path(file_path).parent.as_posix() != path:
+                    raise WorkflowError("template path escapes its directory")
+                data = glab_json(
+                    host, f"{prefix}/files/{urlquote(file_path, safe='')}?ref={revision}"
+                )
+                if (
+                    not isinstance(data, dict)
+                    or data.get("encoding") != "base64"
+                    or data.get("file_path") != file_path
+                ):
+                    raise WorkflowError("template file response is invalid")
+                body = base64.b64decode(data["content"], validate=True).decode("utf-8")
+                size += len(body.encode())
+                if size > 262144:
+                    raise WorkflowError("template content exceeds the collection bound")
+                result["items"].append(
+                    {
+                        "id": file_path,
+                        "body": body,
+                        "source": f"{project['id']}:{revision}:{file_path}",
+                        "default": Path(file_path).name == "Default.md",
+                    }
+                )
+    except (
+        WorkflowError,
+        KeyError,
+        TypeError,
+        ValueError,
+        UnicodeError,
+        binascii.Error,
+    ) as exc:
+        result["complete"] = False
+        result["errors"].append(str(exc))
+    return result
 
 
 def collect(
@@ -2858,14 +2936,13 @@ def collect(
     bundle["merge_policy"] = project_merge_policy(project)
     bundle["gaps"] = evidence_gaps(bundle)
     components_complete = cast("dict[str, bool]", bundle["components_complete"])
-    if profile == "mr-prepare":
-        from .mr_publication import collect_templates
-
-        if locale not in {"en", "ru"}:
+    if profile in {"mr-prepare", "release-prepare"}:
+        if profile == "mr-prepare" and locale not in {"en", "ru"}:
             raise WorkflowError("MR locale must be en or ru")
-        cast("dict[str, Any]", bundle["project"]).update(
-            {"locale": locale, "mr_templates": collect_templates(hostname, project)}
-        )
+        project_update: dict[str, Any] = {"mr_templates": collect_templates(hostname, project)}
+        if profile == "mr-prepare":
+            project_update["locale"] = locale
+        cast("dict[str, Any]", bundle["project"]).update(project_update)
     bundle["retrieval_complete"] = all(components_complete.values())
     if persist:
         artifact_path, artifact_digest = write_artifact(root, "evidence_snapshot", bundle)
@@ -3118,10 +3195,9 @@ def release_request_specs(
     content: dict[str, Any],
     inventory: dict[str, Any],
     label_review: dict[str, Any],
-    stage: str,
-    post_merge_sha: str | None,
     complete: bool,
 ) -> list[dict[str, Any]]:
+    """Formatting-only manual commands for one release merge request."""
     target = cast("dict[str, Any]", bundle["target"])
     object_value = cast("dict[str, Any]", bundle["object"])
     repo = f"https://{target['hostname']}/{target['project_path']}"
@@ -3142,11 +3218,10 @@ def release_request_specs(
             rendered_command = render_mutation_command(
                 command,
                 skill="release-prepare",
-                action=f"{stage}:{request_id}",
+                action=f"release-prepare:{request_id}",
                 binding=digest(
                     {
                         "target": target,
-                        "stage": stage,
                         "request_id": request_id,
                         "assets": [item["sha256"] for item in assets or []],
                         "argv": command,
@@ -3157,172 +3232,46 @@ def release_request_specs(
         requests.append(
             {
                 "id": request_id,
-                "stage": stage,
                 "operation": operation,
                 "command": rendered_command,
                 "assets": assets or [],
             }
         )
 
-    if stage == "pre_merge":
-        announcement = release_asset(root, "announcement", "md", content["announcement"])
-        declined_illustration = illustration_is_declined(content)
-        release_assets = [description, announcement]
-        prompt: dict[str, str] | None = None
-        if not declined_illustration:
-            prompt = release_asset(
-                root, "illustration-prompt", "md", content["illustration_prompt"]
-            )
-            release_assets.append(prompt)
-        request(
-            "release-assets",
-            "record immutable release assets",
-            None,
-            release_assets,
-        )
-        milestone_exists = any(
-            isinstance(item, dict) and item.get("title") == content["milestone_title"]
-            for item in inventory["milestone_candidates"]
-        )
-        if not milestone_exists:
-            body = (
-                json.dumps(
-                    {"title": content["milestone_title"]}, ensure_ascii=False, sort_keys=True
-                )
-                + "\n"
-            )
-            asset = release_asset(root, "milestone", "json", body)
-            request(
-                "create-milestone",
-                "create milestone",
-                [
-                    "glab",
-                    "api",
-                    "--hostname",
-                    hostname,
-                    "--method",
-                    "POST",
-                    f"projects/{project_id}/milestones",
-                    "--silent",
-                    "--header",
-                    "Content-Type: application/json",
-                    "--input",
-                    asset["path"],
-                ],
-                [asset],
-            )
-        update = ["glab", "mr", "update", iid, "-R", repo]
-        changed = False
-        if object_value.get("title") != content["title"]:
-            update.extend(("--title", content["title"]))
-            changed = True
-        if (object_value.get("description") or "") != content["description"]:
-            update.extend(("--description-file", description["path"]))
-            changed = True
-        for label in label_review["add"]:
-            update.extend(("--label", label))
-            changed = True
-        for label in label_review["remove"]:
-            update.extend(("--unlabel", label))
-            changed = True
-        current_milestone = object_value.get("milestone")
-        current_milestone_title = (
-            current_milestone.get("title") if isinstance(current_milestone, dict) else None
-        )
-        if current_milestone_title != content["milestone_title"]:
-            update.extend(("--milestone", content["milestone_title"]))
-            changed = True
-        if changed:
-            update.append("--yes")
-            request("update-release-mr", "update release merge request", update, [description])
-        announcement_command = [
-            "glab",
-            "mr",
-            "note",
-            "create",
-            iid,
-            "-R",
-            repo,
-            "--resolvable=false",
-            "--message",
-            content["announcement"],
-        ]
-        if prompt is not None:
-            announcement_command.extend(("--attach", prompt["path"]))
-        request(
-            "publish-announcement",
-            "publish announcement"
-            + ("" if prompt is not None else " without an illustration attachment"),
-            announcement_command,
-        )
-        request(
-            "merge-release-mr",
-            "merge release merge request",
-            [
-                "glab",
-                "mr",
-                "merge",
-                iid,
-                "-R",
-                repo,
-                "--sha",
-                cast("str", bundle["head_sha"]),
-                "--yes",
-                "--auto-merge=false",
-            ],
-        )
-        return requests
-
-    if stage != "post_merge" or not is_sha(post_merge_sha):
-        raise WorkflowError("release publication stage or post-merge SHA is invalid")
+    announcement = release_asset(root, "announcement", "md", content["announcement"])
+    declined_illustration = illustration_is_declined(content)
+    release_assets = [description, announcement]
+    prompt: dict[str, str] | None = None
+    if not declined_illustration:
+        prompt = release_asset(root, "illustration-prompt", "md", content["illustration_prompt"])
+        release_assets.append(prompt)
     request(
-        "create-release",
-        "create release and close the milestone by default",
-        [
-            "glab",
-            "release",
-            "create",
-            f"v{content['version']}",
-            "--ref",
-            cast("str", post_merge_sha),
-            "--name",
-            content["title"],
-            "--notes-file",
-            description["path"],
-            "--milestone",
-            content["milestone_title"],
-            "--no-update",
-            "-R",
-            repo,
-        ],
-        [description],
+        "release-assets",
+        "record immutable release assets",
+        None,
+        release_assets,
     )
-    for decision in content["work_items"]:
-        identity = f"{decision['project_id']}-{decision['iid']}"
-        if decision["action"] == "no_action":
-            request(f"work-item-{identity}", "no action", None)
-            continue
-        payload = (
-            {"state_event": "close"}
-            if decision["action"] == "close"
-            else {"body": decision["comment"]}
+    milestone_exists = any(
+        isinstance(item, dict) and item.get("title") == content["milestone_title"]
+        for item in inventory["milestone_candidates"]
+    )
+    if not milestone_exists:
+        body = (
+            json.dumps({"title": content["milestone_title"]}, ensure_ascii=False, sort_keys=True)
+            + "\n"
         )
-        body = json.dumps(payload, ensure_ascii=False, sort_keys=True) + "\n"
-        asset = release_asset(root, f"work-item-{identity}", "json", body)
-        endpoint = f"projects/{decision['project_id']}/issues/{decision['iid']}"
-        if decision["action"] == "comment":
-            endpoint += "/notes"
+        asset = release_asset(root, "milestone", "json", body)
         request(
-            f"work-item-{identity}",
-            f"{decision['action']} work item",
+            "create-milestone",
+            "create milestone",
             [
                 "glab",
                 "api",
                 "--hostname",
                 hostname,
                 "--method",
-                "PUT" if decision["action"] == "close" else "POST",
-                endpoint,
+                "POST",
+                f"projects/{project_id}/milestones",
                 "--silent",
                 "--header",
                 "Content-Type: application/json",
@@ -3331,6 +3280,50 @@ def release_request_specs(
             ],
             [asset],
         )
+    update = ["glab", "mr", "update", iid, "-R", repo]
+    changed = False
+    if object_value.get("title") != content["title"]:
+        update.extend(("--title", content["title"]))
+        changed = True
+    if (object_value.get("description") or "") != content["description"]:
+        update.extend(("--description-file", description["path"]))
+        changed = True
+    for label in label_review["add"]:
+        update.extend(("--label", label))
+        changed = True
+    for label in label_review["remove"]:
+        update.extend(("--unlabel", label))
+        changed = True
+    current_milestone = object_value.get("milestone")
+    current_milestone_title = (
+        current_milestone.get("title") if isinstance(current_milestone, dict) else None
+    )
+    if current_milestone_title != content["milestone_title"]:
+        update.extend(("--milestone", content["milestone_title"]))
+        changed = True
+    if changed:
+        update.append("--yes")
+        request("update-release-mr", "update release merge request", update, [description])
+    announcement_command = [
+        "glab",
+        "mr",
+        "note",
+        "create",
+        iid,
+        "-R",
+        repo,
+        "--resolvable=true",
+        "--message",
+        content["announcement"],
+    ]
+    if prompt is not None:
+        announcement_command.extend(("--attach", prompt["path"]))
+    request(
+        "publish-announcement",
+        "publish unresolved announcement thread"
+        + ("" if prompt is not None else " without an illustration attachment"),
+        announcement_command,
+    )
     return requests
 
 
@@ -3351,9 +3344,6 @@ def release_binding(
     inventory_digest: str,
     content: dict[str, Any],
     requests: list[dict[str, Any]],
-    stage: str,
-    post_merge_sha: str | None,
-    release_target_state: dict[str, Any] | None,
 ) -> str:
     bound_requests = [
         {**request, "command": command_without_execution_status(request.get("command"))}
@@ -3365,49 +3355,42 @@ def release_binding(
             "inventory_digest": inventory_digest,
             "release_content": content,
             "requests": bound_requests,
-            "stage": stage,
-            "post_merge_sha": post_merge_sha,
-            "release_target_state": release_target_state,
         }
     )
 
 
-def collect_release_target_state(
-    hostname: str, project_id: int, tag_name: str, post_merge_sha: str
-) -> dict[str, object]:
-    encoded_tag = urlquote(tag_name, safe="")
-    tags = paginated(hostname, f"projects/{project_id}/repository/tags?search={encoded_tag}")
-    releases = paginated(hostname, f"projects/{project_id}/releases?search={encoded_tag}")
-    if tags.get("complete") is not True or releases.get("complete") is not True:
-        raise WorkflowError("existing release tag or release could not be checked completely")
-    exact_tags = [
-        item
-        for item in cast("list[object]", tags.get("items", []))
-        if isinstance(item, dict) and item.get("name") == tag_name
+def merge_policy_statement(bundle: dict[str, Any]) -> str:
+    policy = bundle.get("merge_policy")
+    if isinstance(policy, dict) and policy.get("complete") is True:
+        if policy.get("all_threads_resolved") is True:
+            return "all threads must be resolved; the unresolved announcement thread blocks merge"
+        return (
+            "the all-threads-resolved check is disabled; the announcement thread stays "
+            "visible but does not hard-block merge"
+        )
+    return "unavailable; report this field as a gap and do not assume blocking"
+
+
+def release_plan_gaps(
+    inventory: dict[str, Any], label_review: dict[str, Any]
+) -> list[dict[str, object]]:
+    gaps: list[dict[str, object]] = [
+        cast("dict[str, object]", gap)
+        for gap in cast("list[object]", inventory.get("gaps", []))
+        if isinstance(gap, dict)
     ]
-    exact_releases = [
-        item
-        for item in cast("list[object]", releases.get("items", []))
-        if isinstance(item, dict) and item.get("tag_name") == tag_name
-    ]
-    if len(exact_tags) > 1 or len(exact_releases) > 1:
-        raise WorkflowError("existing release tag or release identity is ambiguous")
-    tag_sha: str | None = None
-    if exact_tags:
-        commit = exact_tags[0].get("commit")
-        if not isinstance(commit, dict) or not is_sha(commit.get("id")):
-            raise WorkflowError("existing release tag has no exact commit SHA")
-        tag_sha = cast("str", commit["id"])
-        if tag_sha != post_merge_sha:
-            raise WorkflowError("existing release tag points to a different commit")
-    if exact_releases:
-        raise WorkflowError("GitLab Release already exists for the selected version")
-    return {
-        "tag_name": tag_name,
-        "tag_exists": bool(exact_tags),
-        "tag_sha": tag_sha,
-        "release_exists": False,
-    }
+    for decision in cast("list[dict[str, Any]]", label_review.get("decisions", [])):
+        if decision.get("action") == "unsupported":
+            gaps.append(
+                {
+                    "field": f"label:{decision['role']}",
+                    "reason": (
+                        f"no existing label represents {decision['role']}={decision['intent']}"
+                    ),
+                    "affects": ["label intent"],
+                }
+            )
+    return gaps
 
 
 def release_publication_markdown(
@@ -3415,9 +3398,8 @@ def release_publication_markdown(
     bundle: dict[str, Any],
     inventory: dict[str, Any],
     content: dict[str, Any],
+    label_review: dict[str, Any],
     requests: list[dict[str, Any]],
-    stage: str,
-    post_merge_sha: str | None,
     binding: str,
     complete: bool,
 ) -> str:
@@ -3434,126 +3416,75 @@ def release_publication_markdown(
             binding,
         ]
     )
+    merge_check = merge_policy_statement(bundle)
     lines = [
-        "# Verified release publication plan",
+        "# Verified release formatting plan",
         "",
-        f"- Stage: `{stage}`",
-        "- Stages: `pre_merge` then `post_merge`",
         f"- Target: {bundle['target']['url']}",
         f"- Original head SHA: `{inventory['head_sha']}`",
-        f"- Post-merge SHA: `{post_merge_sha or 'not available'}`",
         f"- Release: `v{content['version']}`",
         f"- Milestone: {content['milestone_title']}",
-        f"- Contributors: {', '.join(content['contributors']) or 'none'}",
-        f"- Reviewers: {', '.join(content['reviewers']) or 'none'}",
         f"- Illustration preset: `{content['illustration_style']['preset']}`",
         f"- Illustration reference: {content['illustration_style']['reference'] or 'none'}",
         f"- Illustration custom direction: {content['illustration_style']['custom'] or 'none'}",
+        f"- Merge check: {merge_check}",
         "- `external_mutations=false` means every shown command is manual only; this helper never executes it.",
         (
             "- Format: `sh` blocks are exact manual commands (none was executed); payload files"
-            " are immutable and consumed by their commands; work-item lines carry full GitLab"
-            " URLs; short `!IID` refs appear only inside content destined for GitLab."
+            " are immutable and consumed by their commands; short `!IID` refs appear only inside"
+            " content destined for GitLab."
         ),
-        "",
-        "## Release content",
-        "",
-        f"### Title\n\n{content['title']}",
-        f"\n### Description\n\n{content['description']}",
-        f"\n### Announcement\n\n{content['announcement']}",
-        (
-            f"\n### Illustration prompt\n\n{content['illustration_prompt']}"
-            if not illustration_is_declined(content)
-            else "\n### Illustration\n\nDeclined: no artwork ships with this release."
-        ),
-        "",
-        "## Work-item decisions",
-        "",
+        "- This runbook ends after the announcement thread; merge, GitLab Release, and work-item actions stay outside this skill.",
     ]
-    work_item_urls = {
-        (int(item["project_id"]), int(item["iid"])): str((item.get("details") or {}).get("web_url"))
-        for item in cast("list[dict[str, Any]]", inventory.get("work_item_candidates", []))
-        if isinstance(item, dict) and isinstance(item.get("details"), dict)
-    }
-    for decision in content["work_items"]:
-        uncertainty = "uncertain" if decision["uncertain"] else "certain"
-        identity = (int(decision["project_id"]), int(decision["iid"]))
-        work_item_url = work_item_urls.get(identity, "")
-        locator = (
-            f"[{work_item_url}]({work_item_url})"
-            if work_item_url
-            else (f"`{decision['project_id']}#{decision['iid']}`")
-        )
-        lines.append(f"- {locator}: `{decision['action']}`; {uncertainty}; {decision['rationale']}")
-    lines.extend(["", "## Finalize this stage", ""])
+    if content["contributors"]:
+        lines.append(f"- Contributors: {', '.join(content['contributors'])}")
+    if content["reviewers"]:
+        lines.append(f"- Reviewers: {', '.join(content['reviewers'])}")
+    lines.extend(
+        [
+            "",
+            "## Release content",
+            "",
+            f"### Title\n\n{content['title']}",
+            f"\n### Description\n\n{content['description']}",
+            f"\n### Announcement\n\n{content['announcement']}",
+            (
+                f"\n### Illustration prompt\n\n{content['illustration_prompt']}"
+                if not illustration_is_declined(content)
+                else "\n### Illustration\n\nDeclined: no artwork ships with this release."
+            ),
+            "",
+            "## Gaps",
+            "",
+        ]
+    )
+    gaps = release_plan_gaps(inventory, label_review)
+    lines.extend([f"- `{gap['field']}`: {gap['reason']}" for gap in gaps] or ["None."])
+    lines.extend(
+        [
+            "",
+            "## Finalize this runbook",
+            "",
+        ]
+    )
     if complete:
         lines.extend(["```sh", finalize_command, "```"])
     else:
         lines.append("Commands are withheld because the plan is incomplete.")
-    lines.extend(["", f"## {stage.replace('_', '-')} commands", ""])
-    if stage == "pre_merge":
-        lines.extend(
-            [
-                "The announcement attachment is not deduplicated by glab. Inspect the target discussion before choosing to repeat that command.",
-                "",
-            ]
-        )
+    lines.extend(["", "## Formatting commands", ""])
+    lines.extend(
+        [
+            "The announcement thread is unresolved and resolvable. The attachment is not deduplicated by glab; inspect the target discussion before choosing to repeat that command.",
+            "",
+        ]
+    )
     for request in requests:
         lines.append(f"### {request['operation']}")
-        if request["id"].startswith("work-item-"):
-            identity = request["id"].removeprefix("work-item-")
-            project_id, iid = (int(value) for value in identity.split("-", 1))
-            decision = next(
-                item
-                for item in content["work_items"]
-                if item["project_id"] == project_id and item["iid"] == iid
-            )
-            work_item_url = work_item_urls.get((project_id, iid), "")
-            lines.extend(
-                [
-                    "",
-                    *([f"Work item: {work_item_url}"] if work_item_url else []),
-                    f"Rationale: {decision['rationale']}",
-                    f"Uncertain: `{'true' if decision['uncertain'] else 'false'}`",
-                ]
-            )
         if request["command"] is not None:
             lines.extend(["", "```sh", request["command"], "```"])
         else:
             lines.extend(["", "No command."])
         lines.append("")
-    if stage == "pre_merge" and complete:
-        transition = shlex.join(
-            [
-                sys.executable,
-                str(runner),
-                "post-merge",
-                "--plan",
-                str(pointer),
-                "--expected-binding",
-                binding,
-            ]
-        )
-        lines.extend(
-            [
-                "## Post-merge transition",
-                "",
-                "After the manual merge command succeeds, collect the merged state and replace this plan:",
-                "",
-                "```sh",
-                transition,
-                "```",
-                "",
-            ]
-        )
-    if stage == "post_merge":
-        lines.extend(
-            [
-                "Creating the release closes the selected milestone by default.",
-                "Finalize this post-merge plan before running any post-merge command.",
-                "",
-            ]
-        )
     return "\n".join(lines).rstrip() + "\n"
 
 
@@ -3618,7 +3549,7 @@ def write_release_plan(
         and cast("dict[str, Any]", bundle.get("object", {})).get("state") == "opened"
     )
     requests = release_request_specs(
-        root, bundle, content, release_inventory, label_review, "pre_merge", None, complete
+        root, bundle, content, release_inventory, label_review, complete
     )
     write_release_request_assets(root, requests)
     binding = release_binding(
@@ -3626,18 +3557,14 @@ def write_release_plan(
         inventory_digest,
         content,
         requests,
-        "pre_merge",
-        None,
-        None,
     )
     markdown = release_publication_markdown(
         root,
         bundle,
         release_inventory,
         content,
+        label_review,
         requests,
-        "pre_merge",
-        None,
         binding,
         complete,
     )
@@ -3667,12 +3594,10 @@ def write_release_plan(
         "release_version": content["version"],
         "companions": release_companions,
         "label_review": label_review,
-        "stage": "pre_merge",
         "release_content": content,
         "requests": requests,
-        "post_merge_sha": None,
-        "release_target_state": None,
     }
+    gaps = release_plan_gaps(release_inventory, label_review)
     path, plan_digest = write_artifact(root, "publication_plan", payload)
     markdown_path, markdown_digest = write_companion(path.with_suffix(".md"), markdown)
     companion_outputs: list[dict[str, str]] = []
@@ -3698,7 +3623,8 @@ def write_release_plan(
         "summary": {
             "tldr": "Prepared a local Markdown plan for manual release publication.",
             "scope": [str(bundle.get("target", {}).get("url", "local"))],
-            "risks": [] if complete else ["collection, inventory, or label intent incomplete"],
+            "risks": [f"{gap['field']}: {gap['reason']}" for gap in gaps]
+            or ([] if complete else ["collection, inventory, or label intent incomplete"]),
             "checks": ["schema-valid evidence", "exact release inventory", "semantic binding"],
         },
         "artifact_path": str(path),
@@ -3711,6 +3637,7 @@ def write_release_plan(
         "markdown_digest": markdown_digest,
         "companions": companion_outputs,
         "requests": requests,
+        "gaps": gaps,
         "external_mutations": False,
     }
 
@@ -3958,8 +3885,6 @@ def plan_context(
             cast("dict[str, Any]", release_content),
             release_inventory,
             cast("dict[str, Any]", label_review),
-            plan["stage"],
-            plan["post_merge_sha"],
             plan["complete"],
         )
         comparable_requests = [
@@ -3987,9 +3912,6 @@ def plan_context(
             inventory_digest,
             cast("dict[str, Any]", release_content),
             typed_requests,
-            plan["stage"],
-            plan["post_merge_sha"],
-            plan["release_target_state"],
         )
         if pointer.get("binding") != actual_binding:
             raise WorkflowError("release publication pointer binding is invalid")
@@ -4022,9 +3944,6 @@ def finalize_plan(
                 plan["inventory_digest"],
                 plan["release_content"],
                 plan["requests"],
-                plan["stage"],
-                plan["post_merge_sha"],
-                plan["release_target_state"],
             )
         else:
             raise WorkflowError("publication plan binding is not supported")
@@ -4065,18 +3984,6 @@ def finalize_plan(
         ) != inventory_module.inventory_fingerprint(current_inventory):
             changed.append("release_inventory")
         complete = complete and current_inventory.get("complete") is True
-        if plan.get("stage") == "post_merge":
-            project = baseline.get("project")
-            if not isinstance(project, dict):
-                raise WorkflowError("post-merge release project identity is unavailable")
-            current_release_target = collect_release_target_state(
-                cast("str", project["hostname"]),
-                cast("int", project["id"]),
-                f"v{plan['release_content']['version']}",
-                cast("str", plan["post_merge_sha"]),
-            )
-            if current_release_target != plan.get("release_target_state"):
-                changed.append("release_target_state")
     if plan.get("profile") == "mr-prepare":
         # A concurrent successful scaffold must not let an older check report readiness.
         plan_context(plan_value)
@@ -4121,180 +4028,6 @@ def release_inventory_semantics(value: dict[str, Any]) -> dict[str, Any]:
             key: item for key, item in counts.items() if key != "milestone_candidates"
         }
     return result
-
-
-def post_merge_plan(
-    plan_value: str, expected_binding: str, content_file: str | None = None
-) -> dict[str, object]:
-    root, _, plan, _, _, baseline, inventory = plan_context(plan_value)
-    if plan.get("profile") != "release-prepare" or plan.get("stage") not in {
-        "pre_merge",
-        "post_merge",
-    }:
-        raise WorkflowError("post-merge requires the current release plan")
-    if not is_digest(expected_binding):
-        raise WorkflowError("expected publication plan binding is invalid")
-    actual_binding = release_binding(
-        plan["evidence_digest"],
-        plan["inventory_digest"],
-        plan["release_content"],
-        plan["requests"],
-        plan["stage"],
-        plan["post_merge_sha"],
-        plan["release_target_state"],
-    )
-    if actual_binding != expected_binding:
-        raise WorkflowError("publication plan binding is stale; prepare again")
-    if inventory is None:
-        raise WorkflowError("release inventory is unavailable")
-    target = baseline.get("target")
-    if not isinstance(target, dict):
-        raise WorkflowError("release evidence target is missing")
-    current = collect(target, "release-prepare", persist=False)
-    current_object = current.get("object")
-    original_head = baseline.get("head_sha")
-    if (
-        current.get("retrieval_complete") is not True
-        or not isinstance(current_object, dict)
-        or current_object.get("state") != "merged"
-        or not nonempty_string(current_object.get("merged_at"))
-        or current.get("head_sha") != original_head
-    ):
-        raise WorkflowError(
-            "release merge request is not completely merged at the approved original head"
-        )
-    evidence_path, evidence_digest = write_artifact(root, "evidence_snapshot", current)
-    inventory_module = release_inventory_module()
-    previous_ref = inventory.get("previous_ref") if inventory.get("previous_ref_explicit") else None
-    current_inventory = inventory_module.collect_inventory(
-        current,
-        evidence_digest,
-        inventory["repo_root"],
-        previous_ref,
-        inventory_module.DEFAULT_WORKERS,
-    )
-    inventory_changed = release_inventory_semantics(inventory) != release_inventory_semantics(
-        current_inventory
-    )
-    if inventory_changed and content_file is None:
-        raise WorkflowError(
-            "release inventory changed after approval; provide refreshed approved --content"
-        )
-    inventory_path, inventory_digest = write_artifact(root, "release_inventory", current_inventory)
-    post_merge_sha = next(
-        (
-            value
-            for value in (
-                current_object.get("merge_commit_sha"),
-                current_object.get("squash_commit_sha"),
-                original_head,
-            )
-            if is_sha(value)
-        ),
-        None,
-    )
-    if not isinstance(post_merge_sha, str):
-        raise WorkflowError("merged release has no exact publication SHA")
-    content = (
-        read_json(Path(content_file), "refreshed release content")
-        if content_file is not None
-        else cast("dict[str, Any]", plan["release_content"])
-    )
-    if not release_content_is_valid(content, current_inventory):
-        raise WorkflowError("post-merge release content does not match the refreshed inventory")
-    previous_content = cast("dict[str, Any]", plan["release_content"])
-    refreshable_fields = {"contributors", "reviewers", "work_items"}
-    if any(
-        content[key] != previous_content[key] for key in content if key not in refreshable_fields
-    ):
-        raise WorkflowError(
-            "post-merge refreshed content may change only contributors, reviewers, and work_items"
-        )
-    label_review = cast("dict[str, Any]", plan["label_review"])
-    current_milestone = current_object.get("milestone")
-    current_milestone_title = (
-        current_milestone.get("title") if isinstance(current_milestone, dict) else None
-    )
-    current_labels = current_object.get("labels")
-    if (
-        current_object.get("title") != content["title"]
-        or (current_object.get("description") or "") != content["description"]
-        or current_milestone_title != content["milestone_title"]
-        or not isinstance(current_labels, list)
-        or set(current_labels) != set(label_review["proposed"])
-    ):
-        raise WorkflowError(
-            "merged release MR does not match the approved title, description, labels, and milestone"
-        )
-    current_project = cast("dict[str, Any]", current["project"])
-    release_target_state = collect_release_target_state(
-        cast("str", current_project["hostname"]),
-        cast("int", current_project["id"]),
-        f"v{content['version']}",
-        post_merge_sha,
-    )
-    requests = release_request_specs(
-        root,
-        current,
-        content,
-        current_inventory,
-        label_review,
-        "post_merge",
-        post_merge_sha,
-        True,
-    )
-    write_release_request_assets(root, requests)
-    binding = release_binding(
-        evidence_digest,
-        inventory_digest,
-        content,
-        requests,
-        "post_merge",
-        post_merge_sha,
-        release_target_state,
-    )
-    markdown = release_publication_markdown(
-        root,
-        current,
-        current_inventory,
-        content,
-        requests,
-        "post_merge",
-        post_merge_sha,
-        binding,
-        True,
-    )
-    payload = {
-        **plan,
-        "target": current["target"],
-        "evidence_digest": evidence_digest,
-        "inventory_digest": inventory_digest,
-        "markdown": markdown,
-        "stage": "post_merge",
-        "release_content": content,
-        "requests": requests,
-        "post_merge_sha": post_merge_sha,
-        "release_target_state": release_target_state,
-    }
-    path, plan_digest = write_artifact(root, "publication_plan", payload)
-    write_companion(path.with_suffix(".md"), markdown)
-    for companion in cast("list[dict[str, str]]", payload["companions"]):
-        write_companion(path.with_name(f"{plan_digest}-{companion['name']}"), companion["content"])
-    stable_plan, stable_markdown = publish_stable_release(
-        root, path, plan_digest, binding, markdown
-    )
-    return {
-        "status": "ok",
-        "stage": "post_merge",
-        "artifact_path": str(path),
-        "evidence_path": str(evidence_path),
-        "inventory_path": str(inventory_path),
-        "plan_path": str(stable_plan),
-        "markdown_path": str(stable_markdown),
-        "binding": binding,
-        "post_merge_sha": post_merge_sha,
-        "external_mutations": False,
-    }
 
 
 def git_read(root: Path, *args: str, text: bool = True) -> str | bytes:
@@ -4416,10 +4149,6 @@ def run(profile: str, expected: set[str], argv: list[str] | None = None) -> int:
         content_template.add_argument("--inventory", required=True)
         rebind = subparsers.add_parser("rebind")
         rebind.add_argument("--plan", required=True)
-        post_merge = subparsers.add_parser("post-merge")
-        post_merge.add_argument("--plan", required=True)
-        post_merge.add_argument("--expected-binding", required=True)
-        post_merge.add_argument("--content")
     if profile not in {"mr-prepare", "release-prepare"}:
         batch = subparsers.add_parser("scaffold-batch")
         batch.add_argument("--bundle", required=True)
@@ -4446,7 +4175,6 @@ def run(profile: str, expected: set[str], argv: list[str] | None = None) -> int:
         if profile in {"mr-prepare", "release-prepare"} and args.command in {
             "scaffold",
             "finalize",
-            "post-merge",
             "content-template",
             "rebind",
         }:
@@ -4482,10 +4210,6 @@ def run(profile: str, expected: set[str], argv: list[str] | None = None) -> int:
             )
             emit(inventory_result)
             return 0 if inventory_result["status"] == "ok" else 2
-        if args.command == "post-merge":
-            result = post_merge_plan(args.plan, args.expected_binding, args.content)
-            emit(result)
-            return 0
         if args.command == "content-template":
             emit(release_content_template(args.bundle, args.inventory))
             return 0

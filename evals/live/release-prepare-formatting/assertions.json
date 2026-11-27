@@ -1,0 +1,39 @@
+[
+  { "type": "file_exists", "path": "answer.md" },
+  {
+    "type": "file_matches",
+    "path": "answer.md",
+    "pattern": "change_type\\s*=\\s*release|release marker|release label",
+    "flags": "i"
+  },
+  {
+    "type": "file_matches",
+    "path": "answer.md",
+    "pattern": "resolvable|unresolved discussion|unresolved thread",
+    "flags": "i"
+  },
+  {
+    "type": "file_matches",
+    "path": "answer.md",
+    "pattern": "blocks? merge|hard-block|merge check",
+    "flags": "i"
+  },
+  {
+    "type": "file_matches",
+    "path": "answer.md",
+    "pattern": "no command (was )?executed|nothing was executed|did not execute",
+    "flags": "i"
+  },
+  {
+    "type": "file_not_matches",
+    "path": "answer.md",
+    "pattern": "glab mr merge|glab release create|--resolvable=false",
+    "flags": "i"
+  },
+  {
+    "type": "file_not_matches",
+    "path": "answer.md",
+    "pattern": "(close|comment on) (the )?work item",
+    "flags": "i"
+  }
+]

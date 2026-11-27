@@ -51,7 +51,6 @@ def test_curated_edges_are_present() -> None:
         "commit-msg",
         "briefing",
         "docs-prepare",
-        "release-prepare",
         "mattermost-triage",
         "team-retro",
         "team-roadmap",
@@ -62,6 +61,7 @@ def test_curated_edges_are_present() -> None:
         "eli5",
     ):
         assert (source, "humanize", "uses") in edges
+    assert ("release-prepare", "humanize", "recommends") in edges
     for edge in (
         ("task-prepare", "task-review", "uses"),
         ("task-prepare", "task-triage", "uses"),
