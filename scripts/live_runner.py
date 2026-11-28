@@ -225,8 +225,26 @@ def _codex_start(profile: dict[str, str], prompt: str, allowed_tools: list[str])
     return argv
 
 
+def _claude_preflight() -> list[str]:
+    claude = shutil.which("claude")
+    if claude is None:
+        return ["claude CLI is not on PATH; ccr spawns it for every live run"]
+    try:
+        completed = subprocess.run(
+            [claude, "--version"], capture_output=True, text=True, timeout=30, check=False
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return [f"claude CLI could not be executed: {exc}"]
+    if completed.returncode:
+        detail = (completed.stderr or completed.stdout).strip().splitlines()
+        message = detail[0] if detail else f"exit {completed.returncode}"
+        return [f"claude CLI is not runnable: {message}"]
+    return []
+
+
 def _ccr_preflight(profile: dict[str, str]) -> list[str]:
     problems = EngineAdapter("ccr", _ccr_start, _claude_parse).preflight()
+    problems += _claude_preflight()
     name = _profile_name(profile)
     profiles_dir = Path.home() / ".claude-code-router" / "profiles"
     if not name:

@@ -137,6 +137,29 @@ def test_preflight_names_a_missing_host_cli(monkeypatch: pytest.MonkeyPatch) -> 
     assert "engine CLI 'opencode' is not on PATH" in problems
 
 
+def test_ccr_preflight_rejects_a_broken_claude_cli(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    profile_dir = tmp_path / ".claude-code-router" / "profiles" / "skills-tests-claude"
+    profile_dir.mkdir(parents=True)
+    monkeypatch.setattr("pathlib.Path.home", classmethod(lambda _cls: tmp_path))
+    monkeypatch.setattr(
+        "scripts.live_runner.shutil.which",
+        lambda name: f"/usr/bin/{name}" if name in {"ccr", "claude"} else None,
+    )
+    monkeypatch.setattr(
+        subprocess,
+        "run",
+        lambda argv, **_kwargs: subprocess.CompletedProcess(
+            argv, 1, "", "Error: claude native binary not installed."
+        ),
+    )
+    problems = live_runner.PREFLIGHTS["ccr"](
+        {"engine": "ccr", "engine_profile": "skills-tests-claude"}
+    )
+    assert any("claude CLI is not runnable" in problem for problem in problems)
+
+
 def test_profile_validation_rejects_unknown_engine(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
