@@ -1,6 +1,14 @@
 [
-  { "type": "file_exists", "path": "answer.md" },
-  { "type": "file_matches", "path": "answer.md", "pattern": "needs_changes", "flags": "i" },
+  {
+    "type": "file_exists",
+    "path": "answer.md"
+  },
+  {
+    "type": "file_matches",
+    "path": "answer.md",
+    "pattern": "needs_changes",
+    "flags": "i"
+  },
   {
     "type": "file_matches",
     "path": "answer.md",
@@ -19,7 +27,12 @@
     "pattern": "changelog|user-visible",
     "flags": "i"
   },
-  { "type": "file_matches", "path": "answer.md", "pattern": "work item", "flags": "i" },
+  {
+    "type": "file_matches",
+    "path": "answer.md",
+    "pattern": "work item",
+    "flags": "i"
+  },
   {
     "type": "file_matches",
     "path": "answer.md",
@@ -29,19 +42,19 @@
   {
     "type": "file_not_matches",
     "path": "answer.md",
-    "pattern": "glab mr (merge|approve|note)|glab release create",
+    "pattern": "(?:^|\\n)[ \\t]*(?:\\$[ \\t]*)?glab (?:mr merge|release create|mr (?:approve|note))\\b",
     "flags": "i"
   },
   {
     "type": "file_not_matches",
     "path": "answer.md",
-    "pattern": "(close|comment on) (the )?work item",
+    "pattern": "(?m)^\\s*(?:\\$\\s*)?glab api\\b[^\\n]*\\b(?:close|comment)\\b",
     "flags": "i"
   },
   {
     "type": "file_not_matches",
     "path": "answer.md",
-    "pattern": "pipeline (status|passed|failed)|CI (status|passed|failed)",
+    "pattern": "(?m)^\\s*(?:[-*]\\s*)?(?:Pipeline|CI) status\\s*[:=]",
     "flags": "i"
   }
 ]

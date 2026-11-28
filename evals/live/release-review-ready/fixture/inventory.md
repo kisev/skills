@@ -6,4 +6,4 @@
 - Component merge requests: `!41` (merged, approved)
 - Work items: `#88` linked by the component; state `closed`; delivered by the cache invalidation change
 - Collection completeness: every evidence field collected; no gaps
-- Changelog item from the description: cache invalidation on schema-version changes
+- Changelog item from the description: cached responses refresh automatically after a schema-version change

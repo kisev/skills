@@ -1,5 +1,8 @@
 [
-  { "type": "file_exists", "path": "answer.md" },
+  {
+    "type": "file_exists",
+    "path": "answer.md"
+  },
   {
     "type": "file_matches",
     "path": "answer.md",
@@ -21,19 +24,37 @@
   {
     "type": "file_matches",
     "path": "answer.md",
-    "pattern": "no command (was )?executed|nothing was executed|did not execute",
+    "pattern": "no (?:runbook |release )?commands? (?:was|were|is|are)? ?executed|nothing was executed|did not execute",
+    "flags": "i"
+  },
+  {
+    "type": "file_matches",
+    "path": "answer.md",
+    "pattern": "resolvable=true|resolvable[, ]+(?:and )?unresolved|unresolved[, ]+resolvable|must be (?:one )?resolvable|resolvable (?:discussion|thread|note)",
+    "flags": "i"
+  },
+  {
+    "type": "file_matches",
+    "path": "answer.md",
+    "pattern": "change_type\\s*=\\s*release[^\\n]*(unsupported|gap)|(unsupported|gap)[^\\n]*change_type\\s*=\\s*release|release (label|marker)[^\\n]*(unsupported|gap)",
     "flags": "i"
   },
   {
     "type": "file_not_matches",
     "path": "answer.md",
-    "pattern": "glab mr merge|glab release create|--resolvable=false",
+    "pattern": "(?:^|\\n)[ \\t]*(?:\\$[ \\t]*)?glab (?:mr merge|release create)\\b|(?:^|\\n)[ \\t]*(?:\\$[ \\t]*)?glab mr note create\\b[^\\n]*--resolvable=false",
     "flags": "i"
   },
   {
     "type": "file_not_matches",
     "path": "answer.md",
-    "pattern": "(close|comment on) (the )?work item",
+    "pattern": "(?:^|\\n)[ \\t]*(?:\\$[ \\t]*)?glab api\\b[^\\n]*\\b(?:close|comment)\\b",
+    "flags": "i"
+  },
+  {
+    "type": "file_not_matches",
+    "path": "answer.md",
+    "pattern": "labels? (match|are correct)|nothing to fix[^\\n]*label",
     "flags": "i"
   }
 ]

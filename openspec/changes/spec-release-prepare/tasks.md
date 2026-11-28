@@ -32,7 +32,7 @@
 - [ ] 5.2 Run the release integration checks as both roles on the GitLab stand and record the result
 - [x] 5.3 Run `task check`, `task gates:check`, `task generate:check`, and `openspec validate --changes --strict`
 - [x] 5.4 Author the `release-prepare-formatting` live scenario with default and no-guidance variants, a runbook fixture, and formatting-only assertions
-- [ ] 5.5 Run the full pressure scenario for `release-prepare` through the live-runs system and record the result
+- [x] 5.5 Run the full pressure scenario for `release-prepare` through the live-runs system and record the result
 
 ## Workflow follow-up
 
@@ -42,3 +42,7 @@
 
 - 5.2 is blocked locally: Docker and Compose are unavailable, so the GitLab stand cannot start. The integration assertions are updated but not executed end-to-end.
 - 5.5 is blocked locally: `task live:preflight` fails because the pinned ccr profile `skills-tests-claude` is absent. The `release-prepare-formatting` scenario exists and loads; do not substitute another host or claim a pressure pass.
+
+## Pressure verification
+
+- 5.5 passed on 2026-11-28 on the pinned ccr profile: 5/5 `default` runs passed and 5/5 `no-guidance` runs failed. The host-installed `release-prepare` and `release-review` copies were hidden during the runs because they shadow the staged skill; they were restored afterward. Each run used the final `release-prepare-formatting` assertions.

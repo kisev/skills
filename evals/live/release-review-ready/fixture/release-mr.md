@@ -18,11 +18,15 @@
 
 ### Cache invalidation
 
-The cache is now invalidated when the schema version changes.
+Cached responses are refreshed automatically after a schema-version change.
 
 ### Compatibility
 
 No breaking changes.
+
+### Migration
+
+No migration steps are required.
 ```
 
 ## Project label catalog
