@@ -505,3 +505,26 @@ def test_merge_policy_reports_enabled_disabled_and_unavailable() -> None:
             "affects": ["merge-thread policy"],
         }
     ]
+
+
+def test_evidence_context_accepts_both_release_profiles(inventory: Any, tmp_path: Path) -> None:
+    source = tmp_path / "artifacts" / "evidence_snapshot" / "a.json"
+    source.parent.mkdir(parents=True)
+    source.write_text("{}\n", encoding="utf-8")
+    digest = inventory.hashlib.sha256(source.read_bytes()).hexdigest()
+    expected = source.with_name(f"{digest}.json")
+    source.rename(expected)
+
+    def artifact_payload(_path: Path, _kind: str) -> tuple[dict[str, Any], dict[str, Any]]:
+        return {}, {"profile": profile, "artifact_root": str(tmp_path)}
+
+    inventory.portable.regular_file = lambda path, _label: path
+    inventory.portable.artifact_payload = artifact_payload
+    inventory.portable.artifact_root = lambda _path: tmp_path
+
+    for profile in ("release-prepare", "release-review"):
+        assert inventory.evidence_context(expected)[1]["profile"] == profile
+
+    profile = "mr-prepare"
+    with pytest.raises(WorkflowError, match="release evidence"):
+        inventory.evidence_context(expected)

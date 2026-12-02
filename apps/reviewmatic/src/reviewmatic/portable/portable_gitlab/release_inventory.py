@@ -819,8 +819,8 @@ def evidence_context(
 ) -> tuple[Path, dict[str, Any], Path, str]:
     source = portable.regular_file(Path(evidence_value), "release MR evidence")
     _, evidence = portable.artifact_payload(source, "evidence_snapshot")
-    if evidence.get("profile") != "release-prepare":
-        raise portable.WorkflowError("release inventory requires release-prepare evidence")
+    if evidence.get("profile") not in {"release-prepare", "release-review"}:
+        raise portable.WorkflowError("release inventory requires release evidence")
     root = portable.artifact_root(Path(str(evidence.get("artifact_root", ""))))
     evidence_digest = hashlib.sha256(source.read_bytes()).hexdigest()
     expected = root / "artifacts" / "evidence_snapshot" / f"{evidence_digest}.json"
