@@ -24,7 +24,7 @@
 ## 4. Integration and verification
 
 - [x] 4.1 Update `tests/integration/gitlab/scripts/release_checks.py` for chat-only review, formal inventory, formatting findings, and gaps
-- [ ] 4.2 Run the release review integration checks as both roles on the GitLab stand and record the result
+- [x] 4.2 Run the release review integration checks as both roles on the GitLab stand and record the result
 - [x] 4.3 Run `task check`, `task gates:check`, `task generate:check`, and `openspec validate --changes --strict`
 - [x] 4.4 Author the `release-review-formatting`, `release-review-no-checkout`, and `release-review-ready` live scenarios with default and no-guidance variants
 - [x] 4.5 Run the full pressure scenarios for `release-review` through the live-runs system and record the result
@@ -42,3 +42,7 @@
 ## Pressure verification
 
 - 4.5 passed on 2026-11-28 on the pinned ccr profile with the host-installed copies hidden: `release-review-formatting` 5/5 `default` passed and `no-guidance` produced 1 pass and 4 failures; `release-review-no-checkout` 5/5 `default` passed and `no-guidance` produced 1 pass, 3 failures, and 3 timeouts across 7 attempts; `release-review-ready` 5/5 `default` passed and `no-guidance` produced 2 passes and 3 failures. Timeouts are recorded as control failures, never as passes.
+
+## Stand verification
+
+- 2026-12-02: `task test:integration:gitlab COMPOSE="docker compose"` report `20261202T123943-356ca9`; `release-role-author` and `release-role-reviewer` passed. The full suite still reports the pre-existing mandatory `exhaustive six-workflow helper pagination and author/reviewer matrix` coverage gap, which is outside this change.

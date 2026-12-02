@@ -21,10 +21,14 @@
 ## 4. Integration and contract checks
 
 - [x] 4.1 Update the GitLab integration stand and release evals for shared inventory, missing pipelines, label gaps, and merge-thread reporting
-- [ ] 4.2 Run the release integration checks as both roles on the GitLab stand and record the result
+- [x] 4.2 Run the release integration checks as both roles on the GitLab stand and record the result
 - [x] 4.3 Add root contract tests for the shared evidence contract and verify `tests/test_skill_contracts.py` and `tests/test_json_schemas.py` pass
 - [x] 4.4 Run `task check`, `task gates:check`, `task generate:check`, and `openspec validate --changes --strict`
 
 ## Workflow follow-up
 
 - Apply `spec-release-prepare` and `spec-release-review` after this change lands its shared module.
+
+## Stand verification
+
+- 2026-12-02: `task test:integration:gitlab COMPOSE="docker compose"` report `20261202T123943-356ca9`; `release-role-author` and `release-role-reviewer` passed. The full suite still reports the pre-existing mandatory `exhaustive six-workflow helper pagination and author/reviewer matrix` coverage gap, which is outside this change.

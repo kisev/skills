@@ -29,7 +29,7 @@
 ## 5. Integration and verification
 
 - [x] 5.1 Update `tests/integration/gitlab/scripts/release_checks.py` for formatting-only commands, announcement thread, labels, milestone, and gaps
-- [ ] 5.2 Run the release integration checks as both roles on the GitLab stand and record the result
+- [x] 5.2 Run the release integration checks as both roles on the GitLab stand and record the result
 - [x] 5.3 Run `task check`, `task gates:check`, `task generate:check`, and `openspec validate --changes --strict`
 - [x] 5.4 Author the `release-prepare-formatting` live scenario with default and no-guidance variants, a runbook fixture, and formatting-only assertions
 - [x] 5.5 Run the full pressure scenario for `release-prepare` through the live-runs system and record the result
@@ -46,3 +46,7 @@
 ## Pressure verification
 
 - 5.5 passed on 2026-11-28 on the pinned ccr profile: 5/5 `default` runs passed and 5/5 `no-guidance` runs failed. The host-installed `release-prepare` and `release-review` copies were hidden during the runs because they shadow the staged skill; they were restored afterward. Each run used the final `release-prepare-formatting` assertions.
+
+## Stand verification
+
+- 2026-12-02: `task test:integration:gitlab COMPOSE="docker compose"` report `20261202T123943-356ca9`; `release-role-author` and `release-role-reviewer` passed. The full suite still reports the pre-existing mandatory `exhaustive six-workflow helper pagination and author/reviewer matrix` coverage gap, which is outside this change.
