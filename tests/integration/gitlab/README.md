@@ -10,7 +10,7 @@ outside scope. Ordinary `task check` needs no running server.
 
 ## Run
 
-Prerequisites: Linux, Docker Engine, Compose v2, OpenSSL, Git and the Mise toolchain.
+Prerequisites: Linux, Docker Engine, Compose v2 или новее or newer, OpenSSL, Git and the Mise toolchain.
 Chromium and `agent-browser` are required only by the separately invoked deferred browser run.
 Allow several minutes for GitLab startup and enough memory for GitLab.
 Provision the pinned images before running the tests.

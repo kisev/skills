@@ -35,8 +35,8 @@ def run(stand: Stand, directory: Path, *, browser: bool) -> dict[str, Any]:
         stand.resources()
         info = json.loads(observe("docker", ["docker", "info", "--format", "{{json .}}"]))
         compose = observe("compose", [*stand.compose[:-4], "version"])
-        if not re.search(r"\bv2\.", compose):
-            raise RuntimeError("Docker Compose v2 is required")
+        if not re.search(r"\bv(?:[2-9]|\d{2,})\.", compose):
+            raise RuntimeError("Docker Compose v2 or newer is required")
         cli = observe("glab", ["glab", "--version"])
         if not re.search(r"\b1\.134\.0\b", cli):
             raise RuntimeError("Pinned glab 1.134.0 is required")

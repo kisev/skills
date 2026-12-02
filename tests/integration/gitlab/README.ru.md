@@ -10,7 +10,7 @@ GitLab CE `18.11.11-ce.0`, GitLab Runner `v18.11.0`
 
 ## Запуск
 
-Нужны Linux, Docker Engine, Compose v2, OpenSSL, Git и инструменты Mise.
+Нужны Linux, Docker Engine, Compose v2 или новее or newer, OpenSSL, Git и инструменты Mise.
 Chromium и `agent-browser` нужны только для отдельного отложенного browser-прогона.
 Старт GitLab занимает несколько минут; памяти должно хватать для сервера.
 Образы нужно подготовить заранее. При их отсутствии preflight сохраняет диагностику и
