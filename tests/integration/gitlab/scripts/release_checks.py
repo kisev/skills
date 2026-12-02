@@ -493,6 +493,16 @@ def review_contract(
         and bundle["label_catalog"]["complete"] is True,
         "Review evidence lost the merge policy, label catalog, or collected a pipeline",
     )
+    artifacts = Path(item["artifact_root"]) / "artifacts"
+
+    def artifact_files() -> set[str]:
+        return {
+            path.relative_to(artifacts).as_posix()
+            for path in artifacts.rglob("*")
+            if path.is_file()
+        }
+
+    before_files = artifact_files()
     inventory = invoke(
         stand,
         "release-review",
@@ -532,9 +542,9 @@ def review_contract(
             expected=2,
         )
         verify(answer["status"] == "error", name + " was exposed by the chat-only review")
-    artifacts = Path(item["artifact_root"]) / "artifacts"
+    new_files = artifact_files() - before_files
     verify(
-        {path.name for path in artifacts.iterdir()} == {"evidence_snapshot", "release_inventory"},
+        bool(new_files) and all(name.startswith("release_inventory/") for name in new_files),
         "Review wrote an artifact outside read-only evidence and inventory",
     )
     verify(
