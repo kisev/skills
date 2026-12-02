@@ -143,11 +143,13 @@ def run_actor(
     stand.request("PUT", endpoint, {"description": "Synthetic release. Closes " + issue_url})
     for _ in range(60):
         f["mr"] = stand.request("GET", endpoint)
-        if (f["mr"].get("diff_refs") or {}).get("head_sha") == f["head"]:
+        if (f["mr"].get("diff_refs") or {}).get("head_sha") == f["head"] and f["mr"].get(
+            "detailed_merge_status"
+        ) == "mergeable":
             break
         time.sleep(1)
     else:
-        raise RuntimeError("Release MR did not acquire the component head")
+        raise RuntimeError("Release MR did not acquire the component head and mergeability")
     write_json(directory / "fixture.json", {**f, "component": merged})
     pipeline(stand, f, directory, report)
     repo = checkout(stand, f, directory.parent)
