@@ -53,7 +53,7 @@
 - [x] 7.3 Align the `mr-review` row in `docs/reference/skill-catalog.md` and its Russian mirror with the skill: no local WIP; verify `task docs:check` and `task locale:check`
 - [ ] 7.4 Derive `REQUIRED_DOCUMENTED` in `apps/reviewmatic/tests/test_skill_contract.py` from the CLI definitions; verify a test proves the derivation and fails on a command the skill texts do not document
 - [ ] 7.5 Keep 4.1-4.4 open and record in the verification notes what blocks them and what would prove them; verify that no stand result is claimed
-- [ ] 7.6 Re-check the draft-note fix (`c650458`) for what it left inconsistent and list `jq` wherever the mr-review environment contract is enumerated; verify `task generate:check` and the skill contract tests
+- [x] 7.6 Re-check the draft-note fix (`c650458`) for what it left inconsistent and list `jq` wherever the mr-review environment contract is enumerated; verify `task generate:check` and the skill contract tests
 
 ## Workflow follow-up
 

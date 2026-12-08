@@ -67,7 +67,7 @@ commit of the installed source. `skills list` inspects installed skills.
 
 ## Check the Environment Contract
 
-Some skills need external tools: `git`, `glab`, `uv`/`uvx`, or an npm
+Some skills need external tools: `git`, `glab`, `jq`, `uv`/`uvx`, or an npm
 application (for example `mr-review`, `mr-prepare`, or `taskmatic`). Every
 archive with such a dependency carries a materialized
 `references/requirements.json` that lists each tool with its check command, a

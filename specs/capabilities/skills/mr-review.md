@@ -32,7 +32,7 @@ block; the chat report.
 
 ## Dependencies
 
-`git`, `glab`, `uv`, and the external `ocr` CLI at the tested minimum 1.13.6.
+`git`, `glab`, `jq`, `uv`, and the external `ocr` CLI at the tested minimum 1.13.6.
 The helper runtime is `apps/reviewmatic`, run ephemerally from Git with `uvx`.
 No other skill is a runtime dependency: `discussion-replies.md`,
 `clarity-rules.md`, and `humanize-patterns.md` are bundled.
