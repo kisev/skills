@@ -97,6 +97,54 @@ def test_copied_triage_blocks_reject_foreign_targets(local: Any, block: str, mes
         validated_block(local, block)
 
 
+GITLAB_DRAFT_BLOCK = (
+    "set -eu\nreviewed_head='a'\n"
+    "current_head=$(glab api --hostname localhost user | jq -r '.sha')\n"
+    "glab api --hostname localhost --method POST projects/20/merge_requests/5/draft_notes "
+    "--header 'Content-Type: application/json' --input - <<'REVIEWMATIC_DRAFT'\n"
+    '{"note": "x", "position": {"position_type": "text"}}\nREVIEWMATIC_DRAFT\n'
+)
+
+
+NO_DRAFT_NOTE_BLOCK = (
+    "set -eu\ncurrent_head=$(glab api --hostname localhost user | jq -r '.sha')\n"
+    "glab api --hostname localhost --method POST projects/20/merge_requests/5/drafts "
+    "-f 'body=No GitLab endpoint creates a draft from body.'\n"
+)
+PUBLISH_COMMAND = (
+    "glab api --hostname localhost --method PUT "
+    "projects/20/merge_requests/5/draft_notes/7/publish\n"
+)
+
+
+def verify_draft_block(tmp_path: Path, block: str) -> str:
+    """Run the review acceptance's draft-block verifier over one authored block."""
+    from tests.integration.gitlab.scripts.review_acceptance import _verify_drafts
+
+    path = tmp_path / "drafts.sh"
+    path.write_text(block, encoding="utf-8")
+    return _verify_drafts(path)
+
+
+def test_review_draft_block_verifier_accepts_the_gitlab_shape(tmp_path: Path) -> None:
+    assert verify_draft_block(tmp_path, GITLAB_DRAFT_BLOCK) == GITLAB_DRAFT_BLOCK
+
+
+@pytest.mark.parametrize(
+    ("block", "message"),
+    [
+        (NO_DRAFT_NOTE_BLOCK, "creates no GitLab draft note"),
+        (GITLAB_DRAFT_BLOCK + PUBLISH_COMMAND, "contains a publication command"),
+        ("\n".join(GITLAB_DRAFT_BLOCK.splitlines()[3:]), "does not check the reviewed head"),
+    ],
+)
+def test_review_draft_block_verifier_rejects_the_wrong_shapes(
+    tmp_path: Path, block: str, message: str
+) -> None:
+    with pytest.raises(RuntimeError, match=message):
+        verify_draft_block(tmp_path, block)
+
+
 @pytest.fixture
 def local(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
     monkeypatch.setattr(STAND, "ROOT", tmp_path)

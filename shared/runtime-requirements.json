@@ -13,6 +13,12 @@
       "version": ">=1.40",
       "source": "system"
     },
+    "jq": {
+      "check": "jq --version",
+      "install": "sudo apt-get install -y jq || brew install jq",
+      "version": ">=1.6",
+      "source": "system"
+    },
     "uv": {
       "check": "uv --version && uvx --version",
       "install": "curl -LsSf https://astral.sh/uv/install.sh | sh",
@@ -55,6 +61,6 @@
     "task-triage": ["git", "glab"],
     "taskmatic": ["@kisev/taskmatic"],
     "team-retro": ["glab"],
-    "mr-review": ["git", "glab", "uv", "ocr"]
+    "mr-review": ["git", "glab", "jq", "uv", "ocr"]
   }
 }

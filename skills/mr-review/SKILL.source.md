@@ -18,7 +18,7 @@ metadata:
 
 The environment contract is the installed tree's `references/requirements.json`,
 stitched by the distribution build when `skills update` installed it: it lists
-every external tool this skill needs (git, glab, uv, ocr) with its check
+every external tool this skill needs (git, glab, jq, uv, ocr) with its check
 command, a copy-ready install command, and the channel `source_revision`. In the
 first session, before any other work, run `python3 scripts/check_environment.py`
 from the skill directory and show its output. The runner prints one OK/FAIL line

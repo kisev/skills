@@ -30,7 +30,7 @@ pytestmark = pytest.mark.xdist_group("distribution-state")
 # each skill's SKILL.source.md, references, and scripts.
 EXPECTED_SKILLS = {
     "ast-grep": ["ast-grep"],
-    "mr-review": ["git", "glab", "uv", "ocr"],
+    "mr-review": ["git", "glab", "jq", "uv", "ocr"],
     "commit-msg": ["git"],
     "mr-prepare": ["glab"],
     "release-prepare": ["git", "glab"],

@@ -34,7 +34,10 @@ RUNBOOK_SECTIONS = (
     "## Draft notes",
 )
 COMPARE_GROUPS = ("new", "persisting", "resolved", "not reviewed")
-DRAFT_COMMAND = re.compile(r"/drafts\b")
+DRAFT_COMMAND = re.compile(r"--method POST projects/\d+/merge_requests/\d+/draft_notes(?![\w/])")
+PUBLICATION_COMMAND = re.compile(
+    r"--method\s+(PUT|DELETE)|/notes\b|/publish\b|glab\s+mr\s+(note|approve|merge)"
+)
 
 
 def settings() -> dict[str, Any]:
@@ -233,7 +236,7 @@ def _verify_drafts(path: Path) -> str:
     text = path.read_text(encoding="utf-8")
     if not DRAFT_COMMAND.search(text):
         raise RuntimeError("the draft block creates no GitLab draft note")
-    if re.search(r"--method\s+(PUT|DELETE)|/notes\b|glab\s+mr\s+(note|approve|merge)", text):
+    if PUBLICATION_COMMAND.search(text):
         raise RuntimeError("the draft block contains a publication command")
     if not re.search(r"(current|reviewed)_head", text):
         raise RuntimeError("the draft block does not check the reviewed head")
@@ -308,7 +311,7 @@ def execute_drafts(
         check=True,
         timeout=300,
     )
-    drafts = stand.request("GET", endpoint + "/drafts")
+    drafts = stand.request("GET", endpoint + "/draft_notes")
     if not isinstance(drafts, list) or not drafts:
         raise RuntimeError("the executed draft block created no draft note")
     after = stand.request("GET", endpoint + "/discussions")

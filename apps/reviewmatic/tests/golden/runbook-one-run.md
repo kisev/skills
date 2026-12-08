@@ -48,11 +48,12 @@ timeout retry can charge the user twice.
 ```sh
 set -eu
 reviewed_head='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
-current_head=$(glab api --hostname gitlab.example.com projects/7/merge_requests/3 --jq '.sha')
+current_head=$(glab api --hostname gitlab.example.com projects/7/merge_requests/3 | jq -r '.sha')
 if [ "$current_head" != "$reviewed_head" ]; then
   echo "mr-review: the merge request head moved" >&2
   exit 1
 fi
-glab api --hostname gitlab.example.com --method POST projects/7/merge_requests/3/drafts \
-  -f 'body=The retry is not idempotent.'
+glab api --hostname gitlab.example.com --method POST projects/7/merge_requests/3/draft_notes --header 'Content-Type: application/json' --input - <<'REVIEWMATIC_DRAFT'
+{"note": "The retry is not idempotent."}
+REVIEWMATIC_DRAFT
 ```

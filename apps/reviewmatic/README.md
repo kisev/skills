@@ -33,8 +33,8 @@ uvx --from "git+https://github.com/kisev/skills.git@${REVIEWMATIC_REF}#subdirect
 publication is required. Refresh cached source with `--refresh-package reviewmatic`
 when the selected ref moved. `uv cache clean` removes the executable but not
 drafts or `runbook.md` under the private state directory.
-`git`, `glab`, and the external `ocr` CLI (minimum 1.13.6) are external runtime
-dependencies.
+`git`, `glab`, `jq`, and the external `ocr` CLI (minimum 1.13.6) are external
+runtime dependencies.
 
 ## Profiles
 

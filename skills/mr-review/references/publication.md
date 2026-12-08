@@ -46,8 +46,11 @@ draft replies, and the runtime then emits a general draft instead of losing the
 reply.
 
 The block starts with one head check against `head_sha` and exits before
-creating any draft when the head moved. Run it once, then edit and publish in
-the UI. Never edit the generated commands by hand.
+creating any draft when the head moved. Each draft is one `glab api` call to
+the GitLab `draft_notes` endpoint carrying one JSON document: `note` always, a
+`position` object for a positioned draft, and `in_reply_to_discussion_id` for
+a reply. The head check reads the head through `jq`. Run it once, then edit
+and publish in the UI. Never edit the generated commands by hand.
 
 ## Replies
 

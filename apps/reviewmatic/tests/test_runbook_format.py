@@ -63,8 +63,13 @@ def test_the_draft_block_checks_the_head_and_never_publishes(name: str) -> None:
     block = text[text.index("## Draft notes") :]
     assert "reviewed_head=" in block
     assert "current_head=$(glab api" in block
+    assert "| jq -r '.sha')" in block
     assert "exit 1" in block
-    assert "--method POST" in block
+    # GitLab creates a draft note at draft_notes from the note attribute.
+    assert "--method POST projects/7/merge_requests/3/draft_notes " in block
+    assert '{"note": ' in block
+    assert "/drafts" not in block
+    assert "body=" not in block
     assert "publish" not in block.lower()
 
 

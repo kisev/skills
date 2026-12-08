@@ -33,7 +33,7 @@ uvx --from "git+https://github.com/kisev/skills.git@${REVIEWMATIC_REF}#subdirect
 `uvx` создаёт временное окружение; `uv tool install` и публикация в PyPI не
 нужны. Обновляйте кэш исходников флагом `--refresh-package reviewmatic`, если
 выбранный ref изменился. `uv cache clean` удаляет исполняемый файл, но не
-черновики и `runbook.md` в приватном каталоге состояния. `git`, `glab` и
+черновики и `runbook.md` в приватном каталоге состояния. `git`, `glab`, `jq` и
 внешний CLI `ocr` (минимум 1.13.6) — внешние зависимости рантайма.
 
 ## Профили

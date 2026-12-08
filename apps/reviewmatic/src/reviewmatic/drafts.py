@@ -1,14 +1,20 @@
 """Draft-note command generation for mr-review.
 
 The runtime generates one non-interactive shell block of ``glab api`` calls
-that create GitLab draft notes. The block starts with one head check against
-the reviewed head and stops before creating a draft when the head moved. No
-publish command exists: the human edits and submits the drafts in the GitLab
-UI.
+that create GitLab draft notes. Each call posts one JSON document to
+``projects/:id/merge_requests/:iid/draft_notes`` and names the text ``note``,
+as the GitLab Draft Notes API requires. The document reaches glab through
+``--input -`` from a quoted heredoc: glab never form-encodes its field flags,
+so a bracketed field such as ``position[base_sha]`` is either a flat key
+GitLab ignores or, on current glab, an error. The block starts with one head
+check against the reviewed head and stops before creating a draft when the
+head moved. No publish command exists: the human edits and submits the drafts
+in the GitLab UI.
 """
 
 from __future__ import annotations
 
+import json
 import re
 from typing import Any, cast
 
@@ -16,6 +22,9 @@ from reviewmatic.portable.portable_gitlab import contract
 
 SHA_RE = re.compile(r"[0-9a-f]{40}")
 HOST_RE = re.compile(r"[a-z0-9.-]+")
+
+ENDPOINT = "draft_notes"
+HEREDOC = "REVIEWMATIC_DRAFT"
 
 
 def _shell(value: str) -> str:
@@ -45,20 +54,24 @@ def _line(item: dict[str, Any], key: str) -> int | None:
     return value
 
 
-def _draft_command(hostname: str, project_id: int, iid: int, args: list[str]) -> str:
+def _draft_command(hostname: str, project_id: int, iid: int, document: dict[str, Any]) -> str:
+    # json.dumps escapes every line break, so the document is one line that
+    # starts with "{" and can never close the quoted heredoc early.
     header = (
         f"glab api --hostname {hostname} --method POST "
-        f"projects/{project_id}/merge_requests/{iid}/drafts"
+        f"projects/{project_id}/merge_requests/{iid}/{ENDPOINT} "
+        "--header 'Content-Type: application/json' --input - "
+        f"<<'{HEREDOC}'"
     )
-    return " \\\n  ".join([header, *args])
+    return "\n".join([header, json.dumps(document, ensure_ascii=False), HEREDOC])
 
 
-def _position(item: dict[str, Any], head_sha: str) -> dict[str, str]:
+def _position(item: dict[str, Any], head_sha: str) -> dict[str, Any]:
     old_line = _line(item, "old_line")
     new_line = _line(item, "new_line")
     if old_line is None and new_line is None:
         raise contract.WorkflowError("a positioned draft needs old_line or new_line")
-    position = {
+    position: dict[str, Any] = {
         "position_type": "text",
         "base_sha": _sha(item, "base_sha"),
         "start_sha": _sha(item, "start_sha"),
@@ -67,9 +80,9 @@ def _position(item: dict[str, Any], head_sha: str) -> dict[str, str]:
         "new_path": _text(item, "new_path"),
     }
     if new_line is not None:
-        position["new_line"] = str(new_line)
+        position["new_line"] = new_line
     if old_line is not None:
-        position["old_line"] = str(old_line)
+        position["old_line"] = old_line
     return position
 
 
@@ -102,16 +115,15 @@ def build_drafts(payload: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(item, dict):
             raise contract.WorkflowError("each draft finding must be an object")
         finding = cast("dict[str, Any]", item)
-        args = [f"-f {_shell('body=' + _text(finding, 'body'))}"]
+        document: dict[str, Any] = {"note": _text(finding, "body")}
         if any(
             finding.get(key) is not None for key in ("old_line", "new_line", "old_path", "new_path")
         ):
-            for key, value in _position(finding, head_sha).items():
-                args.append(f"-f {_shell(f'position[{key}]={value}')}")
+            document["position"] = _position(finding, head_sha)
             positioned += 1
         else:
             general += 1
-        commands.append(_draft_command(hostname, project_id, iid, args))
+        commands.append(_draft_command(hostname, project_id, iid, document))
 
     notes = payload.get("general_notes") or []
     if not isinstance(notes, list):
@@ -119,7 +131,7 @@ def build_drafts(payload: dict[str, Any]) -> dict[str, Any]:
     for note in cast("list[object]", notes):
         if not isinstance(note, str) or not note.strip():
             raise contract.WorkflowError("each general draft note must be a non-empty string")
-        commands.append(_draft_command(hostname, project_id, iid, [f"-f {_shell('body=' + note)}"]))
+        commands.append(_draft_command(hostname, project_id, iid, {"note": note}))
         general += 1
 
     discussion_replies = payload.get("discussion_replies") or []
@@ -131,14 +143,10 @@ def build_drafts(payload: dict[str, Any]) -> dict[str, Any]:
         reply = cast("dict[str, Any]", item)
         body = _text(reply, "body")
         discussion = _text(reply, "discussion_id")
+        document = {"note": body}
         if reply_support:
-            args = [
-                f"-f {_shell('body=' + body)}",
-                f"-f {_shell('in_reply_to_discussion_id=' + discussion)}",
-            ]
-        else:
-            args = [f"-f {_shell('body=' + body)}"]
-        commands.append(_draft_command(hostname, project_id, iid, args))
+            document["in_reply_to_discussion_id"] = discussion
+        commands.append(_draft_command(hostname, project_id, iid, document))
         replies += 1
 
     check = "\n".join(
@@ -147,7 +155,7 @@ def build_drafts(payload: dict[str, Any]) -> dict[str, Any]:
             f"reviewed_head={_shell(head_sha)}",
             (
                 "current_head=$(glab api --hostname "
-                f"{hostname} projects/{project_id}/merge_requests/{iid} --jq '.sha')"
+                f"{hostname} projects/{project_id}/merge_requests/{iid} | jq -r '.sha')"
             ),
             'if [ "$current_head" != "$reviewed_head" ]; then',
             (
