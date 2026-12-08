@@ -42,7 +42,7 @@ are not included.
 | `askme` | Clarify a task or design through a bounded interview; every call returns all current agreements, including those made before the first interview. |
 | `ast-grep` | Run structural search or a safe direct AST rewrite through ast-grep. |
 | `code-explain` | Build a read-only guided map of current WIP, a Git range, branch, or MR history. |
-| `mr-review` | Review a GitLab MR or local WIP for defects and risks. |
+| `mr-review` | Review one GitLab merge request against its task with the external OCR engine; produce a human runbook with GitLab draft notes and first-person thread replies. |
 | `code-simplify` | Keep code necessary with a passive prevention ladder while coding, recording a SIMPLIFY debt marker on a conscious cut; on explicit request, audit a requested scope and report ranked, tagged, one-line simplification findings plus a debt-marker registry without changing files. |
 | `commit-msg` | Produce one concise English commit message from local changes. |
 | `debugging` | Debug with a feedback loop before hypotheses: one red-capable command, a minimized reproduction, ranked falsifiable hypotheses shown to the user, one fix, and a regression test. |
