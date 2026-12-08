@@ -27,6 +27,40 @@ exhaustive phrase list, in either supported language.
 - **WHEN** the user writes in Russian and supplies a transcript to summarize
 - **THEN** the skill activates and answers in Russian
 
+### Requirement: Discovery terms cover notes, minutes, and protocols
+
+The published description SHALL carry the Russian discovery terms «минутки»,
+«протокол встречи», and «конспект» and the English "summary of notes" beside
+the existing ones, inside the agentskills.io frontmatter limits, without
+widening activation to retrospectives or to new research.
+
+#### Scenario: Russian minutes request
+
+- **WHEN** a user writes «сделай минутки по протоколу встречи» and supplies
+  the protocol
+- **THEN** briefing activates
+
+#### Scenario: English summary of notes
+
+- **WHEN** a user asks for a "summary of notes" and supplies them
+- **THEN** briefing activates
+
+#### Scenario: Held-out near-miss "сделай ретро"
+
+- **WHEN** a user writes «сделай ретро» for the team's last sprint
+- **THEN** the request routes to `team-retro` and briefing is not selected
+
+#### Scenario: Held-out near-miss "погугли и суммируй"
+
+- **WHEN** a user writes «погугли и суммируй»
+- **THEN** briefing is not selected, because the request asks for new
+  research
+
+#### Scenario: Held-out wording stays out of the skill
+
+- **WHEN** the skill source is inspected
+- **THEN** the wording of the held-out prompts does not appear in it
+
 ### Requirement: Near-misses stay inert
 
 A message that does not ask for a summary of supplied material, including one
@@ -146,6 +180,19 @@ or a task.
 - **WHEN** two participants disagree
 - **THEN** both positions are recorded and the summary picks no winner
 
+### Requirement: Conflicting sources are not merged
+
+When supplied sources state different values for the same fact, the summary
+SHALL report each value with its source, as a disagreement or an ambiguity,
+and SHALL NOT merge them into one fact.
+
+#### Scenario: Two reports, two figures
+
+- **WHEN** one supplied file states a 900ms latency and another states 240ms
+  for the same metric
+- **THEN** the summary reports both figures with their sources and picks
+  neither
+
 ### Requirement: Checklist only on explicit assignment or acceptance
 
 A task checklist entry SHALL appear only when the source explicitly assigns an
@@ -236,6 +283,24 @@ constraints — SHALL be retained.
 - **WHEN** the user supplies several files or pasted fragments
 - **THEN** the inventory spans all of them and each contributes to the summary
 
+### Requirement: The draft is built from a chunk ledger
+
+While reading large or multiple sources, the skill SHALL keep a short ledger
+in its working notes — never a file — mapping each chunk to its decisions,
+tasks, risks, numbers, and ambiguities, and SHALL build the draft from that
+ledger rather than from memory.
+
+#### Scenario: Late chunk reaches the draft
+
+- **WHEN** a decision and a figure appear only in the last chunk of a long
+  source
+- **THEN** both reach the draft
+
+#### Scenario: Ledger never becomes a file
+
+- **WHEN** the sources are large or multiple
+- **THEN** no ledger file is created, moved, or renamed
+
 ### Requirement: Coverage is checked before reporting
 
 Before reporting, the skill SHALL compare the draft with the source inventory
@@ -263,8 +328,8 @@ preserve the transition and report the final state.
 ### Requirement: Missing evidence is labeled
 
 Evidence that the request needs but the material does not contain SHALL be
-labeled as missing. The summary SHALL NOT complete it by inference or omit the
-gap silently.
+labeled as missing, including an empty, unreadable, or unsupplied source. The
+summary SHALL NOT complete it by inference or omit the gap silently.
 
 #### Scenario: Requested decision not recorded
 
@@ -277,6 +342,13 @@ gap silently.
 - **WHEN** the material refers to a second part that was not supplied
 - **THEN** the summary labels that part as not supplied and does not
   reconstruct it
+
+#### Scenario: Empty or unreadable source
+
+- **WHEN** the supplied material is empty, unreadable, or too thin to answer
+  the request
+- **THEN** the skill says so and labels what is missing instead of producing
+  summary claims
 
 ### Requirement: Structure follows the material type
 
@@ -391,12 +463,18 @@ SHALL follow the shared language policy.
 ### Requirement: Exact tokens are preserved
 
 Code, commands, paths, IDs, JSON fields, and quotations SHALL be reproduced
-exactly as they appear in the source.
+byte-exactly as they appear in the source. The skill SHALL NOT normalize their
+case, whitespace, or identifier format.
 
 #### Scenario: Command and field name
 
 - **WHEN** the material contains a shell command and a JSON field name
 - **THEN** both appear character for character in the summary
+
+#### Scenario: Identifier format kept
+
+- **WHEN** the source writes `Payment-ID` and `retry_count`
+- **THEN** both appear exactly so, not as `payment_id` or "retry count"
 
 ### Requirement: Noise is removed, substance is kept
 
@@ -505,14 +583,20 @@ joined meetings, or post-discussion without source evidence.
 ### Requirement: The humanize pass is applied to the draft
 
 The skill SHALL apply `humanize` to the drafted summary as its
-text-preparation step before returning it; the pass SHALL preserve meaning,
-exact tokens, statuses, and values.
+text-preparation step before returning it. The pass SHALL leave exact tokens,
+statuses (decision, task, proposal), numbers, and quotations unchanged.
 
 #### Scenario: Prose edited, content kept
 
 - **WHEN** the draft summary is complete
 - **THEN** the humanize pass edits its prose and leaves every status, value,
   and exact token unchanged
+
+#### Scenario: Guardrail on a rewording
+
+- **WHEN** the humanize pass would reword a decision line, a number, or a
+  quoted phrase
+- **THEN** the draft wording is kept for that element
 
 ### Requirement: Questions follow the shared guidelines
 
