@@ -52,9 +52,67 @@
 - [x] 7.2 Close the mr-review requirement gaps in the delta spec and `specs/capabilities/skills/mr-review.md`: the release-aware SemVer and architecture decisions, the runtime pin and version check, and the checkout as a target input; remap REQ-I-428 and REQ-F-548 to the current runtime; verify `openspec validate mr-review-hardening --strict` and `task docs:check`
 - [x] 7.3 Align the `mr-review` row in `docs/reference/skill-catalog.md` and its Russian mirror with the skill: no local WIP; verify `task docs:check` and `task locale:check`
 - [x] 7.4 Derive `REQUIRED_DOCUMENTED` in `apps/reviewmatic/tests/test_skill_contract.py` from the CLI definitions; verify a test proves the derivation and fails on a command the skill texts do not document
-- [ ] 7.5 Keep 4.1-4.4 open and record in the verification notes what blocks them and what would prove them; verify that no stand result is claimed
+- [x] 7.5 Keep 4.1-4.4 open and record in the verification notes what blocks them and what would prove them; verify that no stand result is claimed
 - [x] 7.6 Re-check the draft-note fix (`c650458`) for what it left inconsistent and list `jq` wherever the mr-review environment contract is enumerated; verify `task generate:check` and the skill contract tests
 
 ## Workflow follow-up
 
 - Archive the change after the project's review requirements are satisfied.
+
+## Verification notes
+
+- 2026-12-08, audit follow-up (tasks 7.1-7.6): `openspec validate --changes
+  --strict` 44/44; `task generate:check` (verdict=ok), `task gates:check`,
+  `task skills:lint`, `task docs:check`, `task locale:check`, and
+  `task reviewmatic:check` are green. The full pytest suite keeps the
+  environmental failures of this worktree, none in a file of this follow-up:
+  `test_dev_environment.py` errors with "refuse to run the stand from a
+  secondary worktree", and handoff, people, state, and memomatic fail with
+  "XDG state path contains a non-private directory" (umask 002).
+  `task check:core` passes through `secrets:scan` and ends in
+  `dependency:audit` with a `pip-audit` read timeout to pypi.org
+  (`HTTPSConnectionPool(host='pypi.org', port=443): Read timed out. (read
+  timeout=15)`).
+- 4.1-4.4 stay open and no stand result is claimed. Nothing ran against
+  GitLab: `docker ps` lists no stand container, and this worktree cannot
+  start one because `dev/env.py` refuses a secondary worktree. The family
+  also needs provider credentials and two OCR reviewer aliases; none of
+  `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `OPENROUTER_API_KEY`,
+  `GOOGLE_GENERATIVE_AI_API_KEY`, and `EVAL_OCR_REVIEWERS` is set, and
+  `~/.reviewmatic/reviewers.json` is absent. Blocker and proof per task:
+  - 4.1 is blocked by the stand and the credentials above. Proof: from the
+    main checkout, `task env:gitlab:up` and
+    `task test:integration:gitlab:preflight` pass, then
+    `task acceptance SKILL=mr-review` writes a `fixture.json` with the
+    project, the merge request with a real diff, the review checkout, and
+    two aliases from `ocr llm providers`, and the teardown leaves only
+    synthetic stand data.
+  - 4.2 is blocked by the same prerequisites; the family
+    (`tests/integration/acceptance.py`) and the fixture
+    (`scripts/review_acceptance.py`) are implemented but were never run.
+    Proof: `task acceptance:plan` lists `gitlab-review-live`, and the run
+    records `runbook.md`, `drafts.sh`, both `agent-output.txt` files, and a
+    `live.json` with `"status": "passed"` under the ignored
+    `.build/acceptance/`.
+  - 4.3 is blocked by 4.2, since it is the second run of the same family.
+    Proof: the second runbook carries the previous-findings groups new,
+    persisting, resolved, and not reviewed, and no finding title of the
+    first runbook is dropped.
+  - 4.4 is blocked by 4.3. Its other prerequisite, the draft-note block, is
+    in place since `c650458` and was wire-checked against the real glab
+    1.134.0 and 1.112.0, but never against GitLab. Proof: `execute_drafts`
+    passes, meaning `sh -e drafts.sh` exits 0 on the stand,
+    `GET .../merge_requests/<iid>/draft_notes` returns a non-empty list,
+    `/discussions` is unchanged before and after, and the fixture merge
+    request and branches are deleted.
+- Found while recording this and left for 4.1 and 4.2 to settle:
+  `completed_coverage` in `tests/integration/gitlab/scripts/checks.py`
+  still requires five check names that no scenario records
+  (`reviewmatic-author-collection`, `reviewmatic-plan`,
+  `reviewmatic-direct-positions-and-single-suggestion`,
+  `reviewmatic-separate-replies-resolve-reopen`,
+  `same-file-grouped-recovery`), so three of its six mandatory criteria
+  cannot be proven and `task test:integration:gitlab` reports incomplete
+  coverage even with the stand up.
+- The archive follow-up stays open: with 4.1-4.4 open, the change is not
+  archived under the repository rule.
