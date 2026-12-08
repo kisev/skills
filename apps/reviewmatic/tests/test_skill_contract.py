@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from reviewmatic.cli import DEFINITIONS
+from reviewmatic import cli
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SKILL_DIR = REPO_ROOT / "skills" / "mr-review"
@@ -25,16 +25,11 @@ COMMAND_TOKEN = re.compile(r"^[a-z][a-z0-9-]*$")
 INVOCATION = re.compile(r"reviewmatic\s+([a-z][a-z0-9-]*)")
 FLAG = re.compile(r"--[a-z][a-z-]*")
 
-REQUIRED_DOCUMENTED = (
-    "collect",
-    "background",
-    "drafts",
-    "revalidate",
-    "profiles",
-    "ocr-runs",
-    "ocr-compare",
-    "runtime-info",
-)
+
+def public_commands() -> tuple[str, ...]:
+    """Every public command, read from the CLI's own definitions so the list cannot drift."""
+    return tuple(definition.signature.split()[0] for definition in cli.DEFINITIONS)
+
 
 HOST_INVENTORY_MARKERS = (
     "opencode.json",
@@ -49,7 +44,7 @@ HOST_INVENTORY_MARKERS = (
 def command_options() -> dict[str, set[str]]:
     return {
         definition.signature.split()[0]: {f"--{option.name}" for option in definition.options}
-        for definition in DEFINITIONS
+        for definition in cli.DEFINITIONS
     }
 
 
@@ -101,10 +96,29 @@ def test_every_documented_invocation_is_real() -> None:
     assert invocations(), "the skill texts must invoke the runtime"
 
 
-def test_every_public_command_is_documented() -> None:
+def undocumented_commands() -> list[str]:
+    """Public commands the skill texts never invoke."""
     documented = {command for _file, command, _flags in invocations()}
-    missing = [command for command in REQUIRED_DOCUMENTED if command not in documented]
+    return [command for command in public_commands() if command not in documented]
+
+
+def test_every_public_command_is_documented() -> None:
+    assert invocations(), "the skill texts must invoke the runtime"
+    missing = undocumented_commands()
     assert not missing, f"the skill never invokes: {', '.join(missing)}"
+
+
+def test_the_documented_command_list_is_derived_from_the_cli(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    definitions = tuple(definition.signature.split()[0] for definition in cli.DEFINITIONS)
+    assert public_commands() == definitions
+    assert len(set(public_commands())) == len(public_commands())
+    # A command the CLI gains is demanded from the skill texts with no hand edit.
+    extra = cli.CommandSpec("explain-everything", "Explain every collected fact", ())
+    monkeypatch.setattr(cli, "DEFINITIONS", (*cli.DEFINITIONS, extra))
+    assert public_commands()[-1] == "explain-everything"
+    assert undocumented_commands() == ["explain-everything"]
 
 
 def normalized(path: Path) -> str:
@@ -238,6 +252,6 @@ def test_the_docs_map_names_every_command() -> None:
         "ru": REPO_ROOT / "docs" / "ru" / "reference" / "mr-review.md",
     }.items():
         text = path.read_text(encoding="utf-8")
-        missing = [command for command in REQUIRED_DOCUMENTED if command not in text]
+        missing = [command for command in public_commands() if command not in text]
         assert not missing, f"{locale}: the map must name {missing}"
         assert "Pipeline map" in text or "Карта конвейера" in text
