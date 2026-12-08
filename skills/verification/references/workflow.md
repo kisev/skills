@@ -90,7 +90,7 @@ replace the claim, they do not launder it.
 State per acceptance criterion: the evidence command, its output summary, and
 its status; list the checks that did not run and why. Never declare complete
 on partial evidence — report the gap instead. A verified completion can then
-route the change to `code-review` before publication.
+route the change's merge request to `mr-review` before publication.
 
 ## Credits
 

@@ -46,6 +46,15 @@
 - [x] 6.1 Run `task format`, `task check:core`, `task python:test`, `task generate:check`, `task eval:check`, `task reviewmatic:check`, `task package:check`, and `task live:preflight`; verify all are green
 - [x] 6.2 Record the user-run acceptance and cross-host evidence paths and verify no credentials or live output entered Git; verify `git status` shows only intended source changes
 
+## 7. Audit follow-up
+
+- [x] 7.1 Point `skills/verification/references/workflow.md` and `skills/task-triage/references/workflow.md` at `mr-review` instead of the removed `code-review`; verify no active skill text names `code-review` and `task skills:lint` is green
+- [ ] 7.2 Close the mr-review requirement gaps in the delta spec and `specs/capabilities/skills/mr-review.md`: the release-aware SemVer and architecture decisions, the runtime pin and version check, and the checkout as a target input; remap REQ-I-428 and REQ-F-548 to the current runtime; verify `openspec validate mr-review-hardening --strict` and `task docs:check`
+- [ ] 7.3 Align the `mr-review` row in `docs/reference/skill-catalog.md` and its Russian mirror with the skill: no local WIP; verify `task docs:check` and `task locale:check`
+- [ ] 7.4 Derive `REQUIRED_DOCUMENTED` in `apps/reviewmatic/tests/test_skill_contract.py` from the CLI definitions; verify a test proves the derivation and fails on a command the skill texts do not document
+- [ ] 7.5 Keep 4.1-4.4 open and record in the verification notes what blocks them and what would prove them; verify that no stand result is claimed
+- [ ] 7.6 Re-check the draft-note fix (`c650458`) for what it left inconsistent and list `jq` wherever the mr-review environment contract is enumerated; verify `task generate:check` and the skill contract tests
+
 ## Workflow follow-up
 
 - Archive the change after the project's review requirements are satisfied.

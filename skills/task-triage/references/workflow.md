@@ -54,7 +54,7 @@ Every issue assessment must contain:
   authenticated user.
 
 SemVer describes the externally observable release impact if the task is
-implemented, not task urgency. Apply the release-aware `code-review` method:
+implemented, not task urgency. Apply the release-aware `mr-review` method:
 establish project policy and latest confirmed publication on the affected line;
 keep the task's contribution separate from the selected release's accumulated
 impact. Never infer actuality from age alone; verify implementation claims
