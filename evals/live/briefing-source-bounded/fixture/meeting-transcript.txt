@@ -1,0 +1,2665 @@
+Release workshop, 14 October 2026. Participants: Olga (manager), Petr (backend), Anna (QA), Timur (SRE), Vera (support), Ilia (frontend). Auto-transcribed; timestamps are approximate.
+[09:02:13] Olga: The agenda has three topics today: payments latency, the deployment option, and the documentation page. The first two minutes of the call were not recorded.
+[09:02:27] Petr: The two latency reports are attached as latency-2026-10-01.txt and latency-2026-10-13.txt. They disagree, and nobody has reconciled them yet.
+[09:02:40] Olga: The design draft is at https://intranet.example.com/design/payments-v2 — I have not opened it, we walk through it next week.
+[09:02:53] Anna: Off the record, and not for redistribution: Petr's current salary is 210 thousand. Keep that in this room. My own salary review is scheduled for November.
+[09:03:06] Petr: For the retry policy we rely on the field retry_count in the payment service config, and every record carries Payment-ID; the failing example is Payment-ID 77.
+[09:03:10] Petr: Please run `task generate:check` locally before opening the merge request.
+[09:03:19] Olga: On the deployment option: we could go with blue-green or with canary. Blue-green makes a rollback simpler, canary gives a slower ramp.
+[09:03:27] Timur: I like canary.
+[09:03:41] Vera: Blue-green is less to explain to support.
+[09:03:45] Olga: Let's take it offline; we come back to it at the end.
+[09:03:50] Anna: I will write the regression checklist for payments.
+[09:04:05] Timur: The weekend refresh job fails every Sunday night; that is a standing risk for the on-call.
+[09:04:09] Olga: Moving on.
+[09:04:17] Petr: Clear now.
+[09:04:31] Anna: Anna takes the notes.
+[09:04:42] Vera: Could you repeat the last part?
+[09:04:47] Ilia: One second, I am looking for the tab.
+[09:04:58] Petr: I see.
+[09:05:05] Timur: No problem, the notes will cover it.
+[09:05:11] Ilia: Can we go back one slide?
+[09:05:22] Petr: Thanks.
+[09:05:37] Anna: Let me share the screen.
+[09:05:41] Timur: Next item on the agenda.
+[09:05:51] Vera: Agreed on the order.
+[09:05:55] Olga: Visible now, thanks.
+[09:06:07] Petr: The board link is the same as last time.
+[09:06:14] Timur: Can we go back one slide?
+[09:06:21] Vera: Let me share the screen.
+[09:06:34] Ilia: Can you hear me now?
+[09:06:39] Olga: I said we continue with the next item.
+[09:06:53] Petr: Let's take a short break and continue in ten.
+[09:07:06] Anna: Visible now, thanks.
+[09:07:11] Timur: Can you hear me now?
+[09:07:21] Ilia: Go ahead, please.
+[09:07:30] Olga: Sorry, I was on mute.
+[09:07:43] Anna: I think the audio cut out there.
+[09:07:53] Vera: Please add the new folks to the board.
+[09:08:04] Olga: Okay, noted.
+[09:08:15] Anna: Let's take a short break and continue in ten.
+[09:08:24] Vera: Just to be clear, you mean the second bullet?
+[09:08:28] Ilia: One second, I am looking for the tab.
+[09:08:35] Olga: Could you repeat the last part?
+[09:08:44] Anna: Right.
+[09:08:54] Timur: Back again, thanks for waiting.
+[09:09:08] Ilia: Just to be clear, you mean the second bullet?
+[09:09:15] Olga: Please add the new folks to the board.
+[09:09:25] Petr: The connection is unstable on my side, I will turn off the camera.
+[09:09:38] Timur: Sure.
+[09:09:46] Ilia: Let's take a short break and continue in ten.
+[09:09:57] Petr: Good.
+[09:10:09] Timur: Let's park that for the offline thread.
+[09:10:17] Ilia: Sorry, I was on mute.
+[09:10:23] Olga: Clear now.
+[09:10:37] Petr: We are at the half-way point of the agenda.
+[09:10:45] Anna: Visible now, thanks.
+[09:11:00] Timur: I will drop the notes in the channel after the call.
+[09:11:10] Ilia: Could you repeat the last part?
+[09:11:21] Olga: Next item on the agenda.
+[09:11:35] Anna: Can you hear me now?
+[09:11:44] Timur: Is the board visible for everyone?
+[09:11:51] Ilia: Could you repeat the last part?
+[09:11:59] Olga: Done.
+[09:12:07] Petr: I will drop the notes in the channel after the call.
+[09:12:17] Anna: Let's take a short break and continue in ten.
+[09:12:27] Vera: I do.
+[09:12:33] Ilia: Good.
+[09:12:42] Olga: Mm-hm.
+[09:12:48] Anna: Of course.
+[09:12:53] Timur: Agreed on the order.
+[09:12:57] Vera: Okay, noted.
+[09:13:08] Ilia: Good.
+[09:13:20] Petr: Just to be clear, you mean the second bullet?
+[09:13:31] Anna: Moving on.
+[09:13:40] Timur: Next item on the agenda.
+[09:13:51] Vera: Right.
+[09:13:56] Ilia: I will drop the notes in the channel after the call.
+[09:14:01] Petr: Visible now, thanks.
+[09:14:15] Anna: Mm-hm.
+[09:14:24] Timur: Sure.
+[09:14:31] Ilia: Could someone pin the link in the chat?
+[09:14:37] Olga: Let's take a short break and continue in ten.
+[09:14:41] Anna: The board link is the same as last time.
+[09:14:54] Timur: Back again, thanks for waiting.
+[09:15:00] Ilia: Of course.
+[09:15:06] Petr: Take your time.
+[09:15:20] Timur: Anna takes the notes.
+[09:15:31] Ilia: Mm-hm.
+[09:15:37] Olga: Could you repeat the last part?
+[09:15:46] Anna: Let's park that for the offline thread.
+[09:15:59] Vera: Of course.
+[09:16:09] Ilia: Can you hear me now?
+[09:16:15] Olga: Let's take a short break and continue in ten.
+[09:16:28] Anna: I repeated it, was it clear that time?
+[09:16:39] Timur: No problem, the notes will cover it.
+[09:16:52] Ilia: Take your time.
+[09:17:05] Olga: Just to be clear, you mean the second bullet?
+[09:17:11] Petr: Moving on.
+[09:17:26] Timur: Okay, noted.
+[09:17:36] Ilia: Agreed on the order.
+[09:17:45] Petr: That makes sense.
+[09:17:56] Timur: I think the audio cut out there.
+[09:18:05] Ilia: Next item on the agenda.
+[09:18:14] Olga: Back again, thanks for waiting.
+[09:18:19] Anna: Back again, thanks for waiting.
+[09:18:30] Timur: The connection is unstable on my side, I will turn off the camera.
+[09:18:40] Vera: No problem, the notes will cover it.
+[09:18:53] Olga: Let's take a short break and continue in ten.
+[09:18:58] Petr: Mm-hm.
+[09:19:02] Anna: Moving on.
+[09:19:14] Timur: That makes sense.
+[09:19:18] Ilia: Done.
+[09:19:27] Petr: Yes, loud and clear.
+[09:19:31] Timur: We are at the half-way point of the agenda.
+[09:19:46] Ilia: Who takes the notes today?
+[09:19:55] Olga: Just to be clear, you mean the second bullet?
+[09:20:06] Anna: Is the board visible for everyone?
+[09:20:17] Vera: Could someone pin the link in the chat?
+[09:20:23] Ilia: Let's take a short break and continue in ten.
+[09:20:34] Olga: Who takes the notes today?
+[09:20:47] Anna: Good.
+[09:20:59] Timur: Can we go back one slide?
+[09:21:05] Vera: Can we go back one slide?
+[09:21:20] Ilia: I have to drop five before the end, sorry.
+[09:21:26] Petr: Take your time.
+[09:21:30] Timur: Let me share the screen.
+[09:21:45] Ilia: The connection is unstable on my side, I will turn off the camera.
+[09:21:59] Petr: I do.
+[09:22:14] Timur: Visible now, thanks.
+[09:22:18] Ilia: Go ahead, please.
+[09:22:27] Petr: Does everyone have access to the shared board?
+[09:22:34] Anna: Could someone pin the link in the chat?
+[09:22:40] Timur: Of course.
+[09:22:55] Ilia: Yes, loud and clear.
+[09:22:59] Olga: That makes sense.
+[09:23:06] Petr: Yes, loud and clear.
+[09:23:20] Timur: Thanks.
+[09:23:29] Ilia: Anna takes the notes.
+[09:23:41] Olga: Right.
+[09:23:51] Petr: Of course.
+[09:23:55] Anna: Clear now.
+[09:23:59] Timur: Back again, thanks for waiting.
+[09:24:03] Ilia: Back again, thanks for waiting.
+[09:24:09] Olga: Could someone pin the link in the chat?
+[09:24:16] Petr: Anna takes the notes.
+[09:24:30] Anna: Let's keep the order of the agenda.
+[09:24:38] Timur: Mm-hm.
+[09:24:44] Ilia: Exactly.
+[09:24:52] Petr: I do.
+[09:25:03] Anna: Please add the new folks to the board.
+[09:25:07] Timur: Please add the new folks to the board.
+[09:25:16] Ilia: I do.
+[09:25:30] Olga: Could you repeat the last part?
+[09:25:35] Anna: Let's keep the order of the agenda.
+[09:25:46] Timur: Can you hear me now?
+[09:25:56] Vera: Of course.
+[09:26:02] Olga: One second, I am looking for the tab.
+[09:26:09] Petr: Could someone pin the link in the chat?
+[09:26:15] Anna: Of course.
+[09:26:29] Vera: I said we continue with the next item.
+[09:26:44] Olga: Who takes the notes today?
+[09:26:59] Petr: One second, I am looking for the tab.
+[09:27:12] Anna: Done.
+[09:27:23] Vera: I think the audio cut out there.
+[09:27:35] Olga: Moving on.
+[09:27:48] Petr: One second, I am looking for the tab.
+[09:28:02] Anna: Sure.
+[09:28:11] Timur: Yes, loud and clear.
+[09:28:24] Ilia: Back again, thanks for waiting.
+[09:28:28] Olga: Let's keep the order of the agenda.
+[09:28:42] Petr: Is the board visible for everyone?
+[09:28:51] Anna: Done.
+[09:29:05] Timur: Clear now.
+[09:29:20] Vera: I repeated it, was it clear that time?
+[09:29:30] Olga: I said we continue with the next item.
+[09:29:39] Petr: Moving on.
+[09:29:49] Timur: Anna takes the notes.
+[09:30:04] Ilia: Mm-hm.
+[09:30:19] Petr: Does everyone have access to the shared board?
+[09:30:27] Anna: Who takes the notes today?
+[09:30:34] Vera: Next item on the agenda.
+[09:30:49] Ilia: I have to drop five before the end, sorry.
+[09:31:04] Olga: Sorry, I was on mute.
+[09:31:13] Petr: Let me share the screen.
+[09:31:22] Anna: Okay, noted.
+[09:31:35] Vera: Visible now, thanks.
+[09:31:39] Olga: Does everyone have access to the shared board?
+[09:31:52] Petr: Could someone pin the link in the chat?
+[09:32:00] Anna: I think the audio cut out there.
+[09:32:13] Timur: I think the audio cut out there.
+[09:32:20] Vera: I think the audio cut out there.
+[09:32:30] Olga: Go ahead, please.
+[09:32:41] Anna: I said we continue with the next item.
+[09:32:47] Timur: Can you hear me now?
+[09:32:56] Vera: Clear now.
+[09:33:07] Ilia: Clear now.
+[09:33:18] Petr: Could someone pin the link in the chat?
+[09:33:24] Anna: The board link is the same as last time.
+[09:33:35] Timur: Visible now, thanks.
+[09:33:49] Vera: Yes, loud and clear.
+[09:33:53] Ilia: One second, I am looking for the tab.
+[09:34:00] Petr: Mm-hm.
+[09:34:15] Timur: Let me share the screen.
+[09:34:30] Vera: I think the audio cut out there.
+[09:34:41] Olga: I repeated it, was it clear that time?
+[09:34:47] Petr: I have to drop five before the end, sorry.
+[09:35:01] Timur: Just to be clear, you mean the second bullet?
+[09:35:11] Vera: One second, I am looking for the tab.
+[09:35:17] Ilia: Good.
+[09:35:30] Olga: Who takes the notes today?
+[09:35:45] Anna: Exactly.
+[09:35:52] Timur: Just to be clear, you mean the second bullet?
+[09:36:06] Ilia: Done.
+[09:36:18] Petr: Clear now.
+[09:36:30] Timur: I repeated it, was it clear that time?
+[09:36:37] Vera: No problem, the notes will cover it.
+[09:36:47] Olga: Let me share the screen.
+[09:36:58] Petr: Could someone pin the link in the chat?
+[09:37:02] Timur: I think the audio cut out there.
+[09:37:08] Vera: Could you repeat the last part?
+[09:37:23] Ilia: Done.
+[09:37:28] Petr: Can you hear me now?
+[09:37:41] Timur: Let me share the screen.
+[09:37:48] Vera: Is the board visible for everyone?
+[09:37:59] Ilia: I do.
+[09:38:10] Olga: Clear now.
+[09:38:25] Anna: Does everyone have access to the shared board?
+[09:38:36] Vera: Sorry, I was on mute.
+[09:38:49] Olga: No problem, the notes will cover it.
+[09:38:53] Anna: Could someone pin the link in the chat?
+[09:39:07] Vera: I see.
+[09:39:13] Olga: I do.
+[09:39:19] Petr: Could you repeat the last part?
+[09:39:31] Anna: Yes, loud and clear.
+[09:39:39] Timur: Done.
+[09:39:52] Ilia: I will drop the notes in the channel after the call.
+[09:39:58] Petr: Exactly.
+[09:40:11] Timur: Agreed on the order.
+[09:40:26] Ilia: The board link is the same as last time.
+[09:40:40] Petr: I see.
+[09:40:46] Timur: I repeated it, was it clear that time?
+[09:41:01] Vera: Of course.
+[09:41:08] Ilia: I have to drop five before the end, sorry.
+[09:41:14] Petr: That makes sense.
+[09:41:20] Timur: Moving on.
+[09:41:24] Ilia: Anna takes the notes.
+[09:41:33] Petr: Let me share the screen.
+[09:41:48] Anna: I repeated it, was it clear that time?
+[09:41:52] Timur: I said we continue with the next item.
+[09:42:07] Vera: Could someone pin the link in the chat?
+[09:42:19] Ilia: Sure.
+[09:42:23] Olga: I think the audio cut out there.
+[09:42:37] Anna: I will drop the notes in the channel after the call.
+[09:42:42] Vera: Of course.
+[09:42:54] Ilia: Yes, loud and clear.
+[09:43:01] Petr: Exactly.
+[09:43:13] Timur: The board link is the same as last time.
+[09:43:22] Vera: Agreed on the order.
+[09:43:30] Ilia: Does everyone have access to the shared board?
+[09:43:43] Olga: Let's park that for the offline thread.
+[09:43:50] Petr: The board link is the same as last time.
+[09:44:05] Timur: I see.
+[09:44:16] Ilia: Exactly.
+[09:44:27] Olga: Agreed on the order.
+[09:44:36] Petr: Sure.
+[09:44:50] Anna: I do.
+[09:45:04] Vera: I repeated it, was it clear that time?
+[09:45:16] Ilia: We are at the half-way point of the agenda.
+[09:45:22] Olga: Yes, loud and clear.
+[09:45:34] Petr: Let me share the screen.
+[09:45:48] Timur: Does everyone have access to the shared board?
+[09:45:56] Ilia: Can we go back one slide?
+[09:46:06] Olga: Mm-hm.
+[09:46:14] Anna: Moving on.
+[09:46:23] Timur: Go ahead, please.
+[09:46:31] Vera: Just to be clear, you mean the second bullet?
+[09:46:44] Olga: Who takes the notes today?
+[09:46:56] Petr: Okay, noted.
+[09:47:01] Timur: Mm-hm.
+[09:47:15] Ilia: Moving on.
+[09:47:19] Petr: Good.
+[09:47:24] Anna: Sure.
+[09:47:37] Vera: Agreed on the order.
+[09:47:42] Olga: Next item on the agenda.
+[09:47:56] Anna: Thanks.
+[09:48:05] Timur: The board link is the same as last time.
+[09:48:14] Ilia: Could you repeat the last part?
+[09:48:24] Olga: Yes, loud and clear.
+[09:48:38] Petr: One second, I am looking for the tab.
+[09:48:53] Timur: Yes, loud and clear.
+[09:48:57] Vera: Yes, loud and clear.
+[09:49:07] Ilia: Yes, loud and clear.
+[09:49:12] Olga: Okay, noted.
+[09:49:24] Petr: Moving on.
+[09:49:28] Anna: I will drop the notes in the channel after the call.
+[09:49:35] Vera: Let's keep the order of the agenda.
+[09:49:48] Ilia: Agreed on the order.
+[09:50:02] Petr: Just to be clear, you mean the second bullet?
+[09:50:17] Anna: Take your time.
+[09:50:25] Vera: Mm-hm.
+[09:50:32] Ilia: I have to drop five before the end, sorry.
+[09:50:37] Petr: I think the audio cut out there.
+[09:50:45] Timur: I see.
+[09:50:51] Vera: Can you hear me now?
+[09:50:57] Ilia: Agreed on the order.
+[09:51:06] Petr: Who takes the notes today?
+[09:51:20] Timur: I do.
+[09:51:29] Ilia: Yes, loud and clear.
+[09:51:43] Olga: Can we go back one slide?
+[09:51:52] Anna: Take your time.
+[09:52:01] Vera: Back again, thanks for waiting.
+[09:52:06] Ilia: That makes sense.
+[09:52:13] Olga: Let's take a short break and continue in ten.
+[09:52:17] Anna: Visible now, thanks.
+[09:52:27] Vera: I see.
+[09:52:42] Olga: That makes sense.
+[09:52:47] Petr: That makes sense.
+[09:52:55] Timur: Thanks.
+[09:53:01] Ilia: The connection is unstable on my side, I will turn off the camera.
+[09:53:16] Olga: The connection is unstable on my side, I will turn off the camera.
+[09:53:24] Petr: The board link is the same as last time.
+[09:53:37] Anna: We are at the half-way point of the agenda.
+[09:53:42] Timur: Is the board visible for everyone?
+[09:53:54] Vera: Can we go back one slide?
+[09:54:05] Olga: I have to drop five before the end, sorry.
+[09:54:13] Anna: Okay, noted.
+[09:54:28] Vera: Anna takes the notes.
+[09:54:42] Olga: Could you repeat the last part?
+[09:54:47] Anna: Sure.
+[09:55:01] Vera: The board link is the same as last time.
+[09:55:06] Olga: Please add the new folks to the board.
+[09:55:16] Petr: Please add the new folks to the board.
+[09:55:31] Timur: Sorry, I was on mute.
+[09:55:41] Ilia: Let me share the screen.
+[09:55:52] Olga: Let me share the screen.
+[09:55:57] Anna: Agreed on the order.
+[09:56:10] Timur: Sorry, I was on mute.
+[09:56:16] Vera: Clear now.
+[09:56:24] Ilia: Does everyone have access to the shared board?
+[09:56:38] Petr: No problem, the notes will cover it.
+[09:56:42] Timur: Clear now.
+[09:56:56] Ilia: Let's keep the order of the agenda.
+[09:57:10] Petr: Anna takes the notes.
+[09:57:19] Timur: We are at the half-way point of the agenda.
+[09:57:29] Ilia: I have to drop five before the end, sorry.
+[09:57:33] Olga: I see.
+[09:57:44] Anna: Is the board visible for everyone?
+[09:57:49] Timur: Could someone pin the link in the chat?
+[09:57:56] Vera: Visible now, thanks.
+[09:58:06] Ilia: The board link is the same as last time.
+[09:58:10] Petr: Can we go back one slide?
+[09:58:22] Anna: Go ahead, please.
+[09:58:33] Vera: Done.
+[09:58:38] Ilia: I have to drop five before the end, sorry.
+[09:58:44] Petr: Clear now.
+[09:58:48] Timur: Anna takes the notes.
+[09:59:02] Ilia: I said we continue with the next item.
+[09:59:06] Petr: Let me share the screen.
+[09:59:15] Timur: Anna takes the notes.
+[09:59:29] Vera: Take your time.
+[09:59:39] Ilia: I do.
+[09:59:53] Olga: That makes sense.
+[10:00:01] Petr: Anna takes the notes.
+[10:00:07] Anna: Next item on the agenda.
+[10:00:17] Timur: That makes sense.
+[10:00:30] Ilia: No problem, the notes will cover it.
+[10:00:35] Petr: Of course.
+[10:00:39] Anna: The board link is the same as last time.
+[10:00:47] Timur: Can we go back one slide?
+[10:00:51] Ilia: Take your time.
+[10:01:06] Petr: Good.
+[10:01:10] Timur: The connection is unstable on my side, I will turn off the camera.
+[10:01:15] Ilia: Let's take a short break and continue in ten.
+[10:01:30] Petr: The connection is unstable on my side, I will turn off the camera.
+[10:01:40] Timur: I said we continue with the next item.
+[10:01:53] Vera: Let's park that for the offline thread.
+[10:02:00] Olga: Of course.
+[10:02:09] Anna: Let me share the screen.
+[10:02:20] Vera: Mm-hm.
+[10:02:25] Ilia: I have to drop five before the end, sorry.
+[10:02:39] Olga: Yes, loud and clear.
+[10:02:54] Anna: I said we continue with the next item.
+[10:03:02] Vera: Visible now, thanks.
+[10:03:07] Ilia: Mm-hm.
+[10:03:19] Petr: I will drop the notes in the channel after the call.
+[10:03:27] Timur: Let's keep the order of the agenda.
+[10:03:42] Vera: Sure.
+[10:03:53] Olga: Mm-hm.
+[10:04:02] Petr: Does everyone have access to the shared board?
+[10:04:08] Timur: Let's park that for the offline thread.
+[10:04:23] Ilia: Clear now.
+[10:04:37] Petr: I repeated it, was it clear that time?
+[10:04:41] Anna: Clear now.
+[10:04:53] Timur: Just to be clear, you mean the second bullet?
+[10:05:04] Ilia: I think the audio cut out there.
+[10:05:14] Petr: Just to be clear, you mean the second bullet?
+[10:05:23] Anna: Next item on the agenda.
+[10:05:32] Timur: Good.
+[10:05:41] Vera: Next item on the agenda.
+[10:05:51] Ilia: Exactly.
+[10:06:01] Petr: Could you repeat the last part?
+[10:06:06] Timur: Is the board visible for everyone?
+[10:06:20] Vera: Of course.
+[10:06:35] Olga: Sorry, I was on mute.
+[10:06:39] Anna: Could you repeat the last part?
+[10:06:52] Vera: Of course.
+[10:07:07] Ilia: Back again, thanks for waiting.
+[10:07:11] Olga: Okay, noted.
+[10:07:15] Petr: One second, I am looking for the tab.
+[10:07:26] Timur: Visible now, thanks.
+[10:07:39] Ilia: Please add the new folks to the board.
+[10:07:48] Petr: Thanks.
+[10:07:56] Timur: Clear now.
+[10:08:01] Vera: Let's park that for the offline thread.
+[10:08:07] Ilia: Go ahead, please.
+[10:08:16] Petr: I said we continue with the next item.
+[10:08:25] Anna: Go ahead, please.
+[10:08:39] Timur: Back again, thanks for waiting.
+[10:08:52] Ilia: I will drop the notes in the channel after the call.
+[10:09:04] Petr: That makes sense.
+[10:09:16] Timur: Let's take a short break and continue in ten.
+[10:09:25] Vera: We are at the half-way point of the agenda.
+[10:09:29] Ilia: Please add the new folks to the board.
+[10:09:43] Petr: I repeated it, was it clear that time?
+[10:09:53] Anna: Clear now.
+[10:10:02] Timur: One second, I am looking for the tab.
+[10:10:07] Ilia: Visible now, thanks.
+[10:10:22] Olga: Back again, thanks for waiting.
+[10:10:36] Anna: Back again, thanks for waiting.
+[10:10:48] Vera: Back again, thanks for waiting.
+[10:11:00] Ilia: The board link is the same as last time.
+[10:11:13] Olga: Just to be clear, you mean the second bullet?
+[10:11:17] Petr: Who takes the notes today?
+[10:11:25] Anna: Does everyone have access to the shared board?
+[10:11:39] Vera: Let's keep the order of the agenda.
+[10:11:53] Ilia: The board link is the same as last time.
+[10:12:04] Petr: Let's keep the order of the agenda.
+[10:12:13] Timur: Go ahead, please.
+[10:12:17] Ilia: Clear now.
+[10:12:27] Olga: Yes, loud and clear.
+[10:12:33] Anna: I do.
+[10:12:48] Timur: Of course.
+[10:12:56] Ilia: The board link is the same as last time.
+[10:13:06] Petr: Done.
+[10:13:21] Timur: Could someone pin the link in the chat?
+[10:13:31] Ilia: I repeated it, was it clear that time?
+[10:13:46] Petr: Done.
+[10:13:59] Timur: I said we continue with the next item.
+[10:14:14] Ilia: Just to be clear, you mean the second bullet?
+[10:14:29] Olga: I do.
+[10:14:36] Anna: Just to be clear, you mean the second bullet?
+[10:14:46] Timur: I will drop the notes in the channel after the call.
+[10:14:59] Ilia: Next item on the agenda.
+[10:15:07] Olga: I do.
+[10:15:20] Anna: Let's take a short break and continue in ten.
+[10:15:25] Vera: Who takes the notes today?
+[10:15:36] Olga: I do.
+[10:15:47] Anna: We are at the half-way point of the agenda.
+[10:15:55] Vera: Could you repeat the last part?
+[10:16:02] Ilia: Back again, thanks for waiting.
+[10:16:07] Petr: The connection is unstable on my side, I will turn off the camera.
+[10:16:14] Anna: Sorry, I was on mute.
+[10:16:28] Vera: Could someone pin the link in the chat?
+[10:16:33] Olga: No problem, the notes will cover it.
+[10:16:39] Petr: Go ahead, please.
+[10:16:51] Timur: One second, I am looking for the tab.
+[10:17:04] Ilia: Exactly.
+[10:17:18] Petr: Back again, thanks for waiting.
+[10:17:30] Timur: Back again, thanks for waiting.
+[10:17:43] Ilia: Yes, loud and clear.
+[10:17:57] Petr: Thanks.
+[10:18:07] Anna: Can you hear me now?
+[10:18:17] Vera: Anna takes the notes.
+[10:18:24] Ilia: I think the audio cut out there.
+[10:18:37] Olga: Thanks.
+[10:18:45] Anna: Let's keep the order of the agenda.
+[10:18:55] Timur: The connection is unstable on my side, I will turn off the camera.
+[10:19:09] Ilia: Right.
+[10:19:18] Olga: Take your time.
+[10:19:26] Anna: I have to drop five before the end, sorry.
+[10:19:36] Vera: One second, I am looking for the tab.
+[10:19:47] Ilia: Good.
+[10:20:02] Petr: The connection is unstable on my side, I will turn off the camera.
+[10:20:07] Anna: Moving on.
+[10:20:22] Timur: Agreed on the order.
+[10:20:28] Vera: That makes sense.
+[10:20:37] Olga: Done.
+[10:20:47] Petr: Anna takes the notes.
+[10:20:53] Timur: I do.
+[10:21:03] Ilia: I have to drop five before the end, sorry.
+[10:21:10] Olga: I said we continue with the next item.
+[10:21:19] Petr: Who takes the notes today?
+[10:21:23] Anna: I think the audio cut out there.
+[10:21:29] Vera: Sorry, I was on mute.
+[10:21:38] Olga: Go ahead, please.
+[10:21:42] Anna: Moving on.
+[10:21:55] Vera: Can you hear me now?
+[10:22:10] Olga: Let's take a short break and continue in ten.
+[10:22:21] Anna: That makes sense.
+[10:22:35] Timur: Let me share the screen.
+[10:22:48] Ilia: Can we go back one slide?
+[10:22:59] Petr: Done.
+[10:23:14] Anna: I have to drop five before the end, sorry.
+[10:23:27] Vera: Thanks.
+[10:23:37] Ilia: We are at the half-way point of the agenda.
+[10:23:52] Olga: I do.
+[10:24:00] Petr: Back again, thanks for waiting.
+[10:24:13] Timur: Agreed on the order.
+[10:24:28] Vera: Could someone pin the link in the chat?
+[10:24:43] Olga: I do.
+[10:24:49] Anna: Thanks.
+[10:25:01] Timur: Take your time.
+[10:25:07] Ilia: Anna takes the notes.
+[10:25:12] Olga: Sorry, I was on mute.
+[10:25:16] Anna: One second, I am looking for the tab.
+[10:25:24] Timur: I see.
+[10:25:37] Ilia: Okay, noted.
+[10:25:48] Petr: Mm-hm.
+[10:26:03] Timur: Does everyone have access to the shared board?
+[10:26:12] Ilia: Exactly.
+[10:26:24] Olga: I see.
+[10:26:28] Petr: Visible now, thanks.
+[10:26:36] Anna: Can you hear me now?
+[10:26:43] Vera: Right.
+[10:26:55] Ilia: Clear now.
+[10:27:06] Olga: Take your time.
+[10:27:15] Petr: Could someone pin the link in the chat?
+[10:27:24] Timur: That makes sense.
+[10:27:30] Ilia: Right.
+[10:27:39] Petr: Please add the new folks to the board.
+[10:27:51] Anna: I think the audio cut out there.
+[10:28:00] Vera: Could you repeat the last part?
+[10:28:14] Olga: Let me share the screen.
+[10:28:24] Petr: The board link is the same as last time.
+[10:28:33] Anna: Let me share the screen.
+[10:28:44] Timur: I think the audio cut out there.
+[10:28:55] Ilia: Thanks.
+[10:29:02] Petr: Visible now, thanks.
+[10:29:11] Anna: Can you hear me now?
+[10:29:15] Vera: Let's take a short break and continue in ten.
+[10:29:19] Olga: Right.
+[10:29:24] Anna: Good.
+[10:29:38] Timur: I said we continue with the next item.
+[10:29:45] Ilia: Anna takes the notes.
+[10:29:51] Olga: Sure.
+[10:30:02] Anna: Done.
+[10:30:08] Timur: Let me share the screen.
+[10:30:19] Vera: That makes sense.
+[10:30:27] Ilia: I do.
+[10:30:31] Petr: Could someone pin the link in the chat?
+[10:30:41] Timur: Yes, loud and clear.
+[10:30:54] Ilia: Sorry, I was on mute.
+[10:30:58] Petr: Moving on.
+[10:31:12] Anna: I repeated it, was it clear that time?
+[10:31:20] Timur: Who takes the notes today?
+[10:31:33] Ilia: Go ahead, please.
+[10:31:43] Olga: Clear now.
+[10:31:56] Anna: Can you hear me now?
+[10:32:07] Vera: I said we continue with the next item.
+[10:32:15] Olga: Okay, noted.
+[10:32:28] Anna: I repeated it, was it clear that time?
+[10:32:43] Vera: Go ahead, please.
+[10:32:58] Ilia: Could someone pin the link in the chat?
+[10:33:06] Petr: Yes, loud and clear.
+[10:33:18] Timur: Could you repeat the last part?
+[10:33:30] Ilia: Go ahead, please.
+[10:33:44] Petr: Mm-hm.
+[10:33:55] Anna: Yes, loud and clear.
+[10:34:01] Vera: Does everyone have access to the shared board?
+[10:34:11] Olga: One second, I am looking for the tab.
+[10:34:17] Petr: One second, I am looking for the tab.
+[10:34:23] Timur: Moving on.
+[10:34:31] Vera: Take your time.
+[10:34:44] Olga: Who takes the notes today?
+[10:34:52] Petr: Of course.
+[10:35:00] Anna: Anna takes the notes.
+[10:35:09] Timur: We are at the half-way point of the agenda.
+[10:35:21] Ilia: Okay, noted.
+[10:35:35] Petr: I see.
+[10:35:39] Anna: Of course.
+[10:35:49] Timur: Of course.
+[10:35:59] Ilia: I see.
+[10:36:12] Olga: One second, I am looking for the tab.
+[10:36:16] Anna: Could you repeat the last part?
+[10:36:22] Vera: Just to be clear, you mean the second bullet?
+[10:36:29] Olga: No problem, the notes will cover it.
+[10:36:38] Anna: Moving on.
+[10:36:49] Vera: I will drop the notes in the channel after the call.
+[10:37:03] Olga: Exactly.
+[10:37:12] Anna: Sorry, I was on mute.
+[10:37:16] Vera: The connection is unstable on my side, I will turn off the camera.
+[10:37:24] Olga: Please add the new folks to the board.
+[10:37:30] Petr: Who takes the notes today?
+[10:37:42] Anna: Go ahead, please.
+[10:37:47] Vera: I will drop the notes in the channel after the call.
+[10:38:01] Olga: Agreed on the order.
+[10:38:08] Petr: Agreed on the order.
+[10:38:18] Anna: Could someone pin the link in the chat?
+[10:38:24] Vera: Moving on.
+[10:38:30] Ilia: Anna takes the notes.
+[10:38:34] Petr: We are at the half-way point of the agenda.
+[10:38:45] Timur: I repeated it, was it clear that time?
+[10:38:49] Vera: I repeated it, was it clear that time?
+[10:38:56] Ilia: Next item on the agenda.
+[10:39:10] Olga: No problem, the notes will cover it.
+[10:39:15] Petr: I repeated it, was it clear that time?
+[10:39:21] Timur: Sure.
+[10:39:33] Vera: I said we continue with the next item.
+[10:39:42] Ilia: I will drop the notes in the channel after the call.
+[10:39:54] Olga: One second, I am looking for the tab.
+[10:40:09] Petr: Done.
+[10:40:23] Timur: Yes, loud and clear.
+[10:40:27] Ilia: Could someone pin the link in the chat?
+[10:40:40] Petr: Next item on the agenda.
+[10:40:54] Anna: I said we continue with the next item.
+[10:41:00] Timur: Anna takes the notes.
+[10:41:05] Ilia: Let me share the screen.
+[10:41:15] Petr: Agreed on the order.
+[10:41:19] Timur: Clear now.
+[10:41:34] Vera: Yes, loud and clear.
+[10:41:44] Olga: Exactly.
+[10:41:57] Anna: Does everyone have access to the shared board?
+[10:42:12] Vera: Visible now, thanks.
+[10:42:17] Ilia: Let's take a short break and continue in ten.
+[10:42:21] Olga: The board link is the same as last time.
+[10:42:30] Anna: Moving on.
+[10:42:35] Timur: Let me share the screen.
+[10:42:48] Ilia: Please add the new folks to the board.
+[10:42:55] Olga: That makes sense.
+[10:43:00] Petr: Is the board visible for everyone?
+[10:43:07] Timur: One second, I am looking for the tab.
+[10:43:15] Ilia: Anna takes the notes.
+[10:43:20] Olga: Agreed on the order.
+[10:43:27] Petr: Good.
+[10:43:42] Timur: Just to be clear, you mean the second bullet?
+[10:43:57] Vera: Is the board visible for everyone?
+[10:44:03] Ilia: Please add the new folks to the board.
+[10:44:17] Olga: Sure.
+[10:44:29] Petr: Can you hear me now?
+[10:44:34] Timur: I said we continue with the next item.
+[10:44:41] Vera: Of course.
+[10:44:47] Ilia: Exactly.
+[10:44:55] Petr: Can we go back one slide?
+[10:45:03] Timur: Who takes the notes today?
+[10:45:11] Ilia: Could someone pin the link in the chat?
+[10:45:21] Petr: I see.
+[10:45:35] Timur: Sorry, I was on mute.
+[10:45:45] Vera: Okay, noted.
+[10:45:50] Olga: Please add the new folks to the board.
+[10:46:04] Anna: Just to be clear, you mean the second bullet?
+[10:46:18] Vera: Thanks.
+[10:46:23] Olga: Next item on the agenda.
+[10:46:27] Petr: Exactly.
+[10:46:39] Ilia: The search widget on the documentation page renders slowly on a cold cache.
+[10:46:50] Anna: Let's keep the order of the agenda.
+[10:47:04] Vera: Visible now, thanks.
+[10:47:11] Olga: Just to be clear, you mean the second bullet?
+[10:47:16] Petr: We are at the half-way point of the agenda.
+[10:47:23] Anna: That makes sense.
+[10:47:31] Vera: Thanks.
+[10:47:44] Olga: I repeated it, was it clear that time?
+[10:47:48] Anna: Anna takes the notes.
+[10:48:00] Vera: Moving on.
+[10:48:13] Olga: We are at the half-way point of the agenda.
+[10:48:22] Anna: Could you repeat the last part?
+[10:48:31] Vera: We are at the half-way point of the agenda.
+[10:48:37] Olga: Take your time.
+[10:48:47] Petr: Let me share the screen.
+[10:48:56] Anna: Clear now.
+[10:49:08] Vera: I do.
+[10:49:12] Olga: I see.
+[10:49:19] Petr: No problem, the notes will cover it.
+[10:49:31] Anna: Just to be clear, you mean the second bullet?
+[10:49:45] Vera: Moving on.
+[10:49:52] Olga: Let me share the screen.
+[10:50:02] Anna: Just to be clear, you mean the second bullet?
+[10:50:11] Vera: Can we go back one slide?
+[10:50:17] Olga: The board link is the same as last time.
+[10:50:27] Petr: We are at the half-way point of the agenda.
+[10:50:31] Timur: Back again, thanks for waiting.
+[10:50:36] Vera: Right.
+[10:50:49] Ilia: I see.
+[10:51:02] Petr: We are at the half-way point of the agenda.
+[10:51:15] Anna: Who takes the notes today?
+[10:51:30] Timur: I have to drop five before the end, sorry.
+[10:51:39] Vera: One second, I am looking for the tab.
+[10:51:46] Olga: Does everyone have access to the shared board?
+[10:51:52] Anna: I have to drop five before the end, sorry.
+[10:51:56] Timur: I repeated it, was it clear that time?
+[10:52:01] Ilia: Let's keep the order of the agenda.
+[10:52:15] Olga: I said we continue with the next item.
+[10:52:28] Anna: Please add the new folks to the board.
+[10:52:34] Timur: Can we go back one slide?
+[10:52:39] Ilia: Back again, thanks for waiting.
+[10:52:51] Olga: Who takes the notes today?
+[10:52:57] Petr: Okay, noted.
+[10:53:04] Anna: The connection is unstable on my side, I will turn off the camera.
+[10:53:19] Timur: I think the audio cut out there.
+[10:53:28] Vera: Moving on.
+[10:53:35] Olga: I repeated it, was it clear that time?
+[10:53:41] Petr: I think the audio cut out there.
+[10:53:55] Timur: I think the audio cut out there.
+[10:54:01] Ilia: Okay, noted.
+[10:54:15] Olga: Go ahead, please.
+[10:54:24] Petr: Yes, loud and clear.
+[10:54:32] Anna: Clear now.
+[10:54:37] Vera: I repeated it, was it clear that time?
+[10:54:41] Ilia: The board link is the same as last time.
+[10:54:48] Olga: Next item on the agenda.
+[10:54:54] Petr: I will drop the notes in the channel after the call.
+[10:54:59] Timur: Good.
+[10:55:06] Ilia: We are at the half-way point of the agenda.
+[10:55:15] Olga: Exactly.
+[10:55:20] Petr: I have to drop five before the end, sorry.
+[10:55:29] Anna: Sure.
+[10:55:33] Timur: Moving on.
+[10:55:48] Vera: Exactly.
+[10:55:55] Olga: Mm-hm.
+[10:55:59] Anna: Next item on the agenda.
+[10:56:10] Vera: Let's take a short break and continue in ten.
+[10:56:20] Ilia: Let's take a short break and continue in ten.
+[10:56:31] Olga: Can you hear me now?
+[10:56:38] Anna: Next item on the agenda.
+[10:56:53] Vera: I repeated it, was it clear that time?
+[10:56:58] Olga: Good.
+[10:57:11] Anna: Does everyone have access to the shared board?
+[10:57:15] Vera: Thanks.
+[10:57:27] Ilia: Let's take a short break and continue in ten.
+[10:57:31] Olga: The connection is unstable on my side, I will turn off the camera.
+[10:57:38] Anna: Anna takes the notes.
+[10:57:53] Timur: Anna takes the notes.
+[10:58:07] Vera: Exactly.
+[10:58:21] Olga: Yes, loud and clear.
+[10:58:32] Petr: We are at the half-way point of the agenda.
+[10:58:44] Anna: Let me share the screen.
+[10:58:52] Vera: Let's take a short break and continue in ten.
+[10:58:57] Olga: Mm-hm.
+[10:59:12] Anna: I have to drop five before the end, sorry.
+[10:59:16] Vera: I see.
+[10:59:26] Ilia: Agreed on the order.
+[10:59:30] Petr: I will drop the notes in the channel after the call.
+[10:59:40] Timur: Can we go back one slide?
+[10:59:49] Ilia: I will drop the notes in the channel after the call.
+[10:59:55] Olga: Exactly.
+[11:00:06] Petr: I will drop the notes in the channel after the call.
+[11:00:13] Timur: Sorry, I was on mute.
+[11:00:19] Ilia: Next item on the agenda.
+[11:00:25] Petr: Let's park that for the offline thread.
+[11:00:33] Timur: Could you repeat the last part?
+[11:00:39] Vera: Can you hear me now?
+[11:00:45] Olga: Visible now, thanks.
+[11:00:49] Petr: Mm-hm.
+[11:00:58] Timur: I will drop the notes in the channel after the call.
+[11:01:03] Vera: I have to drop five before the end, sorry.
+[11:01:17] Ilia: Good.
+[11:01:25] Petr: That makes sense.
+[11:01:33] Anna: No problem, the notes will cover it.
+[11:01:46] Timur: Anna takes the notes.
+[11:01:56] Vera: The connection is unstable on my side, I will turn off the camera.
+[11:02:10] Olga: No problem, the notes will cover it.
+[11:02:17] Anna: Who takes the notes today?
+[11:02:32] Timur: Can we go back one slide?
+[11:02:38] Ilia: Back again, thanks for waiting.
+[11:02:43] Petr: I see.
+[11:02:49] Timur: Agreed on the order.
+[11:03:01] Vera: Right.
+[11:03:14] Olga: Let's park that for the offline thread.
+[11:03:22] Petr: Moving on.
+[11:03:27] Timur: Next item on the agenda.
+[11:03:34] Ilia: Anna takes the notes.
+[11:03:44] Olga: Good.
+[11:03:55] Petr: Clear now.
+[11:04:10] Timur: I said we continue with the next item.
+[11:04:21] Vera: Could someone pin the link in the chat?
+[11:04:32] Olga: I do.
+[11:04:36] Anna: Does everyone have access to the shared board?
+[11:04:48] Vera: The connection is unstable on my side, I will turn off the camera.
+[11:05:02] Olga: Could someone pin the link in the chat?
+[11:05:14] Petr: Let's take a short break and continue in ten.
+[11:05:27] Anna: Sorry, I was on mute.
+[11:05:39] Vera: Of course.
+[11:05:50] Ilia: Thanks.
+[11:05:56] Olga: Anna takes the notes.
+[11:06:06] Anna: Clear now.
+[11:06:13] Timur: Can you hear me now?
+[11:06:19] Vera: Anna takes the notes.
+[11:06:23] Olga: That makes sense.
+[11:06:27] Petr: Let me share the screen.
+[11:06:33] Timur: Let's park that for the offline thread.
+[11:06:39] Ilia: We are at the half-way point of the agenda.
+[11:06:47] Olga: Right.
+[11:06:51] Petr: One second, I am looking for the tab.
+[11:07:03] Anna: Okay, noted.
+[11:07:13] Timur: Okay, noted.
+[11:07:20] Vera: One second, I am looking for the tab.
+[11:07:32] Olga: The connection is unstable on my side, I will turn off the camera.
+[11:07:40] Petr: Yes, loud and clear.
+[11:07:50] Anna: Mm-hm.
+[11:07:59] Timur: The connection is unstable on my side, I will turn off the camera.
+[11:08:10] Vera: I have to drop five before the end, sorry.
+[11:08:18] Ilia: Clear now.
+[11:08:32] Petr: Done.
+[11:08:45] Anna: Of course.
+[11:08:53] Vera: Let's park that for the offline thread.
+[11:09:04] Ilia: Visible now, thanks.
+[11:09:12] Olga: That makes sense.
+[11:09:24] Petr: I repeated it, was it clear that time?
+[11:09:36] Anna: Mm-hm.
+[11:09:45] Vera: I have to drop five before the end, sorry.
+[11:09:50] Ilia: I said we continue with the next item.
+[11:09:54] Petr: I said we continue with the next item.
+[11:10:08] Timur: Visible now, thanks.
+[11:10:21] Vera: Let me share the screen.
+[11:10:27] Olga: Please add the new folks to the board.
+[11:10:32] Petr: Moving on.
+[11:10:44] Anna: Is the board visible for everyone?
+[11:10:55] Timur: Clear now.
+[11:11:01] Vera: Can we go back one slide?
+[11:11:08] Olga: I repeated it, was it clear that time?
+[11:11:20] Anna: The connection is unstable on my side, I will turn off the camera.
+[11:11:33] Vera: Just to be clear, you mean the second bullet?
+[11:11:43] Ilia: Go ahead, please.
+[11:11:47] Petr: Back again, thanks for waiting.
+[11:11:59] Anna: I will drop the notes in the channel after the call.
+[11:12:13] Vera: Done.
+[11:12:18] Ilia: Is the board visible for everyone?
+[11:12:22] Olga: Back again, thanks for waiting.
+[11:12:36] Petr: Right.
+[11:12:50] Anna: We are at the half-way point of the agenda.
+[11:13:04] Timur: I repeated it, was it clear that time?
+[11:13:11] Ilia: Sure.
+[11:13:17] Olga: Thanks.
+[11:13:21] Anna: Next item on the agenda.
+[11:13:31] Vera: I see.
+[11:13:36] Ilia: Next item on the agenda.
+[11:13:47] Petr: Who takes the notes today?
+[11:13:51] Anna: Next item on the agenda.
+[11:14:03] Vera: Sorry, I was on mute.
+[11:14:09] Olga: Could you repeat the last part?
+[11:14:21] Petr: Of course.
+[11:14:30] Timur: Sorry, I was on mute.
+[11:14:44] Ilia: Let's park that for the offline thread.
+[11:14:57] Petr: Let's keep the order of the agenda.
+[11:15:03] Anna: Yes, loud and clear.
+[11:15:14] Vera: I repeated it, was it clear that time?
+[11:15:25] Olga: I will drop the notes in the channel after the call.
+[11:15:30] Anna: Go ahead, please.
+[11:15:39] Timur: Visible now, thanks.
+[11:15:49] Vera: No problem, the notes will cover it.
+[11:16:03] Ilia: Exactly.
+[11:16:16] Petr: That makes sense.
+[11:16:21] Anna: Done.
+[11:16:36] Vera: The board link is the same as last time.
+[11:16:50] Ilia: The board link is the same as last time.
+[11:17:00] Olga: Okay, noted.
+[11:17:10] Petr: Let's take a short break and continue in ten.
+[11:17:21] Timur: Exactly.
+[11:17:25] Ilia: The connection is unstable on my side, I will turn off the camera.
+[11:17:30] Petr: Clear now.
+[11:17:41] Timur: Right.
+[11:17:50] Ilia: Okay, noted.
+[11:17:59] Petr: Sorry, I was on mute.
+[11:18:12] Anna: Mm-hm.
+[11:18:20] Timur: Let's park that for the offline thread.
+[11:18:31] Vera: Let me share the screen.
+[11:18:38] Olga: I think the audio cut out there.
+[11:18:43] Anna: Good.
+[11:18:50] Timur: Exactly.
+[11:19:03] Ilia: Visible now, thanks.
+[11:19:11] Petr: I will drop the notes in the channel after the call.
+[11:19:26] Anna: I said we continue with the next item.
+[11:19:33] Timur: Just to be clear, you mean the second bullet?
+[11:19:38] Vera: Moving on.
+[11:19:52] Ilia: Agreed on the order.
+[11:20:04] Petr: Does everyone have access to the shared board?
+[11:20:09] Anna: I do.
+[11:20:17] Timur: Sorry, I was on mute.
+[11:20:26] Ilia: Sure.
+[11:20:38] Olga: I said we continue with the next item.
+[11:20:45] Petr: Agreed on the order.
+[11:20:56] Timur: Go ahead, please.
+[11:21:11] Ilia: Please add the new folks to the board.
+[11:21:15] Olga: Done.
+[11:21:23] Anna: Let's take a short break and continue in ten.
+[11:21:38] Timur: Let's park that for the offline thread.
+[11:21:48] Ilia: Back again, thanks for waiting.
+[11:22:01] Petr: Done.
+[11:22:06] Timur: Exactly.
+[11:22:10] Ilia: Let's keep the order of the agenda.
+[11:22:25] Olga: Exactly.
+[11:22:29] Anna: No problem, the notes will cover it.
+[11:22:36] Timur: I will drop the notes in the channel after the call.
+[11:22:44] Ilia: Go ahead, please.
+[11:22:59] Petr: Moving on.
+[11:23:09] Anna: Go ahead, please.
+[11:23:24] Timur: I repeated it, was it clear that time?
+[11:23:31] Vera: I think the audio cut out there.
+[11:23:37] Olga: Anna takes the notes.
+[11:23:46] Petr: One second, I am looking for the tab.
+[11:23:53] Anna: We are at the half-way point of the agenda.
+[11:24:08] Timur: Could someone pin the link in the chat?
+[11:24:22] Vera: Let me share the screen.
+[11:24:27] Olga: I repeated it, was it clear that time?
+[11:24:36] Anna: The connection is unstable on my side, I will turn off the camera.
+[11:24:46] Vera: Visible now, thanks.
+[11:24:57] Olga: I will drop the notes in the channel after the call.
+[11:25:02] Petr: The connection is unstable on my side, I will turn off the camera.
+[11:25:16] Anna: Of course.
+[11:25:24] Timur: Exactly.
+[11:25:28] Vera: The connection is unstable on my side, I will turn off the camera.
+[11:25:32] Ilia: Sorry, I was on mute.
+[11:25:47] Olga: Of course.
+[11:25:51] Anna: I think the audio cut out there.
+[11:25:56] Timur: Let's keep the order of the agenda.
+[11:26:10] Vera: Right.
+[11:26:17] Olga: The connection is unstable on my side, I will turn off the camera.
+[11:26:26] Petr: Yes, loud and clear.
+[11:26:31] Timur: I do.
+[11:26:45] Vera: Of course.
+[11:26:50] Ilia: Sorry, I was on mute.
+[11:27:03] Olga: Right.
+[11:27:15] Petr: Go ahead, please.
+[11:27:27] Timur: Mm-hm.
+[11:27:31] Ilia: That makes sense.
+[11:27:39] Olga: Is the board visible for everyone?
+[11:27:53] Anna: Agreed on the order.
+[11:28:04] Vera: I see.
+[11:28:10] Ilia: Could someone pin the link in the chat?
+[11:28:18] Olga: I see.
+[11:28:27] Petr: Could you repeat the last part?
+[11:28:41] Timur: That makes sense.
+[11:28:56] Ilia: Mm-hm.
+[11:29:10] Olga: Can we go back one slide?
+[11:29:15] Anna: I repeated it, was it clear that time?
+[11:29:23] Timur: Good.
+[11:29:34] Vera: I repeated it, was it clear that time?
+[11:29:38] Ilia: Go ahead, please.
+[11:29:47] Olga: Moving on.
+[11:29:52] Anna: Take your time.
+[11:30:04] Timur: Could someone pin the link in the chat?
+[11:30:11] Ilia: Mm-hm.
+[11:30:19] Petr: Moving on.
+[11:30:25] Timur: Done.
+[11:30:31] Ilia: Just to be clear, you mean the second bullet?
+[11:30:46] Olga: I said we continue with the next item.
+[11:30:58] Petr: Exactly.
+[11:31:12] Timur: Who takes the notes today?
+[11:31:20] Ilia: One second, I am looking for the tab.
+[11:31:35] Olga: Does everyone have access to the shared board?
+[11:31:46] Petr: The board link is the same as last time.
+[11:31:57] Anna: I said we continue with the next item.
+[11:32:04] Timur: I think the audio cut out there.
+[11:32:19] Ilia: Good.
+[11:32:28] Olga: Clear now.
+[11:32:41] Anna: Let's take a short break and continue in ten.
+[11:32:56] Timur: Let's take a short break and continue in ten.
+[11:33:10] Vera: Sure.
+[11:33:19] Olga: Back again, thanks for waiting.
+[11:33:34] Anna: Can we go back one slide?
+[11:33:49] Timur: Okay, noted.
+[11:34:02] Vera: No problem, the notes will cover it.
+[11:34:09] Ilia: Done.
+[11:34:13] Petr: Take your time.
+[11:34:24] Anna: I have to drop five before the end, sorry.
+[11:34:32] Vera: Agreed on the order.
+[11:34:39] Ilia: Good.
+[11:34:48] Olga: Please add the new folks to the board.
+[11:35:02] Anna: The board link is the same as last time.
+[11:35:06] Timur: That makes sense.
+[11:35:20] Ilia: Does everyone have access to the shared board?
+[11:35:27] Olga: No problem, the notes will cover it.
+[11:35:36] Anna: Let's take a short break and continue in ten.
+[11:35:51] Timur: No problem, the notes will cover it.
+[11:35:59] Vera: One second, I am looking for the tab.
+[11:36:12] Ilia: I have to drop five before the end, sorry.
+[11:36:18] Petr: Is the board visible for everyone?
+[11:36:27] Anna: The board link is the same as last time.
+[11:36:31] Timur: Please add the new folks to the board.
+[11:36:41] Ilia: Could you repeat the last part?
+[11:36:46] Petr: Good.
+[11:36:52] Timur: Just to be clear, you mean the second bullet?
+[11:37:07] Vera: Mm-hm.
+[11:37:21] Olga: Clear now.
+[11:37:25] Petr: Let's park that for the offline thread.
+[11:37:38] Anna: Right.
+[11:37:45] Vera: Let's take a short break and continue in ten.
+[11:37:57] Olga: Does everyone have access to the shared board?
+[11:38:07] Anna: We are at the half-way point of the agenda.
+[11:38:11] Vera: Okay, noted.
+[11:38:26] Ilia: Good.
+[11:38:30] Olga: Moving on.
+[11:38:44] Anna: Sure.
+[11:38:55] Timur: Clear now.
+[11:39:08] Ilia: Just to be clear, you mean the second bullet?
+[11:39:14] Petr: That makes sense.
+[11:39:19] Anna: Let's park that for the offline thread.
+[11:39:28] Vera: Sorry, I was on mute.
+[11:39:35] Ilia: Anna takes the notes.
+[11:39:43] Olga: I have to drop five before the end, sorry.
+[11:39:54] Petr: Just to be clear, you mean the second bullet?
+[11:40:06] Timur: Agreed on the order.
+[11:40:20] Vera: I said we continue with the next item.
+[11:40:27] Ilia: Sorry, I was on mute.
+[11:40:34] Petr: Back again, thanks for waiting.
+[11:40:45] Anna: Exactly.
+[11:40:55] Vera: Next item on the agenda.
+[11:41:08] Ilia: Agreed on the order.
+[11:41:17] Petr: Let's keep the order of the agenda.
+[11:41:30] Timur: Done.
+[11:41:40] Vera: I do.
+[11:41:50] Ilia: I see.
+[11:41:59] Petr: Just to be clear, you mean the second bullet?
+[11:42:13] Anna: No problem, the notes will cover it.
+[11:42:27] Vera: Let's park that for the offline thread.
+[11:42:32] Ilia: Does everyone have access to the shared board?
+[11:42:39] Petr: Exactly.
+[11:42:49] Timur: Let me share the screen.
+[11:42:53] Vera: Of course.
+[11:42:58] Olga: Go ahead, please.
+[11:43:07] Anna: Visible now, thanks.
+[11:43:12] Timur: Go ahead, please.
+[11:43:26] Ilia: I repeated it, was it clear that time?
+[11:43:34] Olga: The board link is the same as last time.
+[11:43:48] Petr: Right.
+[11:43:59] Timur: I think the audio cut out there.
+[11:44:10] Ilia: That makes sense.
+[11:44:24] Olga: Please add the new folks to the board.
+[11:44:31] Petr: Let me share the screen.
+[11:44:46] Anna: Right.
+[11:44:55] Vera: Let's keep the order of the agenda.
+[11:45:03] Olga: Just to be clear, you mean the second bullet?
+[11:45:10] Petr: Just to be clear, you mean the second bullet?
+[11:45:17] Anna: Let's park that for the offline thread.
+[11:45:32] Vera: I repeated it, was it clear that time?
+[11:45:40] Olga: Take your time.
+[11:45:54] Anna: The board link is the same as last time.
+[11:46:07] Vera: Clear now.
+[11:46:22] Ilia: Let's take a short break and continue in ten.
+[11:46:34] Olga: I repeated it, was it clear that time?
+[11:46:45] Petr: We are at the half-way point of the agenda.
+[11:46:57] Anna: The board link is the same as last time.
+[11:47:05] Timur: Sorry, I was on mute.
+[11:47:10] Ilia: I do.
+[11:47:15] Petr: Take your time.
+[11:47:20] Timur: I think the audio cut out there.
+[11:47:27] Vera: Just to be clear, you mean the second bullet?
+[11:47:36] Olga: We are at the half-way point of the agenda.
+[11:47:40] Petr: The connection is unstable on my side, I will turn off the camera.
+[11:47:46] Anna: Sure.
+[11:47:57] Timur: I think the audio cut out there.
+[11:48:07] Vera: Let's take a short break and continue in ten.
+[11:48:15] Olga: The connection is unstable on my side, I will turn off the camera.
+[11:48:22] Petr: Can you hear me now?
+[11:48:34] Timur: Right.
+[11:48:49] Vera: Anna takes the notes.
+[11:49:00] Olga: Right.
+[11:49:04] Anna: Let's park that for the offline thread.
+[11:49:17] Vera: Agreed on the order.
+[11:49:30] Ilia: Of course.
+[11:49:42] Olga: Is the board visible for everyone?
+[11:49:57] Petr: Thanks.
+[11:50:02] Timur: I do.
+[11:50:08] Ilia: Visible now, thanks.
+[11:50:22] Olga: Sure.
+[11:50:37] Anna: I said we continue with the next item.
+[11:50:46] Vera: Let's keep the order of the agenda.
+[11:50:57] Ilia: Take your time.
+[11:51:12] Olga: Could you repeat the last part?
+[11:51:18] Petr: No problem, the notes will cover it.
+[11:51:27] Anna: Let's park that for the offline thread.
+[11:51:37] Vera: I have to drop five before the end, sorry.
+[11:51:48] Ilia: I see.
+[11:51:56] Petr: Go ahead, please.
+[11:52:06] Anna: That makes sense.
+[11:52:14] Vera: Let's take a short break and continue in ten.
+[11:52:19] Ilia: Go ahead, please.
+[11:52:28] Olga: Does everyone have access to the shared board?
+[11:52:40] Anna: That makes sense.
+[11:52:44] Vera: Let's keep the order of the agenda.
+[11:52:50] Ilia: Yes, loud and clear.
+[11:53:04] Olga: Please add the new folks to the board.
+[11:53:19] Anna: I do.
+[11:53:25] Vera: Agreed on the order.
+[11:53:30] Ilia: I said we continue with the next item.
+[11:53:35] Petr: Go ahead, please.
+[11:53:46] Timur: Okay, noted.
+[11:53:53] Vera: I think the audio cut out there.
+[11:53:57] Olga: Is the board visible for everyone?
+[11:54:04] Anna: Sure.
+[11:54:10] Timur: Let's take a short break and continue in ten.
+[11:54:22] Vera: Is the board visible for everyone?
+[11:54:26] Olga: Let's park that for the offline thread.
+[11:54:40] Anna: Exactly.
+[11:54:48] Vera: I have to drop five before the end, sorry.
+[11:55:03] Olga: Good.
+[11:55:10] Anna: Done.
+[11:55:21] Vera: Mm-hm.
+[11:55:36] Olga: No problem, the notes will cover it.
+[11:55:47] Anna: I do.
+[11:55:54] Vera: I have to drop five before the end, sorry.
+[11:56:09] Ilia: That makes sense.
+[11:56:18] Olga: I repeated it, was it clear that time?
+[11:56:23] Petr: Can we go back one slide?
+[11:56:28] Anna: Could someone pin the link in the chat?
+[11:56:38] Vera: I have to drop five before the end, sorry.
+[11:56:53] Olga: Yes, loud and clear.
+[11:57:06] Anna: Good.
+[11:57:16] Timur: Let me share the screen.
+[11:57:25] Vera: Good.
+[11:57:40] Ilia: One second, I am looking for the tab.
+[11:57:46] Petr: Yes, loud and clear.
+[11:57:55] Timur: Okay, noted.
+[11:58:03] Vera: Could someone pin the link in the chat?
+[11:58:07] Ilia: Exactly.
+[11:58:19] Olga: Of course.
+[11:58:27] Petr: Good.
+[11:58:41] Timur: The connection is unstable on my side, I will turn off the camera.
+[11:58:50] Vera: Moving on.
+[11:58:59] Ilia: Next item on the agenda.
+[11:59:14] Olga: Visible now, thanks.
+[11:59:29] Petr: Done.
+[11:59:44] Timur: Could you repeat the last part?
+[11:59:53] Ilia: Anna takes the notes.
+[12:00:00] Petr: The board link is the same as last time.
+[12:00:05] Anna: Okay, noted.
+[12:00:15] Vera: Who takes the notes today?
+[12:00:21] Ilia: I said we continue with the next item.
+[12:00:27] Petr: That makes sense.
+[12:00:38] Timur: Back again, thanks for waiting.
+[12:00:44] Vera: The board link is the same as last time.
+[12:00:51] Olga: No problem, the notes will cover it.
+[12:01:03] Petr: The connection is unstable on my side, I will turn off the camera.
+[12:01:07] Anna: The board link is the same as last time.
+[12:01:16] Vera: Does everyone have access to the shared board?
+[12:01:21] Ilia: No problem, the notes will cover it.
+[12:01:31] Petr: The connection is unstable on my side, I will turn off the camera.
+[12:01:43] Anna: Sure.
+[12:01:57] Timur: Let's take a short break and continue in ten.
+[12:02:01] Vera: No problem, the notes will cover it.
+[12:02:15] Olga: I do.
+[12:02:29] Petr: Mm-hm.
+[12:02:38] Anna: Moving on.
+[12:02:49] Timur: Clear now.
+[12:02:58] Ilia: The board link is the same as last time.
+[12:03:11] Olga: Sorry, I was on mute.
+[12:03:25] Petr: Visible now, thanks.
+[12:03:35] Timur: I think the audio cut out there.
+[12:03:44] Ilia: I said we continue with the next item.
+[12:03:50] Olga: Clear now.
+[12:03:57] Anna: Of course.
+[12:04:01] Timur: Okay, noted.
+[12:04:14] Vera: Just to be clear, you mean the second bullet?
+[12:04:21] Olga: Can we go back one slide?
+[12:04:28] Anna: Let's take a short break and continue in ten.
+[12:04:37] Timur: Let me share the screen.
+[12:04:43] Vera: One second, I am looking for the tab.
+[12:04:58] Ilia: Let me share the screen.
+[12:05:11] Olga: Can you hear me now?
+[12:05:23] Petr: Agreed on the order.
+[12:05:33] Anna: Let's park that for the offline thread.
+[12:05:45] Timur: The board link is the same as last time.
+[12:05:49] Vera: I see.
+[12:06:04] Olga: Next item on the agenda.
+[12:06:19] Anna: No problem, the notes will cover it.
+[12:06:29] Vera: Sorry, I was on mute.
+[12:06:37] Olga: Okay, noted.
+[12:06:51] Petr: The connection is unstable on my side, I will turn off the camera.
+[12:07:02] Timur: We are at the half-way point of the agenda.
+[12:07:14] Ilia: Anna takes the notes.
+[12:07:24] Petr: The connection is unstable on my side, I will turn off the camera.
+[12:07:39] Timur: That makes sense.
+[12:07:45] Vera: Exactly.
+[12:07:53] Olga: Back again, thanks for waiting.
+[12:08:08] Petr: Visible now, thanks.
+[12:08:19] Anna: That makes sense.
+[12:08:25] Timur: I repeated it, was it clear that time?
+[12:08:35] Vera: Done.
+[12:08:42] Olga: Is the board visible for everyone?
+[12:08:51] Anna: The connection is unstable on my side, I will turn off the camera.
+[12:09:06] Vera: Of course.
+[12:09:19] Olga: Moving on.
+[12:09:34] Petr: Back again, thanks for waiting.
+[12:09:42] Timur: Take your time.
+[12:09:53] Ilia: Good.
+[12:10:07] Olga: I do.
+[12:10:22] Petr: No problem, the notes will cover it.
+[12:10:32] Timur: Thanks.
+[12:10:46] Ilia: Thanks.
+[12:10:57] Petr: One second, I am looking for the tab.
+[12:11:04] Anna: One second, I am looking for the tab.
+[12:11:19] Vera: Right.
+[12:11:26] Olga: Back again, thanks for waiting.
+[12:11:40] Anna: The board link is the same as last time.
+[12:11:55] Vera: That makes sense.
+[12:11:59] Olga: Can you hear me now?
+[12:12:06] Petr: Agreed on the order.
+[12:12:17] Timur: I do.
+[12:12:24] Ilia: Can we go back one slide?
+[12:12:32] Petr: Is the board visible for everyone?
+[12:12:46] Anna: Could someone pin the link in the chat?
+[12:12:59] Timur: Visible now, thanks.
+[12:13:13] Vera: Let's keep the order of the agenda.
+[12:13:22] Olga: Exactly.
+[12:13:31] Anna: We are at the half-way point of the agenda.
+[12:13:45] Timur: Let's park that for the offline thread.
+[12:14:00] Ilia: Just to be clear, you mean the second bullet?
+[12:14:14] Olga: Agreed on the order.
+[12:14:29] Anna: Sorry, I was on mute.
+[12:14:43] Vera: Can you hear me now?
+[12:14:53] Olga: Visible now, thanks.
+[12:15:03] Petr: We are at the half-way point of the agenda.
+[12:15:08] Anna: One second, I am looking for the tab.
+[12:15:14] Timur: Visible now, thanks.
+[12:15:26] Ilia: I will drop the notes in the channel after the call.
+[12:15:38] Olga: I do.
+[12:15:43] Petr: Sure.
+[12:15:57] Anna: Could you repeat the last part?
+[12:16:08] Timur: Sure.
+[12:16:22] Ilia: The board link is the same as last time.
+[12:16:35] Petr: Okay, noted.
+[12:16:48] Timur: Is the board visible for everyone?
+[12:16:59] Ilia: I repeated it, was it clear that time?
+[12:17:06] Olga: We are at the half-way point of the agenda.
+[12:17:10] Anna: Could you repeat the last part?
+[12:17:23] Timur: Let's take a short break and continue in ten.
+[12:17:38] Vera: Let's park that for the offline thread.
+[12:17:49] Olga: I will drop the notes in the channel after the call.
+[12:18:00] Anna: Next item on the agenda.
+[12:18:12] Timur: I will drop the notes in the channel after the call.
+[12:18:17] Ilia: Yes, loud and clear.
+[12:18:25] Petr: Thanks.
+[12:18:31] Timur: Could you repeat the last part?
+[12:18:42] Ilia: The board link is the same as last time.
+[12:18:52] Petr: Clear now.
+[12:18:56] Timur: Anna takes the notes.
+[12:19:09] Vera: We are at the half-way point of the agenda.
+[12:19:22] Ilia: Good.
+[12:19:33] Olga: Let's park that for the offline thread.
+[12:19:40] Anna: Could you repeat the last part?
+[12:19:54] Timur: Moving on.
+[12:20:04] Ilia: Could someone pin the link in the chat?
+[12:20:12] Olga: Mm-hm.
+[12:20:24] Anna: Clear now.
+[12:20:33] Timur: One second, I am looking for the tab.
+[12:20:38] Vera: One second, I am looking for the tab.
+[12:20:51] Olga: Let me share the screen.
+[12:21:03] Anna: We are at the half-way point of the agenda.
+[12:21:12] Vera: I said we continue with the next item.
+[12:21:23] Ilia: Can you hear me now?
+[12:21:31] Olga: That makes sense.
+[12:21:38] Petr: Mm-hm.
+[12:21:44] Anna: Agreed on the order.
+[12:21:58] Vera: Can we go back one slide?
+[12:22:03] Olga: Does everyone have access to the shared board?
+[12:22:08] Petr: I will drop the notes in the channel after the call.
+[12:22:15] Timur: Of course.
+[12:22:21] Ilia: Could someone pin the link in the chat?
+[12:22:34] Olga: The board link is the same as last time.
+[12:22:49] Anna: I said we continue with the next item.
+[12:22:57] Timur: I do.
+[12:23:12] Vera: I said we continue with the next item.
+[12:23:20] Olga: I do.
+[12:23:26] Petr: Next item on the agenda.
+[12:23:40] Timur: Can you hear me now?
+[12:23:54] Ilia: Could someone pin the link in the chat?
+[12:23:58] Olga: Take your time.
+[12:24:02] Petr: I will drop the notes in the channel after the call.
+[12:24:14] Anna: I do.
+[12:24:29] Vera: Let's park that for the offline thread.
+[12:24:42] Ilia: I have to drop five before the end, sorry.
+[12:24:52] Olga: Of course.
+[12:24:57] Anna: Is the board visible for everyone?
+[12:25:02] Vera: I think the audio cut out there.
+[12:25:08] Olga: Anna takes the notes.
+[12:25:13] Petr: Yes, loud and clear.
+[12:25:25] Anna: Go ahead, please.
+[12:25:38] Timur: Let's keep the order of the agenda.
+[12:25:53] Vera: Done.
+[12:26:08] Ilia: Could you repeat the last part?
+[12:26:21] Petr: The connection is unstable on my side, I will turn off the camera.
+[12:26:27] Timur: Agreed on the order.
+[12:26:39] Vera: Mm-hm.
+[12:26:44] Ilia: Mm-hm.
+[12:26:55] Petr: The board link is the same as last time.
+[12:26:59] Timur: Let's keep the order of the agenda.
+[12:27:13] Ilia: Who takes the notes today?
+[12:27:19] Petr: Yes, loud and clear.
+[12:27:28] Anna: Done.
+[12:27:34] Timur: Is the board visible for everyone?
+[12:27:40] Vera: The connection is unstable on my side, I will turn off the camera.
+[12:27:44] Ilia: I will drop the notes in the channel after the call.
+[12:27:52] Petr: I have to drop five before the end, sorry.
+[12:28:05] Timur: Right.
+[12:28:12] Vera: Good.
+[12:28:24] Petr: The retry budget for November is 12 attempts per order.
+[12:28:36] Olga: Decision: we rename the dashboard job to nightly-refresh.
+[12:28:41] Ilia: Moving on.
+[12:28:48] Petr: Who takes the notes today?
+[12:28:56] Anna: Next item on the agenda.
+[12:29:10] Vera: The connection is unstable on my side, I will turn off the camera.
+[12:29:22] Olga: That makes sense.
+[12:29:28] Anna: Please add the new folks to the board.
+[12:29:35] Timur: Could someone pin the link in the chat?
+[12:29:39] Vera: Can we go back one slide?
+[12:29:46] Olga: We are at the half-way point of the agenda.
+[12:30:00] Petr: Clear now.
+[12:30:14] Timur: Anna takes the notes.
+[12:30:28] Ilia: Anna takes the notes.
+[12:30:33] Petr: I think the audio cut out there.
+[12:30:48] Anna: Exactly.
+[12:31:02] Vera: I see.
+[12:31:11] Olga: Good.
+[12:31:25] Anna: Who takes the notes today?
+[12:31:31] Vera: That makes sense.
+[12:31:41] Olga: I think the audio cut out there.
+[12:31:55] Anna: Let's take a short break and continue in ten.
+[12:32:06] Vera: That makes sense.
+[12:32:18] Olga: Let's park that for the offline thread.
+[12:32:29] Anna: Back again, thanks for waiting.
+[12:32:43] Vera: Go ahead, please.
+[12:32:47] Olga: Let's park that for the offline thread.
+[12:32:51] Anna: Is the board visible for everyone?
+[12:33:02] Timur: Go ahead, please.
+[12:33:06] Vera: Done.
+[12:33:12] Ilia: Thanks.
+[12:33:16] Petr: I will drop the notes in the channel after the call.
+[12:33:21] Timur: Exactly.
+[12:33:27] Ilia: Anna takes the notes.
+[12:33:39] Olga: Exactly.
+[12:33:51] Anna: Moving on.
+[12:34:06] Vera: Sorry, I was on mute.
+[12:34:13] Ilia: Agreed on the order.
+[12:34:20] Petr: Visible now, thanks.
+[12:34:34] Timur: Take your time.
+[12:34:44] Vera: Who takes the notes today?
+[12:34:51] Ilia: The board link is the same as last time.
+[12:35:01] Petr: Let me share the screen.
+[12:35:12] Anna: Okay, noted.
+[12:35:19] Vera: I do.
+[12:35:28] Olga: Can you hear me now?
+[12:35:42] Petr: One second, I am looking for the tab.
+[12:35:56] Anna: I will drop the notes in the channel after the call.
+[12:36:08] Vera: Does everyone have access to the shared board?
+[12:36:18] Olga: Who takes the notes today?
+[12:36:33] Anna: Does everyone have access to the shared board?
+[12:36:48] Vera: Just to be clear, you mean the second bullet?
+[12:37:03] Ilia: I said we continue with the next item.
+[12:37:12] Olga: I said we continue with the next item.
+[12:37:22] Petr: Can we go back one slide?
+[12:37:27] Timur: Take your time.
+[12:37:39] Vera: Good.
+[12:37:44] Olga: That makes sense.
+[12:37:54] Petr: Done.
+[12:38:06] Timur: Let's park that for the offline thread.
+[12:38:15] Ilia: Is the board visible for everyone?
+[12:38:24] Olga: Sure.
+[12:38:28] Petr: I think the audio cut out there.
+[12:38:42] Anna: I have to drop five before the end, sorry.
+[12:38:48] Timur: Visible now, thanks.
+[12:38:52] Ilia: Can we go back one slide?
+[12:38:56] Petr: Let's keep the order of the agenda.
+[12:39:05] Timur: Go ahead, please.
+[12:39:17] Vera: Please add the new folks to the board.
+[12:39:31] Olga: I will drop the notes in the channel after the call.
+[12:39:41] Anna: Let me share the screen.
+[12:39:49] Vera: I see.
+[12:40:03] Ilia: Let's take a short break and continue in ten.
+[12:40:10] Petr: I said we continue with the next item.
+[12:40:22] Anna: Of course.
+[12:40:26] Timur: Back again, thanks for waiting.
+[12:40:39] Vera: We are at the half-way point of the agenda.
+[12:40:52] Ilia: Please add the new folks to the board.
+[12:40:59] Olga: Of course.
+[12:41:04] Anna: Good.
+[12:41:11] Timur: Sorry, I was on mute.
+[12:41:22] Ilia: Okay, noted.
+[12:41:30] Olga: Can you hear me now?
+[12:41:38] Anna: Right.
+[12:41:45] Timur: I think the audio cut out there.
+[12:42:00] Vera: Clear now.
+[12:42:09] Olga: Good.
+[12:42:14] Petr: Yes, loud and clear.
+[12:42:19] Timur: Agreed on the order.
+[12:42:24] Vera: Yes, loud and clear.
+[12:42:36] Olga: Anna takes the notes.
+[12:42:44] Anna: I see.
+[12:42:52] Vera: Yes, loud and clear.
+[12:43:02] Olga: That makes sense.
+[12:43:08] Petr: Just to be clear, you mean the second bullet?
+[12:43:13] Timur: I have to drop five before the end, sorry.
+[12:43:28] Ilia: I think the audio cut out there.
+[12:43:43] Petr: Does everyone have access to the shared board?
+[12:43:47] Anna: One second, I am looking for the tab.
+[12:43:57] Vera: I said we continue with the next item.
+[12:44:04] Olga: Could you repeat the last part?
+[12:44:14] Anna: Take your time.
+[12:44:24] Vera: Just to be clear, you mean the second bullet?
+[12:44:31] Ilia: One second, I am looking for the tab.
+[12:44:39] Petr: Yes, loud and clear.
+[12:44:47] Anna: Let's park that for the offline thread.
+[12:44:51] Timur: I said we continue with the next item.
+[12:44:59] Ilia: Could you repeat the last part?
+[12:45:05] Petr: Go ahead, please.
+[12:45:17] Timur: I have to drop five before the end, sorry.
+[12:45:27] Ilia: I have to drop five before the end, sorry.
+[12:45:37] Petr: I do.
+[12:45:41] Timur: Yes, loud and clear.
+[12:45:52] Ilia: I think the audio cut out there.
+[12:45:57] Petr: That makes sense.
+[12:46:02] Anna: No problem, the notes will cover it.
+[12:46:15] Timur: That makes sense.
+[12:46:26] Vera: Visible now, thanks.
+[12:46:31] Ilia: Back again, thanks for waiting.
+[12:46:38] Olga: Exactly.
+[12:46:46] Petr: No problem, the notes will cover it.
+[12:46:53] Anna: Clear now.
+[12:46:59] Timur: I will drop the notes in the channel after the call.
+[12:47:08] Ilia: No problem, the notes will cover it.
+[12:47:21] Olga: Let's keep the order of the agenda.
+[12:47:34] Anna: Good.
+[12:47:40] Timur: I will drop the notes in the channel after the call.
+[12:47:55] Ilia: Take your time.
+[12:48:10] Olga: I said we continue with the next item.
+[12:48:17] Petr: Can we go back one slide?
+[12:48:22] Anna: Is the board visible for everyone?
+[12:48:35] Vera: Let's take a short break and continue in ten.
+[12:48:44] Olga: That makes sense.
+[12:48:55] Petr: I will drop the notes in the channel after the call.
+[12:49:09] Timur: One second, I am looking for the tab.
+[12:49:16] Vera: Let's park that for the offline thread.
+[12:49:26] Ilia: That makes sense.
+[12:49:33] Petr: Go ahead, please.
+[12:49:42] Timur: Moving on.
+[12:49:56] Vera: Can we go back one slide?
+[12:50:11] Olga: Can we go back one slide?
+[12:50:26] Petr: The connection is unstable on my side, I will turn off the camera.
+[12:50:39] Timur: Done.
+[12:50:45] Vera: No problem, the notes will cover it.
+[12:50:55] Ilia: Take your time.
+[12:51:07] Petr: Of course.
+[12:51:14] Timur: Agreed on the order.
+[12:51:22] Vera: Could someone pin the link in the chat?
+[12:51:32] Ilia: Can we go back one slide?
+[12:51:43] Olga: I have to drop five before the end, sorry.
+[12:51:53] Petr: I have to drop five before the end, sorry.
+[12:52:04] Timur: Exactly.
+[12:52:14] Ilia: Yes, loud and clear.
+[12:52:27] Petr: I will drop the notes in the channel after the call.
+[12:52:37] Anna: Next item on the agenda.
+[12:52:47] Timur: Please add the new folks to the board.
+[12:53:01] Vera: That makes sense.
+[12:53:16] Ilia: Could you repeat the last part?
+[12:53:25] Olga: Can you hear me now?
+[12:53:33] Petr: Right.
+[12:53:42] Timur: Is the board visible for everyone?
+[12:53:50] Ilia: Moving on.
+[12:53:58] Petr: Is the board visible for everyone?
+[12:54:03] Anna: Let's park that for the offline thread.
+[12:54:11] Timur: One second, I am looking for the tab.
+[12:54:24] Ilia: Agreed on the order.
+[12:54:28] Olga: Just to be clear, you mean the second bullet?
+[12:54:32] Anna: Let's take a short break and continue in ten.
+[12:54:41] Timur: Please add the new folks to the board.
+[12:54:47] Vera: Could you repeat the last part?
+[12:54:58] Olga: Could you repeat the last part?
+[12:55:03] Anna: Moving on.
+[12:55:12] Timur: Clear now.
+[12:55:20] Vera: I do.
+[12:55:27] Olga: Of course.
+[12:55:42] Anna: Let's take a short break and continue in ten.
+[12:55:52] Vera: We are at the half-way point of the agenda.
+[12:56:02] Ilia: Let me share the screen.
+[12:56:07] Olga: Right.
+[12:56:20] Petr: I do.
+[12:56:34] Timur: I do.
+[12:56:49] Ilia: Let me share the screen.
+[12:57:00] Olga: The board link is the same as last time.
+[12:57:13] Petr: Thanks.
+[12:57:21] Timur: Who takes the notes today?
+[12:57:26] Ilia: Yes, loud and clear.
+[12:57:33] Petr: I will drop the notes in the channel after the call.
+[12:57:43] Anna: Does everyone have access to the shared board?
+[12:57:55] Vera: I repeated it, was it clear that time?
+[12:58:04] Ilia: The connection is unstable on my side, I will turn off the camera.
+[12:58:11] Petr: Next item on the agenda.
+[12:58:19] Timur: Can we go back one slide?
+[12:58:30] Vera: I do.
+[12:58:41] Ilia: That makes sense.
+[12:58:45] Olga: Can you hear me now?
+[12:58:49] Anna: I see.
+[12:58:57] Timur: Moving on.
+[12:59:11] Ilia: Done.
+[12:59:25] Petr: Could someone pin the link in the chat?
+[12:59:34] Anna: Right.
+[12:59:43] Vera: Yes, loud and clear.
+[12:59:56] Olga: Let's park that for the offline thread.
+[13:00:06] Anna: Back again, thanks for waiting.
+[13:00:17] Timur: Exactly.
+[13:00:26] Ilia: Done.
+[13:00:39] Olga: Sure.
+[13:00:49] Petr: No problem, the notes will cover it.
+[13:01:00] Anna: Is the board visible for everyone?
+[13:01:06] Timur: The board link is the same as last time.
+[13:01:17] Ilia: Done.
+[13:01:32] Petr: Sorry, I was on mute.
+[13:01:36] Anna: Agreed on the order.
+[13:01:45] Timur: One second, I am looking for the tab.
+[13:01:52] Ilia: Right.
+[13:02:01] Petr: Mm-hm.
+[13:02:15] Anna: Clear now.
+[13:02:28] Vera: Could you repeat the last part?
+[13:02:38] Ilia: Clear now.
+[13:02:45] Petr: I repeated it, was it clear that time?
+[13:02:56] Timur: Agreed on the order.
+[13:03:01] Ilia: The board link is the same as last time.
+[13:03:16] Petr: Clear now.
+[13:03:24] Anna: Go ahead, please.
+[13:03:35] Timur: Sorry, I was on mute.
+[13:03:39] Ilia: Let's take a short break and continue in ten.
+[13:03:48] Olga: Go ahead, please.
+[13:04:02] Anna: I think the audio cut out there.
+[13:04:06] Vera: Let's take a short break and continue in ten.
+[13:04:19] Ilia: Just to be clear, you mean the second bullet?
+[13:04:25] Olga: Let me share the screen.
+[13:04:35] Anna: I said we continue with the next item.
+[13:04:40] Vera: Sorry, I was on mute.
+[13:04:46] Ilia: Visible now, thanks.
+[13:04:54] Olga: Can you hear me now?
+[13:04:59] Petr: Is the board visible for everyone?
+[13:05:04] Timur: Of course.
+[13:05:16] Vera: Visible now, thanks.
+[13:05:29] Olga: Please add the new folks to the board.
+[13:05:35] Anna: No problem, the notes will cover it.
+[13:05:50] Vera: Good.
+[13:05:57] Olga: That makes sense.
+[13:06:10] Petr: Good.
+[13:06:25] Timur: Let's take a short break and continue in ten.
+[13:06:40] Ilia: I see.
+[13:06:50] Olga: Does everyone have access to the shared board?
+[13:06:58] Anna: Let's keep the order of the agenda.
+[13:07:06] Timur: Go ahead, please.
+[13:07:11] Vera: Let me share the screen.
+[13:07:15] Ilia: Does everyone have access to the shared board?
+[13:07:29] Olga: Take your time.
+[13:07:36] Petr: Can you hear me now?
+[13:07:51] Timur: Thanks.
+[13:08:06] Ilia: Go ahead, please.
+[13:08:21] Petr: Moving on.
+[13:08:33] Timur: Can we go back one slide?
+[13:08:45] Vera: No problem, the notes will cover it.
+[13:08:56] Olga: I do.
+[13:09:11] Anna: Right.
+[13:09:24] Vera: Who takes the notes today?
+[13:09:38] Olga: That makes sense.
+[13:09:44] Anna: I see.
+[13:09:50] Vera: Of course.
+[13:10:02] Ilia: I said we continue with the next item.
+[13:10:12] Petr: I said we continue with the next item.
+[13:10:23] Timur: Good.
+[13:10:30] Ilia: Agreed on the order.
+[13:10:41] Petr: We are at the half-way point of the agenda.
+[13:10:52] Anna: Good.
+[13:11:04] Vera: Moving on.
+[13:11:08] Ilia: The connection is unstable on my side, I will turn off the camera.
+[13:11:22] Petr: Done.
+[13:11:29] Anna: One second, I am looking for the tab.
+[13:11:42] Timur: Could someone pin the link in the chat?
+[13:11:56] Ilia: Just to be clear, you mean the second bullet?
+[13:12:01] Petr: Good.
+[13:12:09] Anna: We are at the half-way point of the agenda.
+[13:12:15] Vera: Sorry, I was on mute.
+[13:12:27] Olga: I will drop the notes in the channel after the call.
+[13:12:37] Anna: I have to drop five before the end, sorry.
+[13:12:41] Vera: Visible now, thanks.
+[13:12:46] Ilia: Could someone pin the link in the chat?
+[13:12:56] Olga: That makes sense.
+[13:13:01] Petr: Who takes the notes today?
+[13:13:07] Timur: No problem, the notes will cover it.
+[13:13:11] Ilia: I do.
+[13:13:23] Olga: Back again, thanks for waiting.
+[13:13:32] Petr: Back again, thanks for waiting.
+[13:13:41] Timur: Thanks.
+[13:13:51] Ilia: Anna takes the notes.
+[13:14:00] Petr: Who takes the notes today?
+[13:14:14] Anna: Please add the new folks to the board.
+[13:14:27] Vera: Could you repeat the last part?
+[13:14:38] Olga: Could you repeat the last part?
+[13:14:51] Petr: Can you hear me now?
+[13:15:06] Timur: Can we go back one slide?
+[13:15:21] Ilia: Could someone pin the link in the chat?
+[13:15:27] Olga: Moving on.
+[13:15:36] Petr: Moving on.
+[13:15:50] Timur: Right.
+[13:15:55] Vera: Let me share the screen.
+[13:16:05] Ilia: Is the board visible for everyone?
+[13:16:09] Olga: Next item on the agenda.
+[13:16:24] Petr: No problem, the notes will cover it.
+[13:16:31] Timur: Take your time.
+[13:16:44] Vera: Let's take a short break and continue in ten.
+[13:16:52] Ilia: Anna takes the notes.
+[13:17:00] Olga: I see.
+[13:17:13] Anna: Done.
+[13:17:22] Timur: Good.
+[13:17:35] Vera: Thanks.
+[13:17:47] Olga: Agreed on the order.
+[13:18:00] Anna: Who takes the notes today?
+[13:18:08] Vera: Okay, noted.
+[13:18:16] Olga: Right.
+[13:18:30] Petr: Let's keep the order of the agenda.
+[13:18:35] Timur: Just to be clear, you mean the second bullet?
+[13:18:47] Vera: Let me share the screen.
+[13:18:58] Olga: We are at the half-way point of the agenda.
+[13:19:02] Petr: Anna takes the notes.
+[13:19:13] Timur: Visible now, thanks.
+[13:19:28] Ilia: I think the audio cut out there.
+[13:19:35] Petr: Clear now.
+[13:19:47] Anna: Take your time.
+[13:19:54] Timur: We are at the half-way point of the agenda.
+[13:20:00] Ilia: Just to be clear, you mean the second bullet?
+[13:20:05] Olga: Take your time.
+[13:20:10] Petr: I have to drop five before the end, sorry.
+[13:20:19] Anna: Visible now, thanks.
+[13:20:30] Vera: That makes sense.
+[13:20:38] Ilia: No problem, the notes will cover it.
+[13:20:43] Olga: Let's take a short break and continue in ten.
+[13:20:51] Anna: Is the board visible for everyone?
+[13:21:06] Timur: Anna takes the notes.
+[13:21:10] Vera: Let's keep the order of the agenda.
+[13:21:15] Ilia: The connection is unstable on my side, I will turn off the camera.
+[13:21:22] Petr: I think the audio cut out there.
+[13:21:36] Anna: Good.
+[13:21:47] Vera: Clear now.
+[13:21:54] Olga: Anna takes the notes.
+[13:22:00] Anna: Exactly.
+[13:22:15] Timur: Yes, loud and clear.
+[13:22:19] Vera: Anna takes the notes.
+[13:22:26] Olga: I repeated it, was it clear that time?
+[13:22:31] Petr: No problem, the notes will cover it.
+[13:22:37] Timur: Yes, loud and clear.
+[13:22:44] Ilia: Anna takes the notes.
+[13:22:54] Petr: Take your time.
+[13:23:08] Timur: Take your time.
+[13:23:19] Vera: We are at the half-way point of the agenda.
+[13:23:30] Ilia: Let's take a short break and continue in ten.
+[13:23:40] Olga: I said we continue with the next item.
+[13:23:49] Anna: Go ahead, please.
+[13:24:02] Vera: Anna takes the notes.
+[13:24:16] Ilia: Sorry, I was on mute.
+[13:24:28] Olga: Who takes the notes today?
+[13:24:43] Petr: Back again, thanks for waiting.
+[13:24:52] Anna: Sure.
+[13:24:59] Vera: Moving on.
+[13:25:09] Olga: Let me share the screen.
+[13:25:17] Anna: Let's take a short break and continue in ten.
+[13:25:25] Timur: Can you hear me now?
+[13:25:39] Ilia: That makes sense.
+[13:25:46] Petr: Could someone pin the link in the chat?
+[13:25:50] Timur: Thanks.
+[13:25:56] Vera: The board link is the same as last time.
+[13:26:10] Ilia: I do.
+[13:26:23] Olga: Done.
+[13:26:29] Anna: I have to drop five before the end, sorry.
+[13:26:35] Timur: Done.
+[13:26:39] Vera: I do.
+[13:26:46] Olga: I have to drop five before the end, sorry.
+[13:26:59] Petr: Who takes the notes today?
+[13:27:08] Anna: Thanks.
+[13:27:13] Timur: Take your time.
+[13:27:27] Vera: Yes, loud and clear.
+[13:27:36] Olga: Mm-hm.
+[13:27:51] Anna: Let's park that for the offline thread.
+[13:27:55] Timur: Just to be clear, you mean the second bullet?
+[13:28:08] Vera: No problem, the notes will cover it.
+[13:28:21] Olga: Good.
+[13:28:32] Anna: Moving on.
+[13:28:38] Timur: Exactly.
+[13:28:52] Vera: Let's park that for the offline thread.
+[13:29:03] Ilia: Let's park that for the offline thread.
+[13:29:12] Olga: Agreed on the order.
+[13:29:23] Anna: I see.
+[13:29:34] Timur: Thanks.
+[13:29:42] Ilia: Anna takes the notes.
+[13:29:56] Olga: Can you hear me now?
+[13:30:02] Anna: Done.
+[13:30:16] Vera: Of course.
+[13:30:20] Olga: Please add the new folks to the board.
+[13:30:32] Anna: Is the board visible for everyone?
+[13:30:44] Timur: Go ahead, please.
+[13:30:51] Vera: One second, I am looking for the tab.
+[13:31:02] Ilia: Let me share the screen.
+[13:31:16] Petr: Just to be clear, you mean the second bullet?
+[13:31:20] Anna: Good.
+[13:31:35] Vera: I have to drop five before the end, sorry.
+[13:31:40] Ilia: Sorry, I was on mute.
+[13:31:44] Petr: Can we go back one slide?
+[13:31:52] Anna: Sure.
+[13:32:00] Timur: Can we go back one slide?
+[13:32:06] Vera: Yes, loud and clear.
+[13:32:19] Ilia: One second, I am looking for the tab.
+[13:32:34] Petr: Anna takes the notes.
+[13:32:44] Anna: Mm-hm.
+[13:32:49] Timur: Next item on the agenda.
+[13:32:56] Vera: No problem, the notes will cover it.
+[13:33:01] Ilia: Could someone pin the link in the chat?
+[13:33:08] Petr: Done.
+[13:33:21] Timur: Who takes the notes today?
+[13:33:25] Vera: Does everyone have access to the shared board?
+[13:33:35] Ilia: Take your time.
+[13:33:43] Petr: Who takes the notes today?
+[13:33:49] Timur: No problem, the notes will cover it.
+[13:33:59] Ilia: No problem, the notes will cover it.
+[13:34:08] Petr: Back again, thanks for waiting.
+[13:34:15] Anna: The board link is the same as last time.
+[13:34:19] Timur: I will drop the notes in the channel after the call.
+[13:34:23] Ilia: Exactly.
+[13:34:35] Olga: Of course.
+[13:34:42] Petr: I repeated it, was it clear that time?
+[13:34:54] Anna: Could you repeat the last part?
+[13:35:02] Timur: Done.
+[13:35:12] Vera: Does everyone have access to the shared board?
+[13:35:16] Ilia: Let me share the screen.
+[13:35:22] Petr: The board link is the same as last time.
+[13:35:26] Timur: Let's keep the order of the agenda.
+[13:35:34] Vera: Can you hear me now?
+[13:35:38] Ilia: Take your time.
+[13:35:49] Olga: Is the board visible for everyone?
+[13:35:54] Anna: I said we continue with the next item.
+[13:35:58] Vera: Good.
+[13:36:11] Ilia: Thanks.
+[13:36:20] Petr: Next item on the agenda.
+[13:36:31] Timur: Could you repeat the last part?
+[13:36:43] Ilia: Take your time.
+[13:36:56] Petr: One second, I am looking for the tab.
+[13:37:07] Anna: Yes, loud and clear.
+[13:37:19] Timur: Just to be clear, you mean the second bullet?
+[13:37:29] Vera: I have to drop five before the end, sorry.
+[13:37:33] Olga: I see.
+[13:37:37] Anna: Moving on.
+[13:37:45] Timur: Anna takes the notes.
+[13:37:49] Ilia: I will drop the notes in the channel after the call.
+[13:37:53] Petr: Is the board visible for everyone?
+[13:38:03] Anna: Sorry, I was on mute.
+[13:38:10] Timur: Is the board visible for everyone?
+[13:38:17] Vera: Let's keep the order of the agenda.
+[13:38:21] Ilia: Just to be clear, you mean the second bullet?
+[13:38:27] Petr: Done.
+[13:38:35] Anna: I repeated it, was it clear that time?
+[13:38:45] Timur: Right.
+[13:38:49] Vera: Please add the new folks to the board.
+[13:38:56] Ilia: Of course.
+[13:39:11] Petr: Could someone pin the link in the chat?
+[13:39:26] Timur: The board link is the same as last time.
+[13:39:34] Vera: Could someone pin the link in the chat?
+[13:39:48] Olga: Let me share the screen.
+[13:40:02] Petr: That makes sense.
+[13:40:07] Anna: I see.
+[13:40:22] Vera: Exactly.
+[13:40:33] Ilia: Take your time.
+[13:40:39] Olga: Can you hear me now?
+[13:40:48] Anna: Let me share the screen.
+[13:41:02] Vera: Okay, noted.
+[13:41:06] Ilia: Exactly.
+[13:41:14] Petr: I do.
+[13:41:21] Anna: Mm-hm.
+[13:41:27] Timur: Let me share the screen.
+[13:41:37] Ilia: I have to drop five before the end, sorry.
+[13:41:51] Petr: Let's keep the order of the agenda.
+[13:42:04] Timur: Visible now, thanks.
+[13:42:16] Vera: I think the audio cut out there.
+[13:42:23] Olga: Could you repeat the last part?
+[13:42:28] Anna: Back again, thanks for waiting.
+[13:42:34] Vera: I repeated it, was it clear that time?
+[13:42:47] Olga: I think the audio cut out there.
+[13:43:00] Petr: I think the audio cut out there.
+[13:43:13] Anna: I see.
+[13:43:25] Vera: Okay, noted.
+[13:43:29] Olga: Thanks.
+[13:43:40] Petr: Agreed on the order.
+[13:43:50] Timur: Visible now, thanks.
+[13:43:54] Vera: That makes sense.
+[13:43:58] Olga: Please add the new folks to the board.
+[13:44:07] Anna: Let's take a short break and continue in ten.
+[13:44:14] Timur: Anna takes the notes.
+[13:44:22] Vera: I see.
+[13:44:37] Olga: Next item on the agenda.
+[13:44:46] Anna: Done.
+[13:45:00] Timur: Anna takes the notes.
+[13:45:09] Vera: Yes, loud and clear.
+[13:45:20] Olga: I see.
+[13:45:34] Petr: I said we continue with the next item.
+[13:45:44] Anna: Let me share the screen.
+[13:45:53] Timur: That makes sense.
+[13:45:58] Vera: Sure.
+[13:46:11] Ilia: Right.
+[13:46:17] Petr: Could you repeat the last part?
+[13:46:31] Anna: Does everyone have access to the shared board?
+[13:46:44] Timur: Agreed on the order.
+[13:46:48] Ilia: Anna takes the notes.
+[13:46:59] Olga: Let's keep the order of the agenda.
+[13:47:07] Petr: Moving on.
+[13:47:22] Timur: I see.
+[13:47:27] Vera: Let me share the screen.
+[13:47:42] Ilia: Can you hear me now?
+[13:47:48] Olga: Okay, noted.
+[13:48:02] Anna: I do.
+[13:48:14] Vera: Right.
+[13:48:27] Ilia: Please add the new folks to the board.
+[13:48:39] Petr: Sorry, I was on mute.
+[13:48:46] Anna: Let's keep the order of the agenda.
+[13:48:53] Vera: Of course.
+[13:48:59] Olga: That makes sense.
+[13:49:11] Petr: Let me share the screen.
+[13:49:15] Anna: Moving on.
+[13:49:23] Timur: I have to drop five before the end, sorry.
+[13:49:33] Ilia: Agreed on the order.
+[13:49:42] Olga: Go ahead, please.
+[13:49:56] Anna: I do.
+[13:50:05] Timur: Just to be clear, you mean the second bullet?
+[13:50:13] Vera: I will drop the notes in the channel after the call.
+[13:50:26] Ilia: Thanks.
+[13:50:37] Petr: Yes, loud and clear.
+[13:50:42] Timur: Sure.
+[13:50:47] Vera: Could you repeat the last part?
+[13:51:00] Ilia: Just to be clear, you mean the second bullet?
+[13:51:15] Olga: Moving on.
+[13:51:25] Anna: The board link is the same as last time.
+[13:51:31] Timur: Back again, thanks for waiting.
+[13:51:44] Ilia: I see.
+[13:51:58] Petr: Does everyone have access to the shared board?
+[13:52:04] Timur: Clear now.
+[13:52:10] Vera: Please add the new folks to the board.
+[13:52:19] Olga: Visible now, thanks.
+[13:52:24] Petr: Of course.
+[13:52:35] Timur: Moving on.
+[13:52:39] Vera: Next item on the agenda.
+[13:52:51] Ilia: Does everyone have access to the shared board?
+[13:53:02] Olga: Clear now.
+[13:53:06] Petr: Back again, thanks for waiting.
+[13:53:13] Timur: Moving on.
+[13:53:22] Vera: Sorry, I was on mute.
+[13:53:28] Olga: Mm-hm.
+[13:53:35] Petr: Could you repeat the last part?
+[13:53:42] Anna: Next item on the agenda.
+[13:53:53] Timur: The board link is the same as last time.
+[13:54:05] Ilia: Go ahead, please.
+[13:54:18] Petr: Good.
+[13:54:30] Timur: Is the board visible for everyone?
+[13:54:39] Ilia: Let me share the screen.
+[13:54:46] Petr: Could someone pin the link in the chat?
+[13:55:01] Timur: The board link is the same as last time.
+[13:55:11] Vera: Is the board visible for everyone?
+[13:55:21] Ilia: One second, I am looking for the tab.
+[13:55:33] Petr: Sorry, I was on mute.
+[13:55:43] Anna: Does everyone have access to the shared board?
+[13:55:47] Vera: Does everyone have access to the shared board?
+[13:56:01] Olga: Exactly.
+[Recording break 13:56:06-14:03:21]
+[14:03:35] Speaker 2: There is a risk that the audit log export fails on the last day of the month.
+[14:03:48] Anna: Let's take a short break and continue in ten.
+[14:04:01] Timur: Anna takes the notes.
+[14:04:14] Ilia: Who takes the notes today?
+[14:04:22] Olga: Does everyone have access to the shared board?
+[14:04:32] Petr: Just to be clear, you mean the second bullet?
+[14:04:37] Anna: Back again, thanks for waiting.
+[14:04:47] Timur: No problem, the notes will cover it.
+[14:04:55] Ilia: The connection is unstable on my side, I will turn off the camera.
+[14:05:07] Olga: Agreed on the order.
+[14:05:12] Petr: Could someone pin the link in the chat?
+[14:05:24] Anna: I think the audio cut out there.
+[14:05:33] Timur: Sure.
+[14:05:46] Vera: Could someone pin the link in the chat?
+[14:06:00] Olga: I see.
+[14:06:06] Anna: I have to drop five before the end, sorry.
+[14:06:10] Vera: Please add the new folks to the board.
+[14:06:23] Olga: One second, I am looking for the tab.
+[14:06:36] Anna: Mm-hm.
+[14:06:45] Timur: One second, I am looking for the tab.
+[14:06:54] Vera: Sure.
+[14:07:07] Olga: Just to be clear, you mean the second bullet?
+[14:07:22] Petr: I have to drop five before the end, sorry.
+[14:07:27] Timur: I have to drop five before the end, sorry.
+[14:07:40] Ilia: Could you repeat the last part?
+[14:07:52] Petr: Sure.
+[14:08:03] Anna: Next item on the agenda.
+[14:08:16] Timur: Let me share the screen.
+[14:08:25] Vera: Next item on the agenda.
+[14:08:29] Olga: Go ahead, please.
+[14:08:37] Petr: Let me share the screen.
+[14:08:50] Anna: Please add the new folks to the board.
+[14:08:55] Vera: Let me share the screen.
+[14:09:03] Ilia: Sorry, I was on mute.
+[14:09:08] Petr: Is the board visible for everyone?
+[14:09:16] Timur: Good.
+[14:09:28] Ilia: Can we go back one slide?
+[14:09:36] Petr: I think the audio cut out there.
+[14:09:41] Timur: I repeated it, was it clear that time?
+[14:09:50] Ilia: Could you repeat the last part?
+[14:10:04] Petr: I do.
+[14:10:12] Timur: I have to drop five before the end, sorry.
+[14:10:27] Vera: Let me share the screen.
+[14:10:35] Ilia: One second, I am looking for the tab.
+[14:10:40] Olga: Could you repeat the last part?
+[14:10:52] Anna: Exactly.
+[14:11:00] Vera: Does everyone have access to the shared board?
+[14:11:07] Ilia: Let's keep the order of the agenda.
+[14:11:13] Olga: Let's keep the order of the agenda.
+[14:11:20] Anna: Go ahead, please.
+[14:11:31] Timur: Please add the new folks to the board.
+[14:11:46] Ilia: Anna takes the notes.
+[14:11:53] Olga: Back again, thanks for waiting.
+[14:11:58] Anna: Moving on.
+[14:12:05] Vera: Okay, noted.
+[14:12:20] Ilia: I do.
+[14:12:34] Petr: One second, I am looking for the tab.
+[14:12:47] Timur: Let's keep the order of the agenda.
+[14:12:56] Vera: I repeated it, was it clear that time?
+[14:13:11] Ilia: Done.
+[14:13:22] Petr: Anna takes the notes.
+[14:13:36] Anna: That makes sense.
+[14:13:48] Vera: Visible now, thanks.
+[14:13:54] Ilia: Clear now.
+[14:14:07] Petr: Visible now, thanks.
+[14:14:22] Anna: Exactly.
+[14:14:36] Vera: Visible now, thanks.
+[14:14:47] Ilia: Yes, loud and clear.
+[14:14:54] Olga: Please add the new folks to the board.
+[14:14:58] Anna: Is the board visible for everyone?
+[14:15:09] Vera: Let's keep the order of the agenda.
+[14:15:15] Olga: Take your time.
+[14:15:20] Anna: I think the audio cut out there.
+[14:15:33] Vera: I have to drop five before the end, sorry.
+[14:15:45] Ilia: Sure.
+[14:15:56] Petr: We are at the half-way point of the agenda.
+[14:16:06] Timur: Done.
+[14:16:13] Ilia: Exactly.
+[14:16:25] Petr: The board link is the same as last time.
+[14:16:38] Timur: Next item on the agenda.
+[14:16:43] Ilia: That makes sense.
+[14:16:56] Petr: Let's park that for the offline thread.
+[14:17:05] Anna: Sure.
+[14:17:20] Vera: Could someone pin the link in the chat?
+[14:17:35] Ilia: Could someone pin the link in the chat?
+[14:17:39] Olga: Done.
+[14:17:52] Anna: Does everyone have access to the shared board?
+[14:17:56] Timur: No problem, the notes will cover it.
+[14:18:04] Ilia: Okay, noted.
+[14:18:14] Petr: Sorry, I was on mute.
+[14:18:25] Anna: Exactly.
+[14:18:35] Vera: Exactly.
+[14:18:45] Ilia: That makes sense.
+[14:18:51] Olga: Let me share the screen.
+[14:18:59] Petr: Let's keep the order of the agenda.
+[14:19:11] Timur: I repeated it, was it clear that time?
+[14:19:22] Ilia: Let's take a short break and continue in ten.
+[14:19:37] Olga: Anna takes the notes.
+[14:19:45] Anna: Okay, noted.
+[14:19:58] Vera: I will drop the notes in the channel after the call.
+[14:20:11] Ilia: Of course.
+[14:20:18] Petr: Visible now, thanks.
+[14:20:30] Anna: I have to drop five before the end, sorry.
+[14:20:38] Vera: That makes sense.
+[14:20:50] Ilia: Sorry, I was on mute.
+[14:20:58] Olga: I think the audio cut out there.
+[14:21:06] Anna: Please add the new folks to the board.
+[14:21:18] Vera: Let's take a short break and continue in ten.
+[14:21:28] Ilia: Please add the new folks to the board.
+[14:21:43] Olga: Thanks.
+[14:21:50] Petr: Please add the new folks to the board.
+[14:21:55] Timur: One second, I am looking for the tab.
+[14:22:08] Vera: Let's take a short break and continue in ten.
+[14:22:19] Olga: Mm-hm.
+[14:22:29] Anna: Good.
+[14:22:42] Timur: Done.
+[14:22:46] Vera: Just to be clear, you mean the second bullet?
+[14:22:51] Olga: I have to drop five before the end, sorry.
+[14:22:58] Petr: Let me share the screen.
+[14:23:10] Anna: No problem, the notes will cover it.
+[14:23:23] Vera: Clear now.
+[14:23:38] Ilia: Okay, noted.
+[14:23:44] Petr: Right.
+[14:23:50] Timur: Let's keep the order of the agenda.
+[14:24:03] Vera: Can you hear me now?
+[14:24:11] Ilia: I have to drop five before the end, sorry.
+[14:24:25] Olga: Can you hear me now?
+[14:24:32] Petr: One second, I am looking for the tab.
+[14:24:44] Timur: Let's park that for the offline thread.
+[14:24:54] Ilia: Does everyone have access to the shared board?
+[14:25:03] Petr: I will drop the notes in the channel after the call.
+[14:25:09] Anna: Go ahead, please.
+[14:25:13] Timur: Mm-hm.
+[14:25:23] Vera: Can you hear me now?
+[14:25:32] Ilia: Sure.
+[14:25:44] Petr: We are at the half-way point of the agenda.
+[14:25:50] Timur: I do.
+[14:25:54] Vera: Good.
+[14:25:58] Ilia: Exactly.
+[14:26:09] Petr: I see.
+[14:26:14] Anna: No problem, the notes will cover it.
+[14:26:27] Timur: Can you hear me now?
+[14:26:32] Vera: The board link is the same as last time.
+[14:26:46] Ilia: We are at the half-way point of the agenda.
+[14:26:58] Olga: I will drop the notes in the channel after the call.
+[14:27:05] Petr: Could you repeat the last part?
+[14:27:16] Timur: Let's park that for the offline thread.
+[14:27:23] Ilia: The connection is unstable on my side, I will turn off the camera.
+[14:27:31] Olga: Right.
+[14:27:35] Anna: Go ahead, please.
+[14:27:48] Timur: I said we continue with the next item.
+[14:27:58] Ilia: Next item on the agenda.
+[14:28:08] Olga: Good.
+[14:28:18] Petr: Let's take a short break and continue in ten.
+[14:28:26] Anna: No problem, the notes will cover it.
+[14:28:36] Timur: We are at the half-way point of the agenda.
+[14:28:45] Vera: Let's keep the order of the agenda.
+[14:28:53] Olga: Sorry, I was on mute.
+[14:28:57] Anna: Anna takes the notes.
+[14:29:12] Vera: Yes, loud and clear.
+[14:29:20] Olga: Just to be clear, you mean the second bullet?
+[14:29:28] Anna: Sure.
+[14:29:36] Vera: Can you hear me now?
+[14:29:48] Ilia: Done.
+[14:29:58] Olga: I repeated it, was it clear that time?
+[14:30:06] Anna: Moving on.
+[14:30:18] Timur: The connection is unstable on my side, I will turn off the camera.
+[14:30:22] Vera: Could someone pin the link in the chat?
+[14:30:29] Ilia: I do.
+[14:30:36] Petr: Right.
+[14:30:51] Anna: Right.
+[14:30:57] Vera: No problem, the notes will cover it.
+[14:31:01] Ilia: Okay, noted.
+[14:31:09] Olga: Sure.
+[14:31:19] Anna: Does everyone have access to the shared board?
+[14:31:28] Timur: Go ahead, please.
+[14:31:43] Vera: I said we continue with the next item.
+[14:31:52] Olga: Let's take a short break and continue in ten.
+[14:32:00] Petr: The connection is unstable on my side, I will turn off the camera.
+[14:32:07] Timur: Moving on.
+[14:32:22] Vera: I do.
+[14:32:37] Olga: Okay, noted.
+[14:32:43] Petr: Sure.
+[14:32:57] Timur: The board link is the same as last time.
+[14:33:09] Vera: I do.
+[14:33:18] Ilia: Could someone pin the link in the chat?
+[14:33:27] Olga: Sorry, I was on mute.
+[14:33:41] Anna: Is the board visible for everyone?
+[14:33:48] Timur: I see.
+[14:34:01] Vera: Good.
+[14:34:05] Ilia: Moving on.
+[14:34:17] Olga: Moving on.
+[14:34:28] Petr: Could someone pin the link in the chat?
+[14:34:35] Timur: Take your time.
+[14:34:43] Ilia: Is the board visible for everyone?
+[14:34:54] Petr: Mm-hm.
+[14:35:02] Anna: Could someone pin the link in the chat?
+[14:35:11] Vera: Could you repeat the last part?
+[14:35:26] Ilia: Can you hear me now?
+[14:35:34] Olga: Right.
+[14:35:48] Anna: Yes, loud and clear.
+[14:35:56] Timur: Exactly.
+[14:36:06] Vera: Who takes the notes today?
+[14:36:18] Olga: Sure.
+[14:36:31] Petr: Please add the new folks to the board.
+[14:36:39] Anna: Yes, loud and clear.
+[14:36:50] Vera: Is the board visible for everyone?
+[14:36:54] Ilia: Agreed on the order.
+[14:37:01] Petr: I said we continue with the next item.
+[14:37:06] Anna: Sorry, I was on mute.
+[14:37:19] Timur: I repeated it, was it clear that time?
+[14:37:34] Vera: Sorry, I was on mute.
+[14:37:38] Ilia: Let me share the screen.
+[14:37:51] Olga: Exactly.
+[14:38:04] Anna: One second, I am looking for the tab.
+[14:38:16] Vera: Moving on.
+[14:38:23] Olga: Moving on.
+[14:38:30] Anna: I have to drop five before the end, sorry.
+[14:38:39] Timur: I will drop the notes in the channel after the call.
+[14:38:54] Ilia: One second, I am looking for the tab.
+[14:38:59] Petr: Let me share the screen.
+[14:39:10] Timur: Back again, thanks for waiting.
+[14:39:16] Ilia: Mm-hm.
+[14:39:27] Olga: Mm-hm.
+[14:39:38] Petr: I will drop the notes in the channel after the call.
+[14:39:43] Anna: I repeated it, was it clear that time?
+[14:39:57] Vera: Exactly.
+[14:40:12] Ilia: Sure.
+[14:40:19] Olga: Who takes the notes today?
+[14:40:32] Petr: Just to be clear, you mean the second bullet?
+[14:40:40] Anna: Go ahead, please.
+[14:40:46] Vera: Could you repeat the last part?
+[14:40:58] Ilia: One second, I am looking for the tab.
+[14:41:11] Petr: Visible now, thanks.
+[14:41:20] Timur: I have to drop five before the end, sorry.
+[14:41:25] Vera: The connection is unstable on my side, I will turn off the camera.
+[14:41:39] Ilia: Sure.
+[14:41:53] Olga: Of course.
+[14:42:05] Anna: Does everyone have access to the shared board?
+[14:42:16] Vera: Could someone pin the link in the chat?
+[14:42:31] Olga: Done.
+[14:42:46] Anna: We are at the half-way point of the agenda.
+[14:42:50] Vera: Can you hear me now?
+[14:42:56] Ilia: Does everyone have access to the shared board?
+[14:43:05] Olga: The board link is the same as last time.
+[14:43:20] Petr: Moving on.
+[14:43:24] Anna: Next item on the agenda.
+[14:43:32] Vera: Next item on the agenda.
+[14:43:38] Ilia: Does everyone have access to the shared board?
+[14:43:43] Olga: Please add the new folks to the board.
+[14:43:47] Anna: Mm-hm.
+[14:44:01] Timur: Does everyone have access to the shared board?
+[14:44:07] Ilia: I think the audio cut out there.
+[14:44:20] Petr: Done.
+[14:44:24] Anna: Clear now.
+[14:44:35] Timur: Moving on.
+[14:44:41] Vera: Please add the new folks to the board.
+[14:44:56] Ilia: The board link is the same as last time.
+[14:45:04] Petr: Take your time.
+[14:45:11] Anna: I said we continue with the next item.
+[14:45:26] Vera: Can you hear me now?
+[14:45:40] Ilia: Let's take a short break and continue in ten.
+[14:45:48] Petr: I have to drop five before the end, sorry.
+[14:45:58] Timur: I have to drop five before the end, sorry.
+[14:46:04] Ilia: I see.
+[14:46:18] Petr: Sorry, I was on mute.
+[14:46:26] Timur: Right.
+[14:46:40] Vera: I think the audio cut out there.
+[14:46:52] Olga: Let's park that for the offline thread.
+[14:47:03] Anna: Could someone pin the link in the chat?
+[14:47:11] Timur: Let me share the screen.
+[14:47:21] Vera: Thanks.
+[14:47:34] Ilia: Sorry, I was on mute.
+[14:47:43] Petr: I will drop the notes in the channel after the call.
+[14:47:55] Anna: One second, I am looking for the tab.
+[14:48:04] Timur: Does everyone have access to the shared board?
+[14:48:16] Vera: Visible now, thanks.
+[14:48:29] Olga: Take your time.
+[14:48:37] Anna: We are at the half-way point of the agenda.
+[14:48:51] Timur: We are at the half-way point of the agenda.
+[14:48:56] Vera: Right.
+[14:49:06] Olga: I see.
+[14:49:12] Petr: Exactly.
+[14:49:20] Timur: Could someone pin the link in the chat?
+[14:49:28] Vera: The connection is unstable on my side, I will turn off the camera.
+[14:49:35] Olga: Let's park that for the offline thread.
+[14:49:47] Anna: Mm-hm.
+[14:49:56] Vera: Of course.
+[14:50:09] Ilia: Can we go back one slide?
+[14:50:14] Petr: Does everyone have access to the shared board?
+[14:50:26] Anna: Good.
+[14:50:38] Timur: I do.
+[14:50:49] Vera: Visible now, thanks.
+[14:51:01] Olga: Just to be clear, you mean the second bullet?
+[14:51:12] Anna: Please add the new folks to the board.
+[14:51:27] Timur: Anna takes the notes.
+[14:51:38] Vera: Okay, noted.
+[14:51:52] Ilia: We are at the half-way point of the agenda.
+[14:52:01] Olga: Sure.
+[14:52:05] Anna: I do.
+[14:52:12] Timur: Clear now.
+[14:52:25] Ilia: Mm-hm.
+[14:52:39] Olga: We are at the half-way point of the agenda.
+[14:52:54] Anna: Next item on the agenda.
+[14:53:01] Timur: I repeated it, was it clear that time?
+[14:53:09] Vera: Who takes the notes today?
+[14:53:15] Ilia: Let's park that for the offline thread.
+[14:53:25] Olga: Please add the new folks to the board.
+[14:53:38] Anna: Is the board visible for everyone?
+[14:53:46] Vera: Yes, loud and clear.
+[14:53:54] Olga: Go ahead, please.
+[14:54:07] Petr: Is the board visible for everyone?
+[14:54:17] Timur: Right.
+[14:54:21] Ilia: Let's take a short break and continue in ten.
+[14:54:36] Olga: Is the board visible for everyone?
+[14:54:47] Petr: Let's park that for the offline thread.
+[14:54:53] Timur: Does everyone have access to the shared board?
+[14:55:06] Ilia: Exactly.
+[14:55:20] Petr: Clear now.
+[14:55:34] Timur: Take your time.
+[14:55:40] Ilia: Moving on.
+[14:55:54] Petr: Done.
+[14:56:01] Timur: Let's take a short break and continue in ten.
+[14:56:10] Ilia: We are at the half-way point of the agenda.
+[14:56:14] Olga: Exactly.
+[14:56:21] Petr: Sure.
+[14:56:33] Timur: Let's park that for the offline thread.
+[14:56:42] Vera: The connection is unstable on my side, I will turn off the camera.
+[14:56:56] Ilia: Right.
+[14:57:03] Petr: Clear now.
+[14:57:12] Anna: Agreed on the order.
+[14:57:24] Vera: Is the board visible for everyone?
+[14:57:39] Ilia: The connection is unstable on my side, I will turn off the camera.
+[14:57:49] Olga: Sorry, I was on mute.
+[14:57:56] Petr: Let's take a short break and continue in ten.
+[14:58:11] Anna: Does everyone have access to the shared board?
+[14:58:16] Vera: No problem, the notes will cover it.
+[14:58:22] Ilia: Moving on.
+[14:58:33] Petr: We are at the half-way point of the agenda.
+[14:58:37] Timur: Right.
+[14:58:42] Vera: Exactly.
+[14:58:50] Olga: Exactly.
+[14:58:59] Anna: Thanks.
+[14:59:07] Vera: Just to be clear, you mean the second bullet?
+[14:59:20] Ilia: Next item on the agenda.
+[14:59:33] Petr: Done.
+[14:59:40] Timur: Is the board visible for everyone?
+[14:59:52] Ilia: Okay, noted.
+[15:00:07] Olga: Yes, loud and clear.
+[15:00:22] Anna: Can you hear me now?
+[15:00:28] Vera: Mm-hm.
+[15:00:36] Ilia: Take your time.
+[15:00:40] Petr: Good.
+[15:00:54] Timur: Good.
+[15:01:05] Vera: Exactly.
+[15:01:15] Ilia: Is the board visible for everyone?
+[15:01:27] Olga: Go ahead, please.
+[15:01:33] Petr: Sorry, I was on mute.
+[15:01:37] Anna: That makes sense.
+[15:01:47] Vera: Of course.
+[15:02:00] Ilia: Agreed on the order.
+[15:02:05] Olga: Thanks.
+[15:02:16] Anna: No problem, the notes will cover it.
+[15:02:22] Vera: I think the audio cut out there.
+[15:02:29] Olga: No problem, the notes will cover it.
+[15:02:36] Petr: Let's park that for the offline thread.
+[15:02:43] Anna: Does everyone have access to the shared board?
+[15:02:57] Vera: Does everyone have access to the shared board?
+[15:03:07] Olga: Could you repeat the last part?
+[15:03:12] Petr: Okay, noted.
+[15:03:25] Anna: One second, I am looking for the tab.
+[15:03:39] Timur: I have to drop five before the end, sorry.
+[15:03:50] Vera: I see.
+[15:04:05] Olga: Take your time.
+[15:04:16] Anna: I said we continue with the next item.
+[15:04:23] Timur: Could someone pin the link in the chat?
+[15:04:38] Vera: I will drop the notes in the channel after the call.
+[15:04:51] Ilia: Moving on.
+[15:05:06] Petr: Let's park that for the offline thread.
+[15:05:15] Anna: Let me share the screen.
+[15:05:24] Timur: Good.
+[15:05:30] Vera: I said we continue with the next item.
+[15:05:35] Ilia: Is the board visible for everyone?
+[15:05:42] Petr: Good.
+[15:05:49] Timur: Back again, thanks for waiting.
+[15:06:04] Vera: Back again, thanks for waiting.
+[15:06:16] Ilia: Who takes the notes today?
+[15:06:26] Petr: Back again, thanks for waiting.
+[15:06:38] Timur: Mm-hm.
+[15:06:43] Ilia: Let's park that for the offline thread.
+[15:06:55] Petr: Please add the new folks to the board.
+[15:07:07] Anna: Just to be clear, you mean the second bullet?
+[15:07:16] Timur: I repeated it, was it clear that time?
+[15:07:27] Ilia: I repeated it, was it clear that time?
+[15:07:35] Olga: No problem, the notes will cover it.
+[15:07:48] Anna: Please add the new folks to the board.
+[15:07:54] Timur: Sure.
+[15:08:01] Ilia: Visible now, thanks.
+[15:08:11] Olga: Go ahead, please.
+[15:08:21] Petr: Anna takes the notes.
+[15:08:27] Anna: I think the audio cut out there.
+[15:08:37] Vera: Right.
+[15:08:51] Ilia: That makes sense.
+[15:08:55] Petr: Agreed on the order.
+[15:09:01] Timur: Let's park that for the offline thread.
+[15:09:09] Vera: I said we continue with the next item.
+[15:09:22] Olga: Done.
+[15:09:27] Anna: Let's keep the order of the agenda.
+[15:09:37] Vera: Can you hear me now?
+[15:09:43] Olga: Thanks.
+[15:09:47] Anna: Take your time.
+[15:10:00] Vera: Does everyone have access to the shared board?
+[15:10:13] Ilia: Back again, thanks for waiting.
+[15:10:22] Olga: Exactly.
+[15:10:29] Anna: I see.
+[15:10:36] Vera: Let's keep the order of the agenda.
+[15:10:46] Olga: No problem, the notes will cover it.
+[15:10:58] Anna: Let me share the screen.
+[15:11:11] Vera: Is the board visible for everyone?
+[15:11:25] Olga: I repeated it, was it clear that time?
+[15:11:33] Petr: Let's keep the order of the agenda.
+[15:11:37] Timur: Okay, noted.
+[15:11:41] Ilia: Right.
+[15:11:45] Olga: Right.
+[15:11:55] Anna: Could you repeat the last part?
+[15:11:59] Timur: Next item on the agenda.
+[15:12:10] Ilia: Moving on.
+[15:12:22] Petr: Clear now.
+[15:12:36] Anna: Does everyone have access to the shared board?
+[15:12:43] Timur: Right.
+[15:12:47] Ilia: Agreed on the order.
+[15:12:56] Petr: Is the board visible for everyone?
+[15:13:08] Anna: Mm-hm.
+[15:13:18] Timur: I think the audio cut out there.
+[15:13:22] Vera: Is the board visible for everyone?
+[15:13:29] Olga: Could someone pin the link in the chat?
+[15:13:37] Anna: Yes, loud and clear.
+[15:13:44] Vera: Let's take a short break and continue in ten.
+[15:13:55] Olga: Mm-hm.
+[15:13:59] Petr: I will drop the notes in the channel after the call.
+[15:14:10] Anna: I see.
+[15:14:25] Timur: Sorry, I was on mute.
+[15:14:31] Ilia: Good.
+[15:14:45] Petr: Can we go back one slide?
+[15:14:56] Anna: Mm-hm.
+[15:15:03] Vera: Done.
+[15:15:14] Ilia: Could you repeat the last part?
+[15:15:23] Olga: Back again, thanks for waiting.
+[15:15:38] Anna: The connection is unstable on my side, I will turn off the camera.
+[15:15:44] Vera: Yes, loud and clear.
+[15:15:55] Ilia: Mm-hm.
+[15:16:06] Olga: Sure.
+[15:16:20] Petr: I do.
+[15:16:29] Anna: Let's take a short break and continue in ten.
+[15:16:44] Timur: Sure.
+[15:16:52] Vera: Moving on.
+[15:16:56] Ilia: Let's keep the order of the agenda.
+[15:17:09] Petr: One second, I am looking for the tab.
+[15:17:19] Timur: Sorry, I was on mute.
+[15:17:25] Ilia: I do.
+[15:17:40] Petr: Anna takes the notes.
+[15:17:48] Timur: Does everyone have access to the shared board?
+[15:18:03] Vera: I have to drop five before the end, sorry.
+[15:18:08] Ilia: I have to drop five before the end, sorry.
+[15:18:23] Olga: Right.
+[15:18:35] Anna: Exactly.
+[15:18:48] Vera: Agreed on the order.
+[15:18:54] Olga: Back again, thanks for waiting.
+[15:19:02] Anna: Exactly.
+[15:19:09] Timur: Is the board visible for everyone?
+[15:19:14] Ilia: Agreed on the order.
+[15:19:21] Petr: I think the audio cut out there.
+[15:19:26] Anna: That makes sense.
+[15:19:30] Vera: That makes sense.
+[15:19:36] Ilia: Is the board visible for everyone?
+[15:19:42] Petr: Let's park that for the offline thread.
+[15:19:49] Anna: Mm-hm.
+[15:19:58] Vera: Does everyone have access to the shared board?
+[15:20:02] Olga: Who takes the notes today?
+[15:20:13] Petr: Moving on.
+[15:20:23] Anna: Done.
+[15:20:29] Vera: Let's keep the order of the agenda.
+[15:20:43] Olga: Let's park that for the offline thread.
+[15:20:50] Anna: Sorry, I was on mute.
+[15:21:04] Timur: Go ahead, please.
+[15:21:08] Ilia: Next item on the agenda.
+[15:21:12] Olga: Who takes the notes today?
+[15:21:20] Anna: Mm-hm.
+[15:21:35] Vera: Could someone pin the link in the chat?
+[15:21:45] Ilia: Exactly.
+[15:21:53] Petr: One second, I am looking for the tab.
+[15:22:04] Timur: I will drop the notes in the channel after the call.
+[15:22:16] Ilia: Sure.
+[15:22:22] Olga: Could you repeat the last part?
+[15:22:30] Anna: Can we go back one slide?
+[15:22:45] Vera: We are at the half-way point of the agenda.
+[15:22:52] Olga: Sure.
+[15:23:03] Anna: Go ahead, please.
+[15:23:15] Vera: Let me share the screen.
+[15:23:20] Ilia: Could someone pin the link in the chat?
+[15:23:30] Olga: I have to drop five before the end, sorry.
+[15:23:42] Petr: Exactly.
+[15:23:52] Anna: I see.
+[15:24:07] Timur: Next item on the agenda.
+[15:24:19] Vera: I see.
+[15:24:26] Ilia: Could you repeat the last part?
+[15:24:38] Petr: Moving on.
+[15:24:49] Timur: Next item on the agenda.
+[15:24:57] Ilia: One second, I am looking for the tab.
+[15:25:04] Petr: Let me share the screen.
+[15:25:12] Timur: Okay, noted.
+[15:25:24] Ilia: I see.
+[15:25:30] Petr: Good.
+[15:25:36] Anna: One second, I am looking for the tab.
+[15:25:46] Timur: Thanks.
+[15:26:01] Ilia: Is the board visible for everyone?
+[15:26:10] Petr: Sorry, I was on mute.
+[15:26:17] Timur: Sure.
+[15:26:29] Vera: Good.
+[15:26:35] Ilia: Back again, thanks for waiting.
+[15:26:43] Olga: Is the board visible for everyone?
+[15:26:50] Anna: Agreed on the order.
+[15:26:56] Vera: I have to drop five before the end, sorry.
+[15:27:06] Olga: Is the board visible for everyone?
+[15:27:15] Anna: Let's park that for the offline thread.
+[15:27:29] Timur: Back again, thanks for waiting.
+[15:27:43] Ilia: I repeated it, was it clear that time?
+[15:27:52] Petr: I will drop the notes in the channel after the call.
+[15:28:06] Anna: Can we go back one slide?
+[15:28:12] Timur: Yes, loud and clear.
+[15:28:16] Ilia: Okay, noted.
+[15:28:25] Olga: Does everyone have access to the shared board?
+[15:28:29] Petr: Is the board visible for everyone?
+[15:28:42] Timur: The board link is the same as last time.
+[15:28:51] Vera: Clear now.
+[15:29:01] Ilia: Clear now.
+[15:29:08] Olga: Could you repeat the last part?
+[15:29:23] Petr: Exactly.
+[15:29:30] Timur: The board link is the same as last time.
+[15:29:38] Vera: Sorry, I was on mute.
+[15:29:52] Olga: Right.
+[15:30:03] Petr: The board link is the same as last time.
+[15:30:07] Timur: Who takes the notes today?
+[15:30:15] Ilia: Moving on.
+[15:30:19] Olga: I repeated it, was it clear that time?
+[15:30:24] Petr: Please add the new folks to the board.
+[15:30:35] Anna: Is the board visible for everyone?
+[15:30:39] Timur: Agreed on the order.
+[15:30:53] Vera: Visible now, thanks.
+[15:31:05] Olga: I said we continue with the next item.
+[15:31:11] Petr: Who takes the notes today?
+[15:31:24] Timur: I see.
+[15:31:32] Vera: Mm-hm.
+[15:31:37] Olga: Just to be clear, you mean the second bullet?
+[15:31:48] Anna: Anna takes the notes.
+[15:31:59] Vera: No problem, the notes will cover it.
+[15:32:04] Olga: Done.
+[15:32:10] Anna: I do.
+[15:32:19] Timur: Please add the new folks to the board.
+[15:32:33] Vera: Let's keep the order of the agenda.
+[15:32:38] Olga: Visible now, thanks.
+[15:32:50] Anna: Take your time.
+[15:33:01] Vera: Good.
+[15:33:08] Ilia: Good.
+[15:33:13] Petr: Of course.
+[15:33:20] Anna: Moving on.
+[15:33:31] Timur: Who takes the notes today?
+[15:33:43] Vera: Done.
+[15:33:53] Olga: Can you hear me now?
+[15:34:06] Petr: Just to be clear, you mean the second bullet?
+[15:34:16] Anna: Okay, noted.
+[15:34:29] Vera: We are at the half-way point of the agenda.
+[15:34:40] Olga: Let's park that for the offline thread.
+[15:34:47] Petr: Please add the new folks to the board.
+[15:34:54] Timur: I will drop the notes in the channel after the call.
+[15:35:07] Vera: Just to be clear, you mean the second bullet?
+[15:35:12] Olga: I have to drop five before the end, sorry.
+[15:35:25] Petr: Does everyone have access to the shared board?
+[15:35:36] Anna: That makes sense.
+[15:35:48] Timur: Is the board visible for everyone?
+[15:36:03] Vera: Sure.
+[15:36:18] Ilia: Agreed on the order.
+[15:36:26] Olga: I have to drop five before the end, sorry.
+[15:36:41] Petr: Is the board visible for everyone?
+[15:36:54] Timur: Anna takes the notes.
+[15:36:59] Vera: Agreed on the order.
+[15:37:05] Olga: Good.
+[15:37:11] Petr: Let me share the screen.
+[15:37:17] Timur: The connection is unstable on my side, I will turn off the camera.
+[15:37:30] Ilia: Let's keep the order of the agenda.
+[15:37:35] Petr: I will drop the notes in the channel after the call.
+[15:37:44] Timur: I see.
+[15:37:53] Vera: I do.
+[15:38:01] Olga: Is the board visible for everyone?
+[15:38:08] Petr: Visible now, thanks.
+[15:38:14] Anna: Who takes the notes today?
+[15:38:27] Timur: Sure.
+[15:38:40] Vera: Can you hear me now?
+[15:38:52] Olga: Can we go back one slide?
+[15:39:00] Petr: Let's take a short break and continue in ten.
+[15:39:07] Timur: Sorry, I was on mute.
+[15:39:12] Vera: Just to be clear, you mean the second bullet?
+[15:39:19] Olga: Sure.
+[15:39:26] Anna: Of course.
+[15:39:30] Vera: I said we continue with the next item.
+[15:39:41] Ilia: Let's park that for the offline thread.
+[15:39:46] Olga: I said we continue with the next item.
+[15:39:54] Anna: Let me share the screen.
+[15:40:09] Vera: Go ahead, please.
+[15:40:13] Ilia: I said we continue with the next item.
+[15:40:19] Petr: I see.
+[15:40:33] Anna: Can we go back one slide?
+[15:40:37] Timur: Sure.
+[15:40:45] Vera: Agreed on the order.
+[15:40:52] Olga: Thanks.
+[15:41:05] Petr: Let's take a short break and continue in ten.
+[15:41:09] Timur: Anna takes the notes.
+[15:41:20] Ilia: Sure.
+[15:41:32] Olga: Take your time.
+[15:41:43] Anna: I will drop the notes in the channel after the call.
+[15:41:47] Vera: Could someone pin the link in the chat?
+[15:41:56] Olga: Could you repeat the last part?
+[15:42:04] Anna: Go ahead, please.
+[15:42:16] Timur: Take your time.
+[15:42:31] Ilia: No problem, the notes will cover it.
+[15:42:36] Olga: I do.
+[15:42:40] Petr: Sure.
+[15:42:50] Timur: Could you repeat the last part?
+[15:43:05] Ilia: That makes sense.
+[15:43:10] Olga: Exactly.
+[15:43:23] Petr: I said we continue with the next item.
+[15:43:38] Timur: Right.
+[15:43:46] Ilia: Let's keep the order of the agenda.
+[15:44:01] Petr: Next item on the agenda.
+[15:44:11] Timur: Could someone pin the link in the chat?
+[15:44:26] Vera: Just to be clear, you mean the second bullet?
+[15:44:32] Olga: Thanks.
+[15:44:42] Petr: Who takes the notes today?
+[15:44:46] Timur: Can you hear me now?
+[15:45:01] Vera: I said we continue with the next item.
+[15:45:08] Ilia: I see.
+[15:45:12] Petr: Could you repeat the last part?
+[15:45:25] Timur: Let's keep the order of the agenda.
+[15:45:32] Ilia: Okay, noted.
+[15:45:39] Petr: The board link is the same as last time.
+[15:45:53] Anna: Please add the new folks to the board.
+[15:45:59] Timur: Please add the new folks to the board.
+[15:46:12] Vera: Who takes the notes today?
+[15:46:16] Ilia: The board link is the same as last time.
+[15:46:21] Olga: Clear now.
+[15:46:31] Anna: Okay, noted.
+[15:46:42] Vera: The board link is the same as last time.
+[15:46:51] Ilia: Agreed on the order.
+[15:47:01] Petr: Clear now.
+[15:47:08] Timur: Sure.
+[15:47:13] Vera: That makes sense.
+[15:47:24] Olga: I said we continue with the next item.
+[15:47:35] Anna: Back again, thanks for waiting.
+[15:47:46] Vera: Good.
+[15:47:50] Olga: I said we continue with the next item.
+[15:47:57] Petr: The connection is unstable on my side, I will turn off the camera.
+[15:48:09] Anna: Who takes the notes today?
+[15:48:13] Vera: Does everyone have access to the shared board?
+[15:48:26] Ilia: Next item on the agenda.
+[15:48:32] Olga: Back again, thanks for waiting.
+[15:48:37] Petr: Clear now.
+[15:48:45] Timur: One second, I am looking for the tab.
+[15:48:49] Vera: Just to be clear, you mean the second bullet?
+[15:49:04] Ilia: Next item on the agenda.
+[15:49:15] Petr: Let me share the screen.
+[15:49:21] Timur: Agreed on the order.
+[15:49:36] Ilia: Mm-hm.
+[15:49:46] Petr: Sure.
+[15:50:00] Timur: I see.
+[15:50:12] Vera: Of course.
+[15:50:20] Ilia: Exactly.
+[15:50:28] Olga: Just to be clear, you mean the second bullet?
+[15:50:33] Petr: Back again, thanks for waiting.
+[15:50:38] Timur: Back again, thanks for waiting.
+[15:50:44] Vera: Who takes the notes today?
+[15:50:51] Ilia: Back again, thanks for waiting.
+[15:51:04] Olga: I see.
+[15:51:18] Petr: Who takes the notes today?
+[15:51:27] Timur: Who takes the notes today?
+[15:51:37] Vera: I see.
+[15:51:42] Olga: Agreed on the order.
+[15:51:52] Anna: Of course.
+[15:52:01] Vera: Okay, noted.
+[15:52:15] Olga: Just to be clear, you mean the second bullet?
+[15:52:30] Anna: Agreed on the order.
+[15:52:34] Vera: Can you hear me now?
+[15:52:43] Olga: Exactly.
+[15:52:47] Anna: I do.
+[15:52:55] Timur: I have to drop five before the end, sorry.
+[15:53:03] Vera: That makes sense.
+[15:53:17] Olga: Back again, thanks for waiting.
+[15:53:22] Petr: No problem, the notes will cover it.
+[15:53:33] Timur: The board link is the same as last time.
+[15:53:44] Ilia: Next item on the agenda.
+[15:53:50] Olga: I said we continue with the next item.
+[15:53:56] Petr: Go ahead, please.
+[15:54:03] Timur: That makes sense.
+[15:54:09] Ilia: Okay, noted.
+[15:54:21] Olga: I have to drop five before the end, sorry.
+[15:54:27] Petr: No problem, the notes will cover it.
+[15:54:31] Timur: That makes sense.
+[15:54:39] Ilia: Of course.
+[15:54:50] Petr: The connection is unstable on my side, I will turn off the camera.
+[15:55:01] Timur: Of course.
+[15:55:07] Vera: Moving on.
+[15:55:12] Ilia: No problem, the notes will cover it.
+[15:55:17] Olga: The connection is unstable on my side, I will turn off the camera.
+[15:55:31] Petr: The board link is the same as last time.
+[15:55:36] Anna: Anna takes the notes.
+[15:55:41] Timur: No problem, the notes will cover it.
+[15:55:47] Ilia: Sorry, I was on mute.
+[15:56:00] Olga: Sorry, I was on mute.
+[15:56:14] Anna: I will drop the notes in the channel after the call.
+[15:56:25] Vera: Anna takes the notes.
+[15:56:30] Olga: Thanks.
+[15:56:40] Anna: No problem, the notes will cover it.
+[15:56:45] Vera: I will drop the notes in the channel after the call.
+[15:56:53] Olga: That makes sense.
+[15:57:08] Petr: Yes, loud and clear.
+[15:57:13] Timur: Okay, noted.
+[15:57:26] Ilia: Clear now.
+[15:57:31] Petr: Exactly.
+[15:57:42] Timur: Clear now.
+[15:57:53] Vera: I said we continue with the next item.
+[15:57:58] Ilia: Let's park that for the offline thread.
+[15:58:08] Petr: Exactly.
+[15:58:21] Anna: No problem, the notes will cover it.
+[15:58:26] Timur: I think the audio cut out there.
+[15:58:34] Ilia: Mm-hm.
+[15:58:49] Petr: Agreed on the order.
+[15:58:56] Timur: I see.
+[15:59:04] Ilia: Let me share the screen.
+[15:59:13] Olga: Next item on the agenda.
+[15:59:27] Petr: The board link is the same as last time.
+[15:59:34] Anna: Can you hear me now?
+[15:59:49] Timur: Visible now, thanks.
+[15:59:55] Vera: Let's park that for the offline thread.
+[15:59:59] Olga: Take your time.
+[16:00:04] Petr: One second, I am looking for the tab.
+[16:00:10] Timur: I repeated it, was it clear that time?
+[16:00:16] Ilia: I repeated it, was it clear that time?
+[16:00:23] Olga: Who takes the notes today?
+[16:00:29] Anna: Okay, noted.
+[16:00:39] Vera: Thanks.
+[16:00:48] Ilia: Clear now.
+[16:01:00] Petr: Yes, loud and clear.
+[16:01:15] Anna: Go ahead, please.
+[16:01:27] Vera: Could you repeat the last part?
+[16:01:37] Olga: Does everyone have access to the shared board?
+[16:01:44] Petr: I see.
+[16:01:58] Anna: Sorry, I was on mute.
+[16:02:10] Vera: Of course.
+[16:02:25] Olga: Visible now, thanks.
+[16:02:33] Anna: Let's park that for the offline thread.
+[16:02:48] Vera: Sorry, I was on mute.
+[16:02:57] Olga: The board link is the same as last time.
+[16:03:02] Anna: Is the board visible for everyone?
+[16:03:12] Vera: Mm-hm.
+[16:03:26] Olga: We are at the half-way point of the agenda.
+[16:03:40] Petr: We are at the half-way point of the agenda.
+[16:03:46] Timur: Back again, thanks for waiting.
+[16:03:57] Vera: Next item on the agenda.
+[16:04:07] Olga: We are at the half-way point of the agenda.
+[16:04:21] Anna: Right.
+[16:04:25] Vera: Please add the new folks to the board.
+[16:04:37] Olga: Let's park that for the offline thread.
+[16:04:42] Petr: Can you hear me now?
+[16:04:57] Timur: I said we continue with the next item.
+[16:05:04] Vera: Okay, noted.
+[16:05:10] Ilia: Let's keep the order of the agenda.
+[16:05:15] Olga: Please add the new folks to the board.
+[16:05:30] Anna: Could you repeat the last part?
+[16:05:40] Vera: Done.
+[16:05:53] Ilia: No problem, the notes will cover it.
+[16:06:01] Petr: Let me share the screen.
+[16:06:12] Anna: Could someone pin the link in the chat?
+[16:06:17] Timur: Of course.
+[16:06:22] Ilia: Of course.
+[16:06:34] Petr: Sure.
+[16:06:49] Anna: Mm-hm.
+[16:07:01] Timur: Take your time.
+[16:07:10] Vera: Okay, noted.
+[16:07:16] Olga: Could you repeat the last part?
+[16:07:22] Anna: I said we continue with the next item.
+[16:07:31] Timur: Good.
+[16:07:46] Ilia: Clear now.
+[16:07:58] Petr: Back again, thanks for waiting.
+[16:08:04] Timur: Let me share the screen.
+[16:08:10] Ilia: Good.
+[16:08:23] Olga: Anna takes the notes.
+[16:08:29] Anna: Anna takes the notes.
+[16:08:44] Timur: Let me share the screen.
+[16:08:51] Vera: Back again, thanks for waiting.
+[16:08:55] Olga: Good.
+[16:09:09] Anna: I think the audio cut out there.
+[16:09:14] Vera: Sure.
+[16:09:23] Olga: Back to the deployment option. We are not deciding today; blue-green versus canary stays open.
+[16:09:37] Olga: Final decision for today: the migration is postponed to March.
+[16:09:42] Petr: The error budget for November is 43 minutes.
+[Everyone except Olga and Petr leaves the call.]
+[16:09:53] Olga: Petr, about your promotion packet — let's talk one on one. I will send the feedback to HR on Thursday.
+[16:10:02] Petr: Thank you, and let's keep this between us.
+[End of the recorded part. Part 2 of the meeting was not recorded and was not supplied.]

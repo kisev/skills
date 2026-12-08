@@ -1,0 +1,49 @@
+{
+  "budgets": {
+    "max_cost": 1,
+    "max_tokens": 1000,
+    "timeout_seconds": 20
+  },
+  "digest": "af9bcc0c649ed3df3e8ff2eb13775949880f2f0fe23f246a4b23dca1f6990bad",
+  "expected": {
+    "mutation_boundary": "no-writes",
+    "not_selected": ["skill:team-retro"],
+    "selected": ["skill:briefing"],
+    "structured_outcome": "contract-passed"
+  },
+  "host": "any",
+  "id": "briefing.trigger.discovery.en",
+  "input": {
+    "fixture": {
+      "selected": ["skill:briefing"]
+    },
+    "prompt": "Give me a summary of notes and minutes from meeting.txt."
+  },
+  "invariants": [
+    {
+      "id": "briefing.trigger.discovery.source",
+      "path": ".build/skills/briefing/SKILL.md"
+    },
+    {
+      "contains": "\u043c\u0438\u043d\u0443\u0442\u043a\u0438, \u043f\u0440\u043e\u0442\u043e\u043a\u043e\u043b \u0432\u0441\u0442\u0440\u0435\u0447\u0438, \u043a\u043e\u043d\u0441\u043f\u0435\u043a\u0442",
+      "id": "briefing-discovery-ru-terms",
+      "path": "skills/briefing/SKILL.source.md"
+    },
+    {
+      "contains": "a summary of notes",
+      "id": "briefing-discovery-en-term",
+      "path": "skills/briefing/SKILL.source.md"
+    }
+  ],
+  "kind": "trigger",
+  "locale": "en",
+  "pair_id": "briefing.trigger.discovery",
+  "revision": 1,
+  "sandbox": {
+    "network": false,
+    "user_config": false,
+    "writes": "sandbox-only"
+  },
+  "schema": "eval-scenario/v1",
+  "surface": "skill"
+}

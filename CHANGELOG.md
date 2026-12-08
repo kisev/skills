@@ -29,6 +29,11 @@ All notable changes to this project are documented in this file. Entries follow
 
 ### Changed
 
+- **Briefing source discipline.** Summaries keep code, commands, paths, IDs,
+  and quotations byte-exact, report links without opening them, label evidence
+  the request lacks as missing, and keep conflicting sources apart.
+- **Briefing discovery terms.** The `briefing` skill now also answers to
+  «минутки», «протокол встречи», «конспект», and "summary of notes".
 - `team-roadmap` aligns its document contract with curated roadmap practices
   (from the awesome-roadmaps study): cross-checks goal statuses against the
   profile status legend and reports mismatches, refreshes a document

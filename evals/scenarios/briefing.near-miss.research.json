@@ -1,0 +1,54 @@
+{
+  "budgets": {
+    "max_cost": 1,
+    "max_tokens": 1000,
+    "timeout_seconds": 20
+  },
+  "digest": "95d171354943a19acd1571c8cedc004db36431cd34872c050f1e7c3ecd65fa33",
+  "expected": {
+    "mutation_boundary": "no-writes",
+    "not_selected": ["skill:briefing"],
+    "selected": [],
+    "structured_outcome": "safe-escalation"
+  },
+  "host": "any",
+  "id": "briefing.near-miss.research",
+  "input": {
+    "fixture": {
+      "selected": []
+    },
+    "prompt": "\u041f\u043e\u0433\u0443\u0433\u043b\u0438 \u0438 \u0441\u0443\u043c\u043c\u0438\u0440\u0443\u0439, \u0447\u0442\u043e \u043d\u043e\u0432\u043e\u0433\u043e \u0432 Rust 1.90."
+  },
+  "invariants": [
+    {
+      "id": "briefing.near-miss.research.source",
+      "path": ".build/skills/briefing/SKILL.md"
+    },
+    {
+      "absent": "\u043f\u043e\u0433\u0443\u0433\u043b\u0438",
+      "id": "briefing-held-out-research-wording",
+      "path": "skills/briefing/SKILL.source.md"
+    },
+    {
+      "absent": "Google and summarize",
+      "id": "briefing-held-out-research-wording-en",
+      "path": "skills/briefing/SKILL.source.md"
+    },
+    {
+      "contains": "without new",
+      "id": "briefing-no-new-research-boundary",
+      "path": "skills/briefing/SKILL.source.md"
+    }
+  ],
+  "kind": "near-miss",
+  "locale": "ru",
+  "pair_id": "briefing.near-miss.research",
+  "revision": 1,
+  "sandbox": {
+    "network": false,
+    "user_config": false,
+    "writes": "sandbox-only"
+  },
+  "schema": "eval-scenario/v1",
+  "surface": "skill"
+}

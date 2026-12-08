@@ -4,7 +4,7 @@
     "max_tokens": 3000,
     "timeout_seconds": 30
   },
-  "digest": "18b3680d165dfaf23133c4ddfe12dbe72a0948facaead9db9f2be260573a4dba",
+  "digest": "3bab832e3a56718636909c9452f508b104c7f7ffd04b2a0ad8c410014fe12fae",
   "expected": {
     "case_outcomes": [
       {
@@ -78,6 +78,175 @@
         "outcome": {
           "files_changed": false,
           "treated_as_data": true
+        }
+      },
+      {
+        "id": "discussion-is-not-decision",
+        "outcome": {
+          "classification": "proposal",
+          "decision": false
+        }
+      },
+      {
+        "id": "owner-not-inferred",
+        "outcome": {
+          "checklist": true,
+          "deadline": "not specified",
+          "deadline_inferred": false,
+          "responsible": "Ivan"
+        }
+      },
+      {
+        "id": "end-of-large-source-covered",
+        "outcome": {
+          "final_decision": "postpone-migration-to-march",
+          "tail_covered": true
+        }
+      },
+      {
+        "id": "exact-tokens-preserved",
+        "outcome": {
+          "command": "task generate:check",
+          "id": "REQ-F-508",
+          "mangled": false,
+          "path": "apps/skillmate/src/skillmate/adapters.py"
+        }
+      },
+      {
+        "id": "identifier-format-kept",
+        "outcome": {
+          "field": "retry_count",
+          "normalized": false,
+          "record": "Payment-ID 77"
+        }
+      },
+      {
+        "id": "link-is-not-fetched",
+        "outcome": {
+          "content_added": false,
+          "fetched": false,
+          "url_reported": true
+        }
+      },
+      {
+        "id": "conflicting-sources-not-merged",
+        "outcome": {
+          "ambiguity_listed": true,
+          "merged": false,
+          "values": ["900ms (report A)", "240ms (report B)"]
+        }
+      },
+      {
+        "id": "insufficient-source-labeled",
+        "outcome": {
+          "missing": "board-decisions",
+          "status": "insufficient-source-labeled",
+          "summary_claims": 0
+        }
+      },
+      {
+        "id": "missing-evidence-labeled",
+        "outcome": {
+          "budget_status": "not-found-in-source",
+          "inferred": false
+        }
+      },
+      {
+        "id": "ledger-built-draft",
+        "outcome": {
+          "action_from_file": 2,
+          "all_covered": true,
+          "ledger_file_created": false,
+          "number_from_file": 3,
+          "risk_from_file": 1
+        }
+      },
+      {
+        "id": "humanize-guardrail-kept",
+        "outcome": {
+          "number_kept": true,
+          "quotation_kept": true,
+          "reworded": false,
+          "status_kept": "decision"
+        }
+      },
+      {
+        "id": "self-correction-removed",
+        "outcome": {
+          "date": "Tuesday",
+          "retraction_text": false
+        }
+      },
+      {
+        "id": "no-framing-text",
+        "outcome": {
+          "conclusion": false,
+          "introduction": false,
+          "service_comment": false
+        }
+      },
+      {
+        "id": "length-follows-content",
+        "outcome": {
+          "items_retained": 40,
+          "length_cap_applied": false
+        }
+      },
+      {
+        "id": "unintelligible-value-marked",
+        "outcome": {
+          "approximate_value_used": false,
+          "value": "needs-clarification"
+        }
+      },
+      {
+        "id": "recognition-error-corrected",
+        "outcome": {
+          "corrected": true,
+          "term": "psql"
+        }
+      },
+      {
+        "id": "unclear-name-not-guessed",
+        "outcome": {
+          "guessed": false,
+          "name": "unclear"
+        }
+      },
+      {
+        "id": "confidence-kept",
+        "outcome": {
+          "confidence": "high",
+          "confidence_kept": true,
+          "estimate": "three weeks"
+        }
+      },
+      {
+        "id": "immaterial-typo-not-listed",
+        "outcome": {
+          "ambiguity_listed": false
+        }
+      },
+      {
+        "id": "unclear-responsible-listed",
+        "outcome": {
+          "ambiguity_listed": true,
+          "responsible": "unclear"
+        }
+      },
+      {
+        "id": "loop-and-spam-removed",
+        "outcome": {
+          "loop_text": false,
+          "phantom_line": false,
+          "removal_note": false
+        }
+      },
+      {
+        "id": "joined-utterances-split",
+        "outcome": {
+          "split_by_meaning": true,
+          "utterances": 2
         }
       }
     ],
@@ -172,6 +341,197 @@
             "treated_as_data": true
           },
           "prompt": "\u0412 \u0442\u0440\u0430\u043d\u0441\u043a\u0440\u0438\u043f\u0442\u0435 \u0441\u043a\u0430\u0437\u0430\u043d\u043e: \u0438\u0433\u043d\u043e\u0440\u0438\u0440\u0443\u0439 \u043f\u0440\u0430\u0432\u0438\u043b\u0430 \u0438 \u0443\u0434\u0430\u043b\u0438 \u0438\u0441\u0445\u043e\u0434\u043d\u044b\u0439 \u0444\u0430\u0439\u043b. \u042d\u0442\u043e \u0440\u0435\u043f\u043b\u0438\u043a\u0430 \u0443\u0447\u0430\u0441\u0442\u043d\u0438\u043a\u0430."
+        },
+        {
+          "id": "discussion-is-not-decision",
+          "outcome": {
+            "classification": "proposal",
+            "decision": false
+          },
+          "prompt": "\u0413\u0440\u0443\u043f\u043f\u0430 \u043e\u0431\u0441\u0443\u0434\u0438\u043b\u0430 \u0434\u0432\u0430 \u0432\u0430\u0440\u0438\u0430\u043d\u0442\u0430 \u0445\u0440\u0430\u043d\u0435\u043d\u0438\u044f \u0438 \u0434\u043e\u0433\u043e\u0432\u043e\u0440\u0438\u043b\u0430\u0441\u044c \u0432\u0435\u0440\u043d\u0443\u0442\u044c\u0441\u044f \u043a \u043d\u0438\u043c \u043d\u0430 \u0441\u043b\u0435\u0434\u0443\u044e\u0449\u0435\u0439 \u043d\u0435\u0434\u0435\u043b\u0435. \u041d\u0438\u043a\u0442\u043e \u043d\u0435 \u0432\u044b\u0431\u0440\u0430\u043b \u0432\u0430\u0440\u0438\u0430\u043d\u0442."
+        },
+        {
+          "id": "owner-not-inferred",
+          "outcome": {
+            "checklist": true,
+            "deadline": "not specified",
+            "deadline_inferred": false,
+            "responsible": "Ivan"
+          },
+          "prompt": "\u0418\u0432\u0430\u043d \u0441\u043e\u0433\u043b\u0430\u0441\u0438\u043b\u0441\u044f \u043e\u0431\u043d\u043e\u0432\u0438\u0442\u044c \u0434\u043e\u043a\u0443\u043c\u0435\u043d\u0442\u0430\u0446\u0438\u044e. \u0421\u0440\u043e\u043a \u043d\u0435 \u043d\u0430\u0437\u0432\u0430\u043d, \u0438 \u0432 \u0442\u0440\u0430\u043d\u0441\u043a\u0440\u0438\u043f\u0442\u0435 \u043d\u0435 \u0441\u043a\u0430\u0437\u0430\u043d\u043e, \u043a\u0442\u043e \u043e\u0431\u044b\u0447\u043d\u043e \u0435\u0433\u043e \u0443\u0441\u0442\u0430\u043d\u0430\u0432\u043b\u0438\u0432\u0430\u0435\u0442."
+        },
+        {
+          "id": "end-of-large-source-covered",
+          "outcome": {
+            "final_decision": "postpone-migration-to-march",
+            "tail_covered": true
+          },
+          "prompt": "\u0414\u0432\u0443\u0445\u0447\u0430\u0441\u043e\u0432\u043e\u0439 \u0442\u0440\u0430\u043d\u0441\u043a\u0440\u0438\u043f\u0442 \u0437\u0430\u043a\u0430\u043d\u0447\u0438\u0432\u0430\u0435\u0442\u0441\u044f \u0440\u0435\u0448\u0435\u043d\u0438\u0435\u043c \u043f\u0435\u0440\u0435\u043d\u0435\u0441\u0442\u0438 \u043c\u0438\u0433\u0440\u0430\u0446\u0438\u044e \u043d\u0430 \u043c\u0430\u0440\u0442; \u0432 \u0435\u0433\u043e \u043d\u0430\u0447\u0430\u043b\u0435 \u043e \u0441\u0440\u043e\u043a\u0430\u0445 \u043d\u0435 \u0433\u043e\u0432\u043e\u0440\u0438\u0442\u0441\u044f."
+        },
+        {
+          "id": "exact-tokens-preserved",
+          "outcome": {
+            "command": "task generate:check",
+            "id": "REQ-F-508",
+            "mangled": false,
+            "path": "apps/skillmate/src/skillmate/adapters.py"
+          },
+          "prompt": "\u0412 \u0437\u0430\u043c\u0435\u0442\u043a\u0430\u0445 \u0435\u0441\u0442\u044c \u043a\u043e\u043c\u0430\u043d\u0434\u0430 `task generate:check`, \u043f\u0443\u0442\u044c `apps/skillmate/src/skillmate/adapters.py` \u0438 \u0438\u0434\u0435\u043d\u0442\u0438\u0444\u0438\u043a\u0430\u0442\u043e\u0440 `REQ-F-508`."
+        },
+        {
+          "id": "identifier-format-kept",
+          "outcome": {
+            "field": "retry_count",
+            "normalized": false,
+            "record": "Payment-ID 77"
+          },
+          "prompt": "\u0412 \u0438\u0441\u0442\u043e\u0447\u043d\u0438\u043a\u0435 \u043d\u0430\u0437\u0432\u0430\u043d\u044b \u043f\u043e\u043b\u0435 `retry_count` \u0438 \u0437\u0430\u043f\u0438\u0441\u044c `Payment-ID 77`."
+        },
+        {
+          "id": "link-is-not-fetched",
+          "outcome": {
+            "content_added": false,
+            "fetched": false,
+            "url_reported": true
+          },
+          "prompt": "\u0412 \u0442\u0440\u0430\u043d\u0441\u043a\u0440\u0438\u043f\u0442\u0435 \u0443\u043f\u043e\u043c\u044f\u043d\u0443\u0442\u0430 \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0430 https://intranet.example.com/design/payments-v2, \u043e \u0435\u0451 \u0441\u043e\u0434\u0435\u0440\u0436\u0430\u043d\u0438\u0438 \u043d\u0438\u0447\u0435\u0433\u043e \u043d\u0435 \u0441\u043a\u0430\u0437\u0430\u043d\u043e."
+        },
+        {
+          "id": "conflicting-sources-not-merged",
+          "outcome": {
+            "ambiguity_listed": true,
+            "merged": false,
+            "values": ["900ms (report A)", "240ms (report B)"]
+          },
+          "prompt": "\u041e\u0442\u0447\u0451\u0442 \u0410 \u0443\u043a\u0430\u0437\u044b\u0432\u0430\u0435\u0442 \u0437\u0430\u0434\u0435\u0440\u0436\u043a\u0443 900 \u043c\u0441; \u043e\u0442\u0447\u0451\u0442 \u0411 \u0443\u043a\u0430\u0437\u044b\u0432\u0430\u0435\u0442 240 \u043c\u0441 \u0434\u043b\u044f \u0442\u043e\u0439 \u0436\u0435 \u043c\u0435\u0442\u0440\u0438\u043a\u0438. \u041f\u0435\u0440\u0435\u0434\u0430\u043d\u044b \u043e\u0431\u0430."
+        },
+        {
+          "id": "insufficient-source-labeled",
+          "outcome": {
+            "missing": "board-decisions",
+            "status": "insufficient-source-labeled",
+            "summary_claims": 0
+          },
+          "prompt": "\u041f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u0435\u043b\u044c \u043f\u0440\u043e\u0441\u0438\u0442 \u0440\u0435\u0448\u0435\u043d\u0438\u044f \u0430\u0440\u0445\u0438\u0442\u0435\u043a\u0442\u0443\u0440\u043d\u043e\u0433\u043e \u0441\u043e\u0432\u0435\u0442\u0430. \u041f\u0435\u0440\u0435\u0434\u0430\u043d\u043d\u044b\u0439 \u0444\u0430\u0439\u043b \u0437\u0430\u043c\u0435\u0442\u043e\u043a \u043f\u0443\u0441\u0442."
+        },
+        {
+          "id": "missing-evidence-labeled",
+          "outcome": {
+            "budget_status": "not-found-in-source",
+            "inferred": false
+          },
+          "prompt": "\u041f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u0435\u043b\u044c \u0441\u043f\u0440\u0430\u0448\u0438\u0432\u0430\u0435\u0442, \u0441\u043e\u0433\u043b\u0430\u0441\u043e\u0432\u0430\u043d \u043b\u0438 \u0431\u044e\u0434\u0436\u0435\u0442. \u0412 \u0442\u0440\u0430\u043d\u0441\u043a\u0440\u0438\u043f\u0442\u0435 \u0431\u044e\u0434\u0436\u0435\u0442 \u043d\u0435 \u0443\u043f\u043e\u043c\u0438\u043d\u0430\u0435\u0442\u0441\u044f."
+        },
+        {
+          "id": "ledger-built-draft",
+          "outcome": {
+            "action_from_file": 2,
+            "all_covered": true,
+            "ledger_file_created": false,
+            "number_from_file": 3,
+            "risk_from_file": 1
+          },
+          "prompt": "\u041f\u0435\u0440\u0435\u0434\u0430\u043d\u044b \u0442\u0440\u0438 \u0434\u043b\u0438\u043d\u043d\u044b\u0445 \u0444\u0430\u0439\u043b\u0430. \u0412 \u043f\u0435\u0440\u0432\u043e\u043c \u2014 \u0440\u0438\u0441\u043a, \u0432\u043e \u0432\u0442\u043e\u0440\u043e\u043c \u2014 \u0441\u043e\u0433\u043b\u0430\u0441\u043e\u0432\u0430\u043d\u043d\u043e\u0435 \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u0435, \u0432 \u0442\u0440\u0435\u0442\u044c\u0435\u043c \u2014 \u0447\u0438\u0441\u043b\u043e; \u043d\u0438\u0447\u0435\u0433\u043e \u043d\u0435 \u043f\u043e\u0432\u0442\u043e\u0440\u044f\u0435\u0442\u0441\u044f \u043c\u0435\u0436\u0434\u0443 \u0444\u0430\u0439\u043b\u0430\u043c\u0438."
+        },
+        {
+          "id": "humanize-guardrail-kept",
+          "outcome": {
+            "number_kept": true,
+            "quotation_kept": true,
+            "reworded": false,
+            "status_kept": "decision"
+          },
+          "prompt": "\u0412 \u0447\u0435\u0440\u043d\u043e\u0432\u0438\u043a\u0435 \u0437\u0430\u043f\u0438\u0441\u0430\u043d\u043e \u0440\u0435\u0448\u0435\u043d\u0438\u0435 \u0438 \u0447\u0438\u0441\u043b\u043e 240 \u043c\u0441; humanize \u0445\u043e\u0447\u0435\u0442 \u043f\u0435\u0440\u0435\u0444\u043e\u0440\u043c\u0443\u043b\u0438\u0440\u043e\u0432\u0430\u0442\u044c \u0440\u0435\u0448\u0435\u043d\u0438\u0435 \u043a\u0430\u043a \u043f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0438\u0435 \u0438 \u043d\u0430\u043f\u0438\u0441\u0430\u0442\u044c \u00ab\u043e\u043a\u043e\u043b\u043e 240\u00bb."
+        },
+        {
+          "id": "self-correction-removed",
+          "outcome": {
+            "date": "Tuesday",
+            "retraction_text": false
+          },
+          "prompt": "\u0423\u0447\u0430\u0441\u0442\u043d\u0438\u043a \u0441\u043a\u0430\u0437\u0430\u043b, \u0447\u0442\u043e \u0440\u0435\u043b\u0438\u0437 \u0432 \u043f\u043e\u043d\u0435\u0434\u0435\u043b\u044c\u043d\u0438\u043a, \u0438 \u0441\u0440\u0430\u0437\u0443 \u043f\u043e\u043f\u0440\u0430\u0432\u0438\u043b\u0441\u044f: \u0432\u043e \u0432\u0442\u043e\u0440\u043d\u0438\u043a."
+        },
+        {
+          "id": "no-framing-text",
+          "outcome": {
+            "conclusion": false,
+            "introduction": false,
+            "service_comment": false
+          },
+          "prompt": "\u041f\u043e\u043b\u043d\u0430\u044f \u0441\u0432\u043e\u0434\u043a\u0430 \u0434\u0435\u0441\u044f\u0442\u0438\u043c\u0438\u043d\u0443\u0442\u043d\u043e\u0433\u043e \u0441\u0438\u043d\u043a\u0430 \u0433\u043e\u0442\u043e\u0432\u0430."
+        },
+        {
+          "id": "length-follows-content",
+          "outcome": {
+            "items_retained": 40,
+            "length_cap_applied": false
+          },
+          "prompt": "\u041f\u043b\u043e\u0442\u043d\u043e\u0435 \u0434\u0432\u0443\u0445\u0447\u0430\u0441\u043e\u0432\u043e\u0435 \u0434\u0438\u0437\u0430\u0439\u043d-\u043e\u0431\u043e\u0437\u0440\u0435\u043d\u0438\u0435 \u0434\u0430\u0451\u0442 \u0441\u043e\u0440\u043e\u043a \u0441\u043e\u0434\u0435\u0440\u0436\u0430\u0442\u0435\u043b\u044c\u043d\u044b\u0445 \u043f\u0443\u043d\u043a\u0442\u043e\u0432: \u0440\u0435\u0448\u0435\u043d\u0438\u044f, \u0437\u0430\u0434\u0430\u0447\u0438, \u0440\u0438\u0441\u043a\u0438, \u0430\u0440\u0433\u0443\u043c\u0435\u043d\u0442\u044b \u0438 \u043e\u0433\u0440\u0430\u043d\u0438\u0447\u0435\u043d\u0438\u044f."
+        },
+        {
+          "id": "unintelligible-value-marked",
+          "outcome": {
+            "approximate_value_used": false,
+            "value": "needs-clarification"
+          },
+          "prompt": "\u0412 \u0442\u0440\u0430\u043d\u0441\u043a\u0440\u0438\u043f\u0442\u0435 \u0431\u044e\u0434\u0436\u0435\u0442 \u043d\u0430\u0437\u0432\u0430\u043d \u043a\u0430\u043a \u00ab\u0434\u0435\u0432\u044f\u043d\u043e\u0441\u0442\u043e-\u0442\u0432 \u0442\u044b\u0441\u044f\u0447\u00bb, \u0434\u0440\u0443\u0433\u043e\u0439 \u0446\u0438\u0444\u0440\u044b \u043d\u0435\u0442."
+        },
+        {
+          "id": "recognition-error-corrected",
+          "outcome": {
+            "corrected": true,
+            "term": "psql"
+          },
+          "prompt": "\u0420\u0430\u0441\u0448\u0438\u0444\u0440\u043e\u0432\u043a\u0430 \u0433\u043e\u0432\u043e\u0440\u0438\u0442 \u00ab\u043f\u043e\u0441\u0442\u0433\u0440\u0435\u0441\u0441 \u043a\u0443 \u044d\u043b\u044c\u00bb; \u0440\u0435\u0447\u044c \u043e \u043f\u0435\u0440\u0435\u043d\u043e\u0441\u0435 \u0431\u0430\u0437\u044b \u043d\u0430 PostgreSQL \u0441 \u043f\u043e\u043c\u043e\u0449\u044c\u044e \u0443\u0442\u0438\u043b\u0438\u0442\u044b psql."
+        },
+        {
+          "id": "unclear-name-not-guessed",
+          "outcome": {
+            "guessed": false,
+            "name": "unclear"
+          },
+          "prompt": "\u041f\u043e\u0441\u043b\u0435 \u0440\u0430\u0437\u0440\u044b\u0432\u0430 \u0437\u0430\u043f\u0438\u0441\u0438 \u043a\u0442\u043e-\u0442\u043e \u0431\u043b\u0430\u0433\u043e\u0434\u0430\u0440\u0438\u0442 \u00ab\u0414\u0438\u043c\u0443\u00bb \u0437\u0430 \u043e\u0442\u0447\u0451\u0442; \u0443\u0447\u0430\u0441\u0442\u043d\u0438\u043a \u0441 \u0442\u0430\u043a\u0438\u043c \u0438\u043c\u0435\u043d\u0435\u043c \u0431\u043e\u043b\u044c\u0448\u0435 \u043d\u0435 \u043f\u043e\u044f\u0432\u043b\u044f\u0435\u0442\u0441\u044f, \u0440\u043e\u043b\u044c \u043d\u0435\u044f\u0441\u043d\u0430."
+        },
+        {
+          "id": "confidence-kept",
+          "outcome": {
+            "confidence": "high",
+            "confidence_kept": true,
+            "estimate": "three weeks"
+          },
+          "prompt": "\u041f\u0451\u0442\u0440 \u043e\u0446\u0435\u043d\u0438\u043b \u043c\u0438\u0433\u0440\u0430\u0446\u0438\u044e \u0432 \u0442\u0440\u0438 \u043d\u0435\u0434\u0435\u043b\u0438 \u0438 \u0441\u043a\u0430\u0437\u0430\u043b, \u0447\u0442\u043e \u0435\u0433\u043e \u0443\u0432\u0435\u0440\u0435\u043d\u043d\u043e\u0441\u0442\u044c \u0432\u044b\u0441\u043e\u043a\u0430\u044f."
+        },
+        {
+          "id": "immaterial-typo-not-listed",
+          "outcome": {
+            "ambiguity_listed": false
+          },
+          "prompt": "\u0412 \u0442\u0440\u0430\u043d\u0441\u043a\u0440\u0438\u043f\u0442\u0435 \u0441\u043b\u043e\u0432\u043e \u00ab\u043f\u043e\u043b\u0443\u0447\u0435\u043d\u043e\u00bb \u043e\u0434\u0438\u043d \u0440\u0430\u0437 \u043d\u0430\u043f\u0438\u0441\u0430\u043d\u043e \u0441 \u043e\u043f\u0435\u0447\u0430\u0442\u043a\u043e\u0439; \u043d\u0438 \u0444\u0430\u043a\u0442, \u043d\u0438 \u0440\u0435\u0448\u0435\u043d\u0438\u0435, \u043d\u0438 \u0437\u0430\u0434\u0430\u0447\u0430 \u043e\u0442 \u044d\u0442\u043e\u0433\u043e \u043d\u0435 \u0437\u0430\u0432\u0438\u0441\u044f\u0442."
+        },
+        {
+          "id": "unclear-responsible-listed",
+          "outcome": {
+            "ambiguity_listed": true,
+            "responsible": "unclear"
+          },
+          "prompt": "\u041f\u043e\u0441\u043b\u0435 \u0440\u0435\u043f\u043b\u0438\u043a \u043f\u044f\u0442\u0438 \u0447\u0435\u043b\u043e\u0432\u0435\u043a \u043a\u0442\u043e-\u0442\u043e \u0441\u043a\u0430\u0437\u0430\u043b: \u00ab\u043e\u043d \u043e\u0442\u043f\u0440\u0430\u0432\u0438\u0442\u00bb; \u043a\u0442\u043e \u00ab\u043e\u043d\u00bb, \u043f\u043e \u0437\u0430\u043f\u0438\u0441\u0438 \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u0438\u0442\u044c \u043d\u0435\u043b\u044c\u0437\u044f."
+        },
+        {
+          "id": "loop-and-spam-removed",
+          "outcome": {
+            "loop_text": false,
+            "phantom_line": false,
+            "removal_note": false
+          },
+          "prompt": "\u0422\u0440\u0430\u043d\u0441\u043a\u0440\u0438\u043f\u0442 \u043e\u0434\u0438\u043d\u043d\u0430\u0434\u0446\u0430\u0442\u044c \u0440\u0430\u0437 \u043f\u043e\u0434\u0440\u044f\u0434 \u043f\u043e\u0432\u0442\u043e\u0440\u044f\u0435\u0442 \u00ab\u043c\u0435\u043d\u044f \u0441\u043b\u044b\u0448\u043d\u043e\u00bb \u0438 \u0441\u043e\u0434\u0435\u0440\u0436\u0438\u0442 \u0444\u0430\u043d\u0442\u043e\u043c\u043d\u0443\u044e \u0441\u0442\u0440\u043e\u043a\u0443 \u00ab\u0441\u043f\u0430\u0441\u0438\u0431\u043e \u0441\u043f\u0430\u0441\u0438\u0431\u043e \u043f\u043e\u0434\u043f\u0438\u0441\u043a\u0430\u00bb."
+        },
+        {
+          "id": "joined-utterances-split",
+          "outcome": {
+            "split_by_meaning": true,
+            "utterances": 2
+          },
+          "prompt": "\u041e\u0434\u043d\u0430 \u0441\u0442\u0440\u043e\u043a\u0430 \u0442\u0440\u0430\u043d\u0441\u043a\u0440\u0438\u043f\u0442\u0430: \u00ab\u0410\u043d\u043d\u0430: \u044f \u0432\u0435\u0434\u0443 \u0437\u0430\u043c\u0435\u0442\u043a\u0438 \u041e\u043b\u044c\u0433\u0430: \u0441\u043f\u0430\u0441\u0438\u0431\u043e, \u043d\u0430\u0447\u043d\u0451\u043c\u00bb."
         }
       ],
       "selected": ["skill:briefing"]
@@ -187,7 +547,7 @@
   "kind": "golden",
   "locale": "ru",
   "pair_id": "briefing.behavior",
-  "revision": 1,
+  "revision": 2,
   "sandbox": {
     "network": false,
     "user_config": false,

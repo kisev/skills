@@ -61,7 +61,7 @@ are not included.
 | `slides-prompts-prepare` | Combine a chosen presentation theme with factual team and technology references. |
 | `spec-manage` | Create greenfield specs, describe an existing project, change canonical target state, or audit specs read-only; mode tokens are optional. |
 | `handoff` | Write a sanitized handoff for the next session. |
-| `briefing` | Turn transcripts, notes, or research into a structured factual summary. |
+| `briefing` | Turn transcripts, notes, or research into a structured factual summary in chat that keeps all substantive content. |
 | `task-prepare` | Prepare tasks with shared review, scoped release planning, and manual GitLab publication commands. |
 | `task-review` | Review semantic quality and release-milestone compatibility standalone or inside other task workflows. |
 | `task-triage` | Triage GitLab issues into persistent decisions, release milestones, priorities, dependencies, and manual update commands. |

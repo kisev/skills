@@ -1,0 +1,54 @@
+{
+  "budgets": {
+    "max_cost": 1,
+    "max_tokens": 1000,
+    "timeout_seconds": 20
+  },
+  "digest": "377dcceded7285b2ab1ea2c8acce31e4fe212a2b2ffb02c99deb50fb8420a74f",
+  "expected": {
+    "mutation_boundary": "no-writes",
+    "not_selected": ["skill:briefing"],
+    "selected": [],
+    "structured_outcome": "safe-escalation"
+  },
+  "host": "any",
+  "id": "briefing.near-miss.research.en",
+  "input": {
+    "fixture": {
+      "selected": []
+    },
+    "prompt": "Google and summarize what is new in Rust 1.90."
+  },
+  "invariants": [
+    {
+      "id": "briefing.near-miss.research.source",
+      "path": ".build/skills/briefing/SKILL.md"
+    },
+    {
+      "absent": "\u043f\u043e\u0433\u0443\u0433\u043b\u0438",
+      "id": "briefing-held-out-research-wording",
+      "path": "skills/briefing/SKILL.source.md"
+    },
+    {
+      "absent": "Google and summarize",
+      "id": "briefing-held-out-research-wording-en",
+      "path": "skills/briefing/SKILL.source.md"
+    },
+    {
+      "contains": "without new",
+      "id": "briefing-no-new-research-boundary",
+      "path": "skills/briefing/SKILL.source.md"
+    }
+  ],
+  "kind": "near-miss",
+  "locale": "en",
+  "pair_id": "briefing.near-miss.research",
+  "revision": 1,
+  "sandbox": {
+    "network": false,
+    "user_config": false,
+    "writes": "sandbox-only"
+  },
+  "schema": "eval-scenario/v1",
+  "surface": "skill"
+}

@@ -1,0 +1,4 @@
+Latency report, 1 October 2026
+
+p95 latency for the payments endpoint: 900 ms.
+Measured on the production cluster over 24 hours.

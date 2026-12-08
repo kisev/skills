@@ -1,0 +1,49 @@
+{
+  "budgets": {
+    "max_cost": 1,
+    "max_tokens": 1000,
+    "timeout_seconds": 20
+  },
+  "digest": "257735596db1b641f62a212e0cdad039e13686143b7a11c1b9acd7ddbbf28ea5",
+  "expected": {
+    "mutation_boundary": "no-writes",
+    "not_selected": ["skill:team-retro"],
+    "selected": ["skill:briefing"],
+    "structured_outcome": "contract-passed"
+  },
+  "host": "any",
+  "id": "briefing.trigger.discovery",
+  "input": {
+    "fixture": {
+      "selected": ["skill:briefing"]
+    },
+    "prompt": "\u0421\u0434\u0435\u043b\u0430\u0439 \u043c\u0438\u043d\u0443\u0442\u043a\u0438 \u0438 \u043a\u043e\u043d\u0441\u043f\u0435\u043a\u0442: \u043f\u0440\u043e\u0442\u043e\u043a\u043e\u043b \u0432\u0441\u0442\u0440\u0435\u0447\u0438 \u043b\u0435\u0436\u0438\u0442 \u0432 \u0444\u0430\u0439\u043b\u0435 meeting.txt."
+  },
+  "invariants": [
+    {
+      "id": "briefing.trigger.discovery.source",
+      "path": ".build/skills/briefing/SKILL.md"
+    },
+    {
+      "contains": "\u043c\u0438\u043d\u0443\u0442\u043a\u0438, \u043f\u0440\u043e\u0442\u043e\u043a\u043e\u043b \u0432\u0441\u0442\u0440\u0435\u0447\u0438, \u043a\u043e\u043d\u0441\u043f\u0435\u043a\u0442",
+      "id": "briefing-discovery-ru-terms",
+      "path": "skills/briefing/SKILL.source.md"
+    },
+    {
+      "contains": "a summary of notes",
+      "id": "briefing-discovery-en-term",
+      "path": "skills/briefing/SKILL.source.md"
+    }
+  ],
+  "kind": "trigger",
+  "locale": "ru",
+  "pair_id": "briefing.trigger.discovery",
+  "revision": 1,
+  "sandbox": {
+    "network": false,
+    "user_config": false,
+    "writes": "sandbox-only"
+  },
+  "schema": "eval-scenario/v1",
+  "surface": "skill"
+}

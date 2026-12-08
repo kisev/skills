@@ -1,0 +1,49 @@
+{
+  "budgets": {
+    "max_cost": 1,
+    "max_tokens": 1000,
+    "timeout_seconds": 20
+  },
+  "digest": "51bdae30ad1b1f4d6ee79e224bab3acaf564ed501f6806f79de97a33c7c0711a",
+  "expected": {
+    "mutation_boundary": "no-writes",
+    "not_selected": ["skill:briefing"],
+    "selected": ["skill:team-retro"],
+    "structured_outcome": "contract-passed"
+  },
+  "host": "any",
+  "id": "briefing.near-miss.retro.en",
+  "input": {
+    "fixture": {
+      "selected": ["skill:team-retro"]
+    },
+    "prompt": "Run a retro for the last sprint."
+  },
+  "invariants": [
+    {
+      "id": "briefing.near-miss.retro.source",
+      "path": ".build/skills/briefing/SKILL.md"
+    },
+    {
+      "absent": "\u0440\u0435\u0442\u0440\u043e",
+      "id": "briefing-held-out-retro-wording",
+      "path": "skills/briefing/SKILL.source.md"
+    },
+    {
+      "contains": "selects the `team-retro`",
+      "id": "briefing-retro-boundary",
+      "path": "skills/briefing/references/workflow.md"
+    }
+  ],
+  "kind": "near-miss",
+  "locale": "en",
+  "pair_id": "briefing.near-miss.retro",
+  "revision": 1,
+  "sandbox": {
+    "network": false,
+    "user_config": false,
+    "writes": "sandbox-only"
+  },
+  "schema": "eval-scenario/v1",
+  "surface": "skill"
+}

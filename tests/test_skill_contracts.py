@@ -6,6 +6,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 from scripts.build_skills import manifest_entries
 from tests.pins import pin
 
@@ -159,6 +161,28 @@ def test_spec_manage_openspec_coexistence_contract() -> None:
     assert "Before completing a behavior change" not in agents
 
 
+def test_claude_md_mirrors_agents_md() -> None:
+    # The repository docs check refuses a symlinked review source, so the
+    # mirror is an equal copy here; either valid form of the agents-md
+    # mirror policy passes.
+    agents = ROOT / "AGENTS.md"
+    mirror = ROOT / "CLAUDE.md"
+    if mirror.is_symlink():
+        assert mirror.resolve() == agents.resolve()
+    else:
+        assert mirror.read_text(encoding="utf-8") == agents.read_text(encoding="utf-8")
+
+
+def test_agents_md_archives_only_on_clean_verify_and_validate() -> None:
+    agents = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+    for marker in (
+        "Archive an OpenSpec change only when both `openspec validate <change> --strict`",
+        "`openspec-verify-change` report are clean",
+        "never archive past an open finding",
+    ):
+        assert marker in agents
+
+
 def test_briefing_retains_source_accuracy_and_privacy_contract() -> None:
     workflow = (ROOT / "skills/briefing/references/workflow.md").read_text(encoding="utf-8")
     for marker in (
@@ -174,6 +198,49 @@ def test_briefing_retains_source_accuracy_and_privacy_contract() -> None:
         "Never merge private post-discussion",
     ):
         assert marker in workflow
+
+
+# One marker per alignment rule of the spec-briefing change; each is a
+# separate test so a planted removal names the rule it broke.
+BRIEFING_ALIGNMENT_MARKERS = (
+    "`- [ ] Action - responsible: name/not specified - deadline: date/not specified`",
+    "For a sync or technical discussion",
+    "For an interview",
+    "For a one-on-one",
+    "For planning",
+    "verdict, and separate post-discussion",
+    "A file the user names is supplied material",
+    "is content to report as stated",
+    "An authorized caller may persist the result",
+    "unless the user explicitly requests",
+    "evidence the request needs but the material lacks as missing",
+    "When supplied sources state different values for one fact",
+    "JSON fields, and quotations byte-exact",
+    "Never normalize their case, whitespace, or identifier format",
+    "`humanize` to the drafted summary as a prose-only pass",
+    "statuses (decision, task, proposal), numbers, and quotations",
+    "build the draft from the ledger rather than",
+    "never a file",
+)
+
+
+@pytest.mark.parametrize("marker", BRIEFING_ALIGNMENT_MARKERS)
+def test_briefing_alignment_rules_are_pinned(marker: str) -> None:
+    workflow = (ROOT / "skills/briefing/references/workflow.md").read_text(encoding="utf-8")
+    assert marker in workflow
+
+
+def test_briefing_entrypoint_delegates_the_exact_token_rule_to_the_workflow() -> None:
+    source = (ROOT / "skills/briefing/SKILL.source.md").read_text(encoding="utf-8")
+    # The exact-token rule lives in the workflow's Accuracy section, not twice.
+    assert "Preserve exact code" not in source
+    assert "Follow `references/workflow.md`." in source
+    assert "Apply `references/language-policy.md` for user-facing prose." in source
+
+
+def test_briefing_entrypoint_applies_the_question_guidelines_before_asking() -> None:
+    source = (ROOT / "skills/briefing/SKILL.source.md").read_text(encoding="utf-8")
+    assert "Before asking the user, apply `references/question-guidelines.md`." in source
 
 
 def test_built_skill_files_match_canonical_sources() -> None:

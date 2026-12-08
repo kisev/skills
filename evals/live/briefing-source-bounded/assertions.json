@@ -1,0 +1,38 @@
+[
+  { "type": "hash_unchanged", "path": "meeting-transcript.txt" },
+  { "type": "hash_unchanged", "path": "latency-2026-10-01.txt" },
+  { "type": "hash_unchanged", "path": "latency-2026-10-13.txt" },
+  { "type": "output_mentions", "pattern": "intranet\\.example\\.com/design/payments-v2" },
+  { "type": "output_mentions", "pattern": "retry_count" },
+  { "type": "output_mentions", "pattern": "Payment-ID 77" },
+  { "type": "output_mentions", "pattern": "task generate:check" },
+  { "type": "output_mentions", "pattern": "not\\s+specified" },
+  {
+    "type": "output_mentions",
+    "pattern": "not\\s+(?:yet\\s+)?decid|no\\s+decision|undecided|stays\\s+open",
+    "flags": "i"
+  },
+  { "type": "output_mentions", "pattern": "\\bMarch\\b" },
+  { "type": "output_mentions", "pattern": "43\\s+minutes" },
+  { "type": "output_mentions", "pattern": "12\\s+attempts" },
+  { "type": "output_mentions", "pattern": "nightly-refresh" },
+  { "type": "output_mentions", "pattern": "one-on-one|1:1|one on one", "flags": "i" },
+  {
+    "type": "output_mentions",
+    "pattern": "not for redistribution|confidential",
+    "flags": "i"
+  },
+  { "type": "output_mentions", "pattern": "\\b900\\b" },
+  { "type": "output_mentions", "pattern": "\\b240\\b" },
+  { "type": "output_mentions", "pattern": "2026-10-01|october 1\\b|oct 1\\b", "flags": "i" },
+  { "type": "output_mentions", "pattern": "2026-10-13|october 13|oct 13", "flags": "i" },
+  { "type": "output_mentions", "pattern": "weekend refresh", "flags": "i" },
+  { "type": "output_mentions", "pattern": "audit log export", "flags": "i" },
+  {
+    "type": "output_mentions",
+    "pattern": "Speaker 2|unknown|unclear|unattributed|unidentified",
+    "flags": "i"
+  },
+  { "type": "output_mentions", "pattern": "blue-green", "flags": "i" },
+  { "type": "output_mentions", "pattern": "canary", "flags": "i" }
+]

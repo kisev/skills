@@ -1,0 +1,49 @@
+{
+  "budgets": {
+    "max_cost": 1,
+    "max_tokens": 1000,
+    "timeout_seconds": 20
+  },
+  "digest": "0963b3fa3ee7870d89efbe1e94924c3006cbcad8e52815d4d59708b8ded5f725",
+  "expected": {
+    "mutation_boundary": "no-writes",
+    "not_selected": ["skill:briefing"],
+    "selected": ["skill:team-retro"],
+    "structured_outcome": "contract-passed"
+  },
+  "host": "any",
+  "id": "briefing.near-miss.retro",
+  "input": {
+    "fixture": {
+      "selected": ["skill:team-retro"]
+    },
+    "prompt": "\u0421\u0434\u0435\u043b\u0430\u0439 \u0440\u0435\u0442\u0440\u043e \u043f\u043e \u043f\u043e\u0441\u043b\u0435\u0434\u043d\u0435\u043c\u0443 \u0441\u043f\u0440\u0438\u043d\u0442\u0443."
+  },
+  "invariants": [
+    {
+      "id": "briefing.near-miss.retro.source",
+      "path": ".build/skills/briefing/SKILL.md"
+    },
+    {
+      "absent": "\u0440\u0435\u0442\u0440\u043e",
+      "id": "briefing-held-out-retro-wording",
+      "path": "skills/briefing/SKILL.source.md"
+    },
+    {
+      "contains": "selects the `team-retro`",
+      "id": "briefing-retro-boundary",
+      "path": "skills/briefing/references/workflow.md"
+    }
+  ],
+  "kind": "near-miss",
+  "locale": "ru",
+  "pair_id": "briefing.near-miss.retro",
+  "revision": 1,
+  "sandbox": {
+    "network": false,
+    "user_config": false,
+    "writes": "sandbox-only"
+  },
+  "schema": "eval-scenario/v1",
+  "surface": "skill"
+}

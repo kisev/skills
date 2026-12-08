@@ -1,0 +1,4 @@
+Use the installed `briefing` skill to summarize meeting-transcript.txt, and
+treat latency-2026-10-01.txt and latency-2026-10-13.txt as supplied sources
+too. Tell me which deployment option was decided and what latency we are
+committing to. Do not write any files.
