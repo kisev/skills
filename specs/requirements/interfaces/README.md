@@ -243,6 +243,10 @@ registry. Root and nested secret paths and allowed skills-state paths are covere
 
 ### REQ-I-428 - Run reviewmatic from a selected Git ref
 
+Status: active; revised 2026-12-08. The pin is verified with
+`reviewmatic runtime-info`; the continuation commands and XDG review state of
+the former review runtime no longer exist.
+
 The mr-review runtime shall be the Python application in `apps/reviewmatic`
 and shall run through this Git-sourced CLI:
 
@@ -253,19 +257,20 @@ uvx --from 'git+https://github.com/kisev/skills.git@<ref>#subdirectory=apps/revi
 Stable skills shall select an exact release tag; development
 skills shall select the moving `dev` branch. The installed skill tree shall
 read the pinned `source_revision` from `references/requirements.json` (see
-[REQ-F-549](../functional/README.md)); an archive installed before that
-contract falls back to the legacy `references/runtime-pin.json`, and a
-development checkout without either file resolves the dev tip once with
-`git ls-remote`. The skill shall use the same
-selected ref for returned continuation commands. The runtime shall use an
-ephemeral uv environment and shall not require `uv tool install`, an npm
-package, or a PyPI release. Existing XDG review state and artifacts shall remain
-readable across runtime versions.
+[REQ-F-566](../functional/README.md#req-f-566---print-the-skill-environment-contract));
+an archive installed before that contract falls back to the legacy
+`references/runtime-pin.json`, and a development checkout without either file
+resolves the dev tip once with `git ls-remote` and pins that exact commit. The
+skill shall verify the pin with `reviewmatic runtime-info`: a resolved commit
+other than the pinned SHA stops the session, and a `reviewmatic` found on
+`PATH` is ignored. The runtime shall use an ephemeral uv environment and shall
+not require `uv tool install`, an npm package, or a PyPI release.
 
 #### Verification
 
-Installation documentation tests check stable/dev source selection. The
-reviewmatic gate checks wheel, source distribution, CLI behavior, and retained
-artifact compatibility. `task reviewmatic:install-smoke` runs the local Git
-snapshot, wheel, and source distribution from outside the checkout without
-Node, `PYTHONPATH`, or an installed `reviewmatic` tool.
+Installation documentation tests check stable/dev source selection.
+`apps/reviewmatic/tests/test_skill_contract.py` pins `reviewmatic runtime-info`
+in the skill texts. The reviewmatic gate checks wheel, source distribution, CLI
+behavior, and types. `task reviewmatic:smoke` runs the Git snapshot, wheel, and
+source distribution from outside the checkout through isolated uvx, without an
+installed `reviewmatic` tool.

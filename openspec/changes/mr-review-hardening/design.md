@@ -159,6 +159,38 @@ Alternative considered: use the acceptance harness for cross-host. Rejected
 because it drives the opencode host only. Alternative considered: use the
 offline eval runner. Rejected because it never launches a model by contract.
 
+### 10. Close the requirement gaps in the specs, not in the skill text
+
+The audit found three behaviors the skill performs without a requirement: the
+release-aware SemVer decision with its explicit fallback, the explicit
+architecture decision, and the runtime pin check through `reviewmatic
+runtime-info`. They are recorded as ADDED requirements in this change's delta
+and as REQ-F-567 to REQ-F-569 in `specs/capabilities/skills/mr-review.md`. Each
+restates text that already exists in `skills/mr-review/references/semver.md`,
+`architecture-checklist.md`, and `run-path.md`; no skill wording changes, so
+no pressure run is owed for them.
+
+The contradiction between "one startup round" and the checkout questions is
+resolved on the spec side. The merge request URL, the user's checkout, and the
+exact revisions are target inputs requested before or during collection, and
+the startup round stays the only review-question round. The skill text already
+works this way (`run-path.md` asks for the checkout during collection and
+holds the round after it), so only the requirement changed.
+
+REQ-I-428 and REQ-F-548 are remapped in place rather than withdrawn: their
+identifiers and titles are link anchors (ADR-0021) and their subject is still
+valid. REQ-I-428 loses the continuation commands and the XDG review state of
+the former runtime, points at REQ-F-566 instead of the unrelated REQ-F-549,
+and names `task reviewmatic:smoke` instead of the removed
+`reviewmatic:install-smoke`. REQ-F-548 verifies the draft-note block and the
+`review-live` family instead of the former runtime's publication, refresh,
+and drift checks. The stable-versus-dev channel sentence stays because
+`tests/test_install_documentation.py` pins it in both README locales.
+
+Alternative considered: withdraw both records and add numbered replacements.
+Rejected because it breaks four existing links and re-numbers requirements
+whose subject did not change.
+
 ## Risks / Trade-offs
 
 - **Breaking v2 compatibility** → No active workflow produces the removed

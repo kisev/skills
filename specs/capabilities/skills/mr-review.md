@@ -16,8 +16,9 @@ request that publishes or tags a version (routes to `release-review`).
 
 ## Inputs and Outputs
 
-Input is one merge request URL, the user's checkout, and one startup round: the
-OCR reviewer aliases and effort, and the task baseline. Output is a runbook, a
+Input is one merge request URL together with the user's checkout (both target
+inputs, requested together when absent) and one startup round: the OCR reviewer
+aliases and effort, and the task baseline. Output is a runbook, a
 GitLab draft-note shell block, and a process-only chat report. The skill
 performs no GitLab mutation.
 
@@ -87,7 +88,11 @@ and the human's answers, confirm it once together with the OCR aliases and
 effort, and shall not read or assess OpenSpec changes. It shall obtain every
 finding from `ocr` runs, merge several runs without silently dropping a
 finding, and answer the fulfillment question with one verdict backed by
-evidence and every uncovered criterion.
+evidence and every uncovered criterion. It shall treat the merge request URL,
+the user's checkout, and the exact revisions as target inputs: a missing one is
+requested before the startup round, the skill shall never clone or create a
+repository for the merge request, and the startup round shall remain the only
+question round.
 
 The runbook shall keep its existing sections with only the named changes: `OCR
 runs` replaces the panel, `Arbitration verdicts` appears only for merged runs,
@@ -107,3 +112,58 @@ process only and carries no verdict.
 `apps/reviewmatic/tests/test_skill_contract.py` pins the runtime surface and the
 skill texts to each other; the runtime tests cover collection completeness,
 the background boundary, draft generation, profile overlay, and OCR parsing.
+
+### REQ-F-567 - Decide the SemVer impact release-aware
+
+The skill shall establish the release policy and the latest confirmed
+publication on the affected line at the exact reviewed refs and shall base the
+SemVer impact on that publication, never on a default branch name or on the
+newest tag alone. It shall state two assessments: the merge request
+contribution, which selects the compatibility label, and the next release
+impact, which includes the accumulated target-branch changes. When the policy,
+the publication, or the relevant line cannot be established reliably, the skill
+shall keep the review running on an explicit target fallback, state what could
+not be established and why, and shall not describe the fallback as the next
+release's SemVer; `not applicable` shall require evidence that no versioned
+contract exists.
+
+#### Verification
+
+`skills/mr-review/references/semver.md` carries the rules this requirement
+restates and `output-format.md` fixes the `SemVer impact` runbook section; the
+golden runbooks under `apps/reviewmatic/tests/golden/` show the section.
+
+### REQ-F-568 - Make the architecture assessment an explicit decision
+
+The runbook shall carry one architecture paragraph written against the bundled
+`architecture-checklist.md`. Every checklist group relevant to the change shall
+be an explicit decision, and every surface the change can reach shall be named
+with its finding and evidence or closed with `N/A` and the concrete reason; no
+surface shall be left silent.
+
+#### Verification
+
+`skills/mr-review/references/architecture-checklist.md` states the per-surface
+rule and `output-format.md` fixes the `Architecture assessment` section as one
+manager-written paragraph; the golden runbooks show the section.
+
+### REQ-F-569 - Verify the runtime pin and the engine version
+
+The skill shall pin the runtime to the exact commit recorded as
+`source_revision` in the installed `references/requirements.json`, run every
+runtime command through `uvx --from` that source, and verify the pin with
+`reviewmatic runtime-info`: a resolved commit other than the pinned SHA stops
+the session, and a `reviewmatic` found on `PATH` is ignored. An archive without
+the manifest shall fall back to the legacy `references/runtime-pin.json`, and
+only a checkout with neither file shall resolve the development tip once and
+pin that exact commit; no session shall resolve the tip again. `ocr` shall be
+at least the tested minimum 1.13.6 or the skill shall stop with the printed
+install command, and the first session shall run the environment check and
+show its output.
+
+#### Verification
+
+`apps/reviewmatic/tests/test_skill_contract.py` pins `reviewmatic
+runtime-info`, the `1.13.6` minimum, `references/requirements.json`, and
+`python3 scripts/check_environment.py` in the skill texts;
+`apps/reviewmatic/tests/test_ocr.py` covers the OCR version gate.

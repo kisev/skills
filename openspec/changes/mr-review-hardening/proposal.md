@@ -52,6 +52,23 @@ not missing review features.
   verify the host-independence claim instead of relying on a text scan.
 - Reconcile the Unreleased changelog entries that still describe the removed
   reviewmatic commands and code-review runtime.
+- Close the mr-review requirement gaps found by the audit: the delta spec
+  gains the release-aware SemVer decision, its explicit fallback, the
+  explicit architecture decision, the runtime pin check, and the
+  single-resolution rule for a missing pin; the checkout and the exact
+  revisions become target inputs of the one startup round.
+- Remap the stale requirement records without changing their identifiers or
+  titles, which ADR-0021 links by anchor: REQ-I-428 names the
+  `reviewmatic runtime-info` pin check, the environment-contract requirement
+  REQ-F-566 instead of the unrelated REQ-F-549, and `task
+  reviewmatic:smoke`; REQ-F-548 verifies the draft-note block and the
+  `review-live` family instead of the retired runtime's publication,
+  refresh, and drift checks.
+- Point the `verification` and `task-triage` skill texts and the skill
+  catalog at `mr-review`, derive the documented-command list of the
+  reviewmatic contract test from the CLI definitions, and list `jq` wherever
+  the mr-review environment contract is enumerated (a follow-up to the
+  draft-note fix `c650458`).
 
 No active workflow produces the removed v2 artifacts; historical artifacts
 remain in Git history but are intentionally no longer validated by the current
@@ -97,6 +114,13 @@ contract. There is no migration step.
 - Documentation: `CHANGELOG.md`, `CHANGELOG.ru.md`,
   `docs/how-to/live-runs-ccr.md`, `docs/how-to/skill-acceptance.md`,
   `docs/reviewmatic-test-matrix.md`, and their Russian mirrors.
+- Requirements: this change's `specs/mr-review/spec.md` delta,
+  `specs/capabilities/skills/mr-review.md`, `specs/requirements/interfaces/README.md`
+  (REQ-I-428), and `specs/requirements/functional/README.md` (REQ-F-548).
+- Other skill texts and pages touched by the audit follow-up:
+  `skills/verification/references/workflow.md`,
+  `skills/task-triage/references/workflow.md`, `docs/reference/skill-catalog.md`,
+  `docs/reference/mr-review.md`, `README.md`, and their Russian mirrors.
 - Compatibility: existing `code-review` and local-WIP v2 artifacts stop
   validating. No active producer exists; the break is deliberate and recorded
   here rather than hidden behind a compatibility shim.

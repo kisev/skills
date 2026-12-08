@@ -255,6 +255,10 @@ receipts, rollback, legacy journals, and rejection of unsafe backup or lock path
 
 ### REQ-F-548 - Verify GitLab workflows against a persistent local CE server
 
+Status: active; revised 2026-12-08. The mr-review verification follows the
+draft-note runbook and the `review-live` family; the publication, refresh, and
+drift checks of the former review runtime are gone.
+
 GitLab in the root development Compose project shall provision its fixture accounts,
 credentials and base project during `env:gitlab:up`, without manual registration.
 Integration scenarios under `tests/integration/gitlab/` shall create their own
@@ -263,13 +267,15 @@ ordinary tests shall never start, stop or recreate containers or initialize acco
 It shall verify `mr-review`/reviewmatic, `mr-prepare`, `task-prepare`,
 `task-triage`, `release-prepare` and `release-review` against the pinned CE server
 and real glab, including pagination, author/reviewer roles, inline positions,
-single/grouped suggestions and partial application, manual publication commands
-from the Python reviewmatic runbook, refresh/repair and CI-only drift, supported
-issue relationships, tags/releases and readiness. Reviewmatic has no terminal
-UI or in-application publication action. Real shell jobs shall provide exact-commit evidence,
+single/grouped suggestions and partial application, copied publication commands,
+supported issue relationships, tags/releases and readiness. Reviewmatic has no terminal
+UI or in-application publication action: its runbook ends with a draft-note block that
+creates GitLab drafts and never publishes, so the stand executes that block instead of
+publication commands. The model-driven mr-review review needs provider credentials and
+runs only as the separately reported `review-live` family. Real shell jobs shall provide exact-commit evidence,
 successful and failing traces and a child pipeline. Same-file suggestion application
-shall verify partial/full state and exact output through the real API and backend
-reassessment without depending on a browser. Browser checks shall remain separately
+shall verify partial/full state and exact output through the real API without
+depending on a browser. Browser checks shall remain separately
 invokable to retain screenshots and verify rendered placement, application and thread
 state; they are deferred from this stage's blocking acceptance.
 
@@ -292,10 +298,13 @@ coverage, failures and timeouts shall return
 nonzero, never a skipped success. Fault-injected observations shall be distinct
 from actual server behavior. Optional live shall use existing host adapters,
 explicit provider/model/credentials and bounded execution with complete budget
-telemetry; it shall verify artifacts and the manual publication boundary.
+telemetry; it shall verify artifacts and the manual publication boundary, and for
+mr-review the runbook, the previous-findings comparison, and draft notes created
+by the executed block without a publish.
 Neither a running stand nor a live provider shall be required by ordinary checks.
-Reviewmatic's Python backend and GitLab API/backend checks shall remain mandatory;
-there is no reviewmatic TUI test suite or in-application send interface. Reports
+Reviewmatic's shipped pagers stay in the mandatory GitLab API/backend matrix; the
+review itself is not part of that matrix, and there is no reviewmatic TUI test suite
+or in-application send interface. Reports
 shall distinguish deferred GitLab browser coverage from missing mandatory
 API/backend coverage. A deferred browser scenario shall not be reported as passed
 or used to claim verified UI behavior.
@@ -314,9 +323,11 @@ parsing fails. Tests shall not change host network configuration to suppress a f
 
 `tests/test_gitlab_stand.py` and `tests/test_dev_environment.py` verify offline safety
 boundaries and cleanup scope. `task test:integration:gitlab` and its repeat verify
-server and browser postconditions; `task test:integration:lifecycle` explicitly
+server postconditions; `task test:integration:gitlab:browser` verifies browser
+postconditions separately. `task test:integration:lifecycle` explicitly
 verifies fixture retention during down/up, recreate and repeated up in the same
-environment. `task test:integration:gitlab:live` provides separately reported
+environment. `task test:integration:gitlab:live` and the `review-live` family behind
+`task acceptance SKILL=mr-review` provide separately reported
 real-agent evidence when explicitly configured. Baseline API coverage alone does
 not establish the complete workflow contract.
 

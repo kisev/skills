@@ -33,6 +33,8 @@ flowchart TD
 Exactly one GitLab merge request URL is the target. A branch name is not a
 target, a local working tree is out of scope, and several URLs stop the skill.
 A release merge request routes to `release-review`, which reports its formatting review in chat.
+The user's checkout is a target input as well: it is requested with the URL
+when absent, and the skill never clones or creates a repository.
 
 ## Untrusted input
 
@@ -62,6 +64,22 @@ secrets, and the skill never reads `~/.opencodereview/config.json`.
 Every OCR run persists a session. A follow-up review is a fresh run over the
 current range plus `ocr session compare`, grouped as new, persisting, resolved,
 or not reviewed. `--resume` continues an interrupted run. There is no ledger.
+
+## SemVer, architecture, and the runtime pin
+
+SemVer impact follows `semver.md`. The basis is the latest confirmed
+publication on the affected line under the project's release policy, never a
+default branch or the newest tag alone, and the runbook states two
+assessments: the merge request contribution, which selects the compatibility
+label, and the next release impact, which includes the accumulated target
+changes. When the policy, the publication, or the line cannot be established,
+the review continues on an explicit target fallback that is never called the
+next release's SemVer. The architecture assessment is one manager-written
+paragraph against `architecture-checklist.md`: every relevant group is an
+explicit decision and every reachable surface is named or closed with `N/A`
+and a reason. The runtime is pinned to the exact `source_revision` of the
+installed `references/requirements.json`; `reviewmatic runtime-info` must
+resolve to that commit or the session stops.
 
 ## Runbook and publication
 
