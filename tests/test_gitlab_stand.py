@@ -145,6 +145,79 @@ def test_review_draft_block_verifier_rejects_the_wrong_shapes(
         verify_draft_block(tmp_path, block)
 
 
+def test_review_runtime_manifest_pins_local_head_and_dependencies() -> None:
+    import subprocess
+
+    from tests.integration.gitlab.scripts import review_acceptance
+
+    from tests.integration.gitlab.scripts.stand import ROOT
+
+    manifest = json.loads(review_acceptance._runtime_manifest())
+    head = subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+    assert manifest["schema"] == "@kisev/skills/requirements/v1"
+    assert manifest["skill"] == "mr-review"
+    assert manifest["source_revision"] == head
+    assert manifest["version"] == "12.0.1"
+    assert [node["tool"] for node in manifest["requirements"]] == [
+        "git",
+        "glab",
+        "jq",
+        "uv",
+        "ocr",
+    ]
+
+
+def test_review_ocr_home_copies_only_the_provider_config(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from tests.integration.gitlab.scripts import review_acceptance
+
+    operator = tmp_path / "operator-ocr"
+    operator.mkdir()
+    (operator / "config.json").write_text('{"provider": "openai"}\n', encoding="utf-8")
+    monkeypatch.setenv("OCR_HOME", str(operator))
+    isolated = tmp_path / "isolated"
+    isolated.mkdir()
+    environment: dict[str, str] = {}
+    review_acceptance._prepare_ocr(isolated, environment)
+    copied = isolated / "ocr" / "config.json"
+    assert environment["OCR_HOME"] == str(isolated / "ocr")
+    assert environment["OCR_NO_UPDATE"] == "1"
+    assert copied.read_text(encoding="utf-8") == '{"provider": "openai"}\n'
+    assert copied.stat().st_mode & 0o777 == 0o600
+    assert sorted(path.name for path in (isolated / "ocr").iterdir()) == ["config.json"]
+
+
+def test_review_ocr_refuses_a_missing_operator_config(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from tests.integration.gitlab.scripts import review_acceptance
+
+    monkeypatch.setenv("OCR_HOME", str(tmp_path / "missing"))
+    with pytest.raises(ValueError, match="OCR configuration is missing"):
+        review_acceptance._prepare_ocr(tmp_path, {})
+
+
+def test_review_git_config_rewrites_the_published_runtime_url(tmp_path: Path) -> None:
+    from tests.integration.gitlab.scripts import review_acceptance
+
+    environment: dict[str, str] = {}
+    from tests.integration.gitlab.scripts.stand import ROOT
+
+    review_acceptance._git_config(tmp_path, environment)
+    text = (tmp_path / "gitconfig").read_text(encoding="utf-8")
+    assert ROOT.resolve().as_uri() in text
+    assert "insteadOf = https://github.com/kisev/skills.git" in text
+    assert environment["GIT_CONFIG_GLOBAL"] == str(tmp_path / "gitconfig")
+    assert environment["GIT_CONFIG_NOSYSTEM"] == "1"
+
+
 @pytest.fixture
 def local(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
     monkeypatch.setattr(STAND, "ROOT", tmp_path)

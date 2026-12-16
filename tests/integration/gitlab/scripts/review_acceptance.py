@@ -18,7 +18,7 @@ import subprocess
 import time
 from contextlib import suppress
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from tests.integration.gitlab.scripts.stand import ROOT, load, private_directory, write_json
 
@@ -128,6 +128,60 @@ def _askpass(directory: Path) -> Path:
     return script
 
 
+def _runtime_manifest() -> bytes:
+    """Requirements manifest pinned to this checkout's HEAD for the staged skill."""
+    distribution = load("gitlab_skill_distribution", ROOT / "scripts/build_distribution.py")
+    tools, skills = distribution.load_requirements()
+    package = json.loads((ROOT / "packages/skills/package.json").read_text(encoding="utf-8"))
+    dependencies = skills.get("mr-review")
+    if not isinstance(dependencies, list) or not dependencies:
+        raise RuntimeError("runtime requirements do not declare mr-review dependencies")
+    return cast(
+        "bytes",
+        distribution.materialized_requirements(
+            "mr-review", str(package["version"]), distribution.revision(), tools, dependencies
+        ),
+    )
+
+
+def _stage_skill(workspace: Path) -> None:
+    """Install the built archive with its runtime manifest pinned to ROOT's HEAD."""
+    skill = workspace / ".agents/skills/mr-review"
+    shutil.copytree(ROOT / ".build/skills/mr-review", skill)
+    references = skill / "references"
+    references.mkdir(parents=True, exist_ok=True)
+    (references / "requirements.json").write_bytes(_runtime_manifest())
+
+
+def _prepare_ocr(isolated: Path, environment: dict[str, str]) -> None:
+    """Give OCR its own configuration directory inside the isolated host."""
+    source_root = Path(os.environ.get("OCR_HOME", str(Path.home() / ".opencodereview")))
+    source = source_root / "config.json"
+    if not source.is_file():
+        raise ValueError(
+            f"OCR configuration is missing at {source}; configure the reviewer providers "
+            "in OCR's own config.json"
+        )
+    target = private_directory(isolated / "ocr")
+    config = target / "config.json"
+    shutil.copyfile(source, config)
+    config.chmod(0o600)
+    environment["OCR_HOME"] = str(target)
+    environment["OCR_NO_UPDATE"] = "1"
+
+
+def _git_config(directory: Path, environment: dict[str, str]) -> None:
+    """Resolve the skill's GitHub runtime pin against this local checkout."""
+    path = directory / "gitconfig"
+    path.write_text(
+        f'[url "{ROOT.resolve().as_uri()}"]\n\tinsteadOf = https://github.com/kisev/skills.git\n',
+        encoding="utf-8",
+    )
+    path.chmod(0o600)
+    environment["GIT_CONFIG_GLOBAL"] = str(path)
+    environment["GIT_CONFIG_NOSYSTEM"] = "1"
+
+
 def checkout(
     stand: Any, fixture: dict[str, Any], workspace: Path, environment: dict[str, str]
 ) -> None:
@@ -195,6 +249,7 @@ def _run_host(
     argv = adapter.host_command(configured["host"], configured["host"], configured["model"], prompt)
     if configured["host"] == "opencode":
         argv.insert(2, "--standalone")
+        argv.insert(2, "--auto")
     with subprocess.Popen(
         argv,
         cwd=workspace,
@@ -346,11 +401,11 @@ def run(stand: Any, fixture: dict[str, Any], directory: Path) -> dict[str, Any]:
     for key in (*live.KEYS, "EVAL_OCR_REVIEWERS"):
         if key in os.environ:
             environment[key] = os.environ[key]
-    profile = reviewer_profile(environment)
     checkout(stand, fixture, workspace, environment)
-    shutil.copytree(
-        ROOT / ".build/skills" / "mr-review", workspace / ".agents/skills" / "mr-review"
-    )
+    _stage_skill(workspace)
+    _prepare_ocr(isolated, environment)
+    _git_config(isolated, environment)
+    profile = reviewer_profile(environment)
     write_json(workspace / ".reviewmatic" / "reviewers.json", profile)
     first_fixture = fixture
     second_fixture = fixture
