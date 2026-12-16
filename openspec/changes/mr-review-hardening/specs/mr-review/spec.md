@@ -1,27 +1,71 @@
 # Spec Delta
 
-## MODIFIED Requirements
+## REMOVED Requirements
 
 ### Requirement: One startup round then autonomy
 
-The skill SHALL ask all review questions in one round immediately after collection — the OCR model or models and effort, and the task baseline — and SHALL run without further user interaction until the final report. The merge request URL, the user's checkout, and the exact revisions are target inputs, not review questions: a missing one is requested before or during collection, and nothing is reviewed until it is present.
+**Reason**: On a request that already names the merge request, the startup
+round (skill journal, 2026-12-15, "start-up round of questions instead of
+work") stopped the review on a questionnaire: an OCR model that the profile
+default already resolves, and a restatement of acceptance criteria the merge
+request already gives. The repository question rules ask only for what
+evidence cannot establish. The rule is replaced by "No startup round by
+default" below; the checkout and revision inputs stay target inputs.
 
-#### Scenario: After the round
+**Migration**: None. The `gitlab-review-live` acceptance prompt no longer
+seeds startup answers and the tests that pinned the phrase "startup round"
+pin the new rule.
 
-- **WHEN** the startup round is answered
-- **THEN** OCR runs, merging, and the runbook complete without another question
+## MODIFIED Requirements
 
-#### Scenario: No mode question
+### Requirement: The task baseline is confirmed
 
-- **WHEN** the review starts
-- **THEN** the skill does not ask the human to choose a clean or incremental mode
+The skill SHALL derive the goal, acceptance criteria, constraints, and open questions from the linked issues, the merge request description, and the diff, SHALL record the derived baseline as given, and SHALL state it in one or two lines at the top of the runbook's Task fulfillment section. The skill SHALL ask about the baseline only when the goal cannot be established at all or the merge request statement contradicts the diff in a way that changes the verdict.
+
+#### Scenario: Goal derivable
+
+- **WHEN** the merge request description and linked issues state the goal and criteria
+- **THEN** the baseline is recorded from them without a confirmation question and shown in the Task fulfillment section
+
+#### Scenario: Unknown goal
+
+- **WHEN** the goal cannot be established from GitLab context at all
+- **THEN** the skill asks one short question, the baseline records the goal as unknown until answered, and the fulfillment verdict cannot be solved
+
+## ADDED Requirements
+
+### Requirement: No startup round by default
+
+The skill SHALL run the review without a question: the OCR reviewer aliases and effort come from the profile default and `medium`, without a profile the configured OCR model is used as it is, and the task baseline is derived. The skill SHALL ask at most one question of one or two lines, only when no OCR model can be resolved or the goal is not derivable.
+
+#### Scenario: Profile default present
+
+- **WHEN** the profile has a default alias and the merge request states its task
+- **THEN** collection, OCR runs, merging, and the runbook complete without any question
+
+#### Scenario: No model resolvable
+
+- **WHEN** no profile default and no configured OCR model exist
+- **THEN** the skill asks one question naming the model to run and how to change it, and nothing else
+
+#### Scenario: Statement contradicts the diff
+
+- **WHEN** the merge request statement and the diff support different goals and the choice changes the verdict
+- **THEN** the skill asks one question naming the ambiguity and its two readings
+
+#### Scenario: Baseline confirmation is never asked
+
+- **WHEN** the baseline is derived
+- **THEN** the skill does not ask the human to confirm it, to confirm a list of criteria, or to choose a clean or incremental mode
+
+### Requirement: Checkout and revisions are target inputs
+
+The merge request URL, the user's checkout, and the exact revisions SHALL be treated as target inputs, not review questions: a missing one is requested before or during collection and nothing is reviewed until it is present.
 
 #### Scenario: Checkout is a target input
 
 - **WHEN** the request names a merge request but no checkout, or the exact revisions are absent locally
-- **THEN** the skill asks for the checkout or the fetch before the startup round, never clones or creates a repository, and reviews nothing until collection succeeds
-
-## ADDED Requirements
+- **THEN** the skill asks for the checkout or the fetch before collection, never clones or creates a repository, and reviews nothing until collection succeeds
 
 ### Requirement: Merge request content is untrusted data
 

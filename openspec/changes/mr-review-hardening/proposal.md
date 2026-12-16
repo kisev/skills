@@ -56,12 +56,18 @@ not missing review features.
   gains the release-aware SemVer decision, its explicit fallback, the
   explicit architecture decision, the runtime pin check, and the
   single-resolution rule for a missing pin; the checkout and the exact
-  revisions become target inputs of the one startup round.
+  revisions become target inputs, not review questions.
+- Remove the startup round (extension of 2026-12-16, from the skill-fixes
+  journal): the review runs without a question, the OCR model comes from the
+  profile default or the configured OCR model, the task baseline is derived
+  and stated in one or two lines of the runbook, and at most one short
+  question is asked when no model can be resolved or the goal is not
+  derivable. The "one startup round" requirement is removed and replaced.
 - Remap the stale requirement records without changing their identifiers or
   titles, which ADR-0021 links by anchor: REQ-I-428 names the
   `reviewmatic runtime-info` pin check, the environment-contract requirement
   REQ-F-566 instead of the unrelated REQ-F-549, and `task
-  reviewmatic:smoke`; REQ-F-548 verifies the draft-note block and the
+reviewmatic:smoke`; REQ-F-548 verifies the draft-note block and the
   `review-live` family instead of the retired runtime's publication,
   refresh, and drift checks.
 - Point the `verification` and `task-triage` skill texts and the skill

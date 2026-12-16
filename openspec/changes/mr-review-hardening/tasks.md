@@ -29,7 +29,7 @@
 ## 4. Full live review on the local stand
 
 - [ ] 4.1 Extend the disposable GitLab stand fixture for mr-review: a project and merge request with a real diff, a review checkout, two reviewer aliases from `ocr llm providers`, and a previous OCR session; verify the setup and teardown run only against the local stand
-- [ ] 4.2 Add the `gitlab-review-live` family to `tests/integration/acceptance.py` and remove `mr-review` from the acceptance skips; the family runs the skill through the opencode host with the startup answers seeded in the prompt and records the runbook and draft block; verify `task acceptance:plan` and `task acceptance SKILL=mr-review`
+- [ ] 4.2 Add the `gitlab-review-live` family to `tests/integration/acceptance.py` and remove `mr-review` from the acceptance skips; the family runs the skill through the opencode host with the reviewers and effort stated in the prompt and no question expected, and records the runbook and draft block; verify `task acceptance:plan` and `task acceptance SKILL=mr-review`
 - [ ] 4.3 Change the stand merge request head and run the review again to exercise `ocr session compare`; verify the runbook's previous-findings groups and that no finding is dropped
 - [ ] 4.4 Execute the generated draft block against the stand, verify the draft notes exist and no publish command ran, then clean the fixture; verify only synthetic stand data changed
 - [x] 4.5 Document the user-run stand procedure and its prerequisites in `docs/how-to/skill-acceptance.md`, `docs/reviewmatic-test-matrix.md`, and the Russian mirrors; verify `task locale:check` and `task docs:check`
@@ -55,6 +55,12 @@
 - [x] 7.5 Keep 4.1-4.4 open and record in the verification notes what blocks them and what would prove them; verify that no stand result is claimed
 - [x] 7.6 Re-check the draft-note fix (`c650458`) for what it left inconsistent and list `jq` wherever the mr-review environment contract is enumerated; verify `task generate:check` and the skill contract tests
 
+## 8. No startup round (skill-fixes journal, 2026-12-15)
+
+- [ ] 8.1 Replace the startup round in `skills/mr-review/SKILL.source.md`, `references/run-path.md`, `session-modes.md`, `context-package.md`, `workflow.md`, and `output-format.md` with the no-round rule and the derived baseline; verify `apps/reviewmatic/tests/test_skill_contract.py` and `tests/test_skill_contracts.py` pin the new rule instead of the phrase "startup round"
+- [ ] 8.2 Stop seeding startup answers in `tests/integration/gitlab/scripts/review_acceptance.py` and state reviewers and effort as given; update `docs/reference/mr-review.md`, `docs/reference/skill-catalog.md`, `docs/how-to/skill-acceptance.md`, `docs/reviewmatic-test-matrix.md`, `specs/capabilities/skills/mr-review.md`, and their Russian mirrors; verify `task docs:check` and `task locale:check`
+- [ ] 8.3 Add a live scenario whose prompt names a merge request with a full description and asserts that the reply asks no question and states the derived baseline; run five guided and five no-guidance repeats, read the matches manually, and record the result
+
 ## Workflow follow-up
 
 - Archive the change after the project's review requirements are satisfied.
@@ -62,7 +68,7 @@
 ## Verification notes
 
 - 2026-12-08, audit follow-up (tasks 7.1-7.6): `openspec validate --changes
-  --strict` 44/44; `task generate:check` (verdict=ok), `task gates:check`,
+--strict` 44/44; `task generate:check` (verdict=ok), `task gates:check`,
   `task skills:lint`, `task docs:check`, `task locale:check`, and
   `task reviewmatic:check` are green. The full pytest suite keeps the
   environmental failures of this worktree, none in a file of this follow-up:
@@ -72,7 +78,7 @@
   `task check:core` passes through `secrets:scan` and ends in
   `dependency:audit` with a `pip-audit` read timeout to pypi.org
   (`HTTPSConnectionPool(host='pypi.org', port=443): Read timed out. (read
-  timeout=15)`).
+timeout=15)`).
 - 4.1-4.4 stay open and no stand result is claimed. Nothing ran against
   GitLab: `docker ps` lists no stand container, and this worktree cannot
   start one because `dev/env.py` refuses a secondary worktree. The family

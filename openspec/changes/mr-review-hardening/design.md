@@ -129,9 +129,9 @@ family for `mr-review` instead of automating it.
 
 The family provisions a project and merge request on the local stand, a
 checkout for local ref checks, and `./.reviewmatic/reviewers.json` with two
-aliases chosen from `ocr llm providers`. The prompt seeds the startup round
-answers (aliases, effort, confirmed baseline) and the skill must record them in
-the runbook. A second run after a head change exercises `ocr session compare`.
+aliases chosen from `ocr llm providers`. The prompt states the reviewers and
+effort as given and expects no question (decision 11); the skill must record
+them in the runbook. A second run after a head change exercises `ocr session compare`.
 The generated draft block is executed against the stand to verify draft notes,
 never a publish; the disposable fixture is then cleaned. Evidence stays under
 `.build/acceptance/` and never enters Git.
@@ -170,12 +170,11 @@ restates text that already exists in `skills/mr-review/references/semver.md`,
 `architecture-checklist.md`, and `run-path.md`; no skill wording changes, so
 no pressure run is owed for them.
 
-The contradiction between "one startup round" and the checkout questions is
+The contradiction between the review questions and the checkout questions is
 resolved on the spec side. The merge request URL, the user's checkout, and the
-exact revisions are target inputs requested before or during collection, and
-the startup round stays the only review-question round. The skill text already
-works this way (`run-path.md` asks for the checkout during collection and
-holds the round after it), so only the requirement changed.
+exact revisions are target inputs requested before or during collection, never
+review questions (decision 11 removed the review-question round itself; it
+was the only one while it existed).
 
 REQ-I-428 and REQ-F-548 are remapped in place rather than withdrawn: their
 identifiers and titles are link anchors (ADR-0021) and their subject is still
@@ -190,6 +189,21 @@ and drift checks. The stable-versus-dev channel sentence stays because
 Alternative considered: withdraw both records and add numbered replacements.
 Rejected because it breaks four existing links and re-numbers requirements
 whose subject did not change.
+
+### 11. Remove the startup round instead of trimming it (extension of 2026-12-16)
+
+The round mixed two decisions that are needed only in different cases: which
+model to run (only without a profile default or a configured model) and what
+the task is (only when the goal is not derivable). The review now derives both
+and asks at most one short question. The baseline is stated in one or two lines
+of the runbook's Task fulfillment section instead of being confirmed. Two
+contract tests, the acceptance prompt, and the documentation pinned the phrase
+"startup round"; tasks 8.1-8.3 move them together and owe a pressure run,
+because this is a skill-text change.
+
+Alternative considered: keep the round optional behind a profile flag.
+Rejected: the journal run shows the questionnaire is what the skill does with
+a complete merge request, so an opt-out flag would not be found.
 
 ## Risks / Trade-offs
 
