@@ -145,11 +145,34 @@ def test_review_draft_block_verifier_rejects_the_wrong_shapes(
         verify_draft_block(tmp_path, block)
 
 
+def test_review_runbook_checks_read_finding_list_and_previous_groups() -> None:
+    from tests.integration.gitlab.scripts import review_acceptance
+
+    runbook = (
+        "# mr-review\n\n## Target and verdict\n\n## Findings\n"
+        "### High: Unsafe SQL query\n\n### Low: Open file leak\n\n"
+        "## Previous findings\n"
+        "- new: unsafe shell call\n"
+        "- persisting: unsafe SQL query\n"
+        "- resolved: open file leak\n"
+        "- not reviewed: none\n\n"
+        "## Draft notes\n"
+    )
+    assert review_acceptance._finding_titles(runbook) == {
+        "Unsafe SQL query",
+        "Open file leak",
+    }
+    review_acceptance._compare_groups(runbook)
+    with pytest.raises(RuntimeError, match="lacks previous-finding groups"):
+        review_acceptance._compare_groups(
+            "## Previous findings\n- new: only a new finding\n\n## Draft notes\n"
+        )
+
+
 def test_review_runtime_manifest_pins_local_head_and_dependencies() -> None:
     import subprocess
 
     from tests.integration.gitlab.scripts import review_acceptance
-
     from tests.integration.gitlab.scripts.stand import ROOT
 
     manifest = json.loads(review_acceptance._runtime_manifest())

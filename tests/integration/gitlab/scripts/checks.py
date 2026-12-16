@@ -686,16 +686,15 @@ def run(stand: Stand, directory: Path, report: dict[str, Any], action: str) -> N
         )
         return
     if action == "review-live":
-        f = fixture(stand, directory)
+        review = load("gitlab_review_acceptance", APP / "scripts/review_acceptance.py")
+        f = review.fixture(stand, directory)
         write_json(directory / "fixture.json", f)
         report["coverage"] = {
             "status": "optional-live",
             "workflows": ["mr-review"],
             "mandatory_matrix_proven": False,
         }
-        report["live"] = load("gitlab_review_acceptance", APP / "scripts/review_acceptance.py").run(
-            stand, f, directory
-        )
+        report["live"] = review.run(stand, f, directory)
         return
     if action == "browser":
         report["coverage"] = {"status": "deferred-browser", "mandatory_matrix_proven": False}

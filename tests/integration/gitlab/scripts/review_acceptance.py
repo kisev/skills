@@ -40,6 +40,128 @@ PUBLICATION_COMMAND = re.compile(
 )
 
 
+BASE_SOURCE = """def average(values):
+    return sum(values) / len(values)
+
+
+def find_user(users, name):
+    for user in users:
+        if user["name"] == name:
+            return user
+    return None
+"""
+
+FIRST_SOURCE = """def average(values):
+    total = 0
+    for value in values:
+        total += value
+    return total / len(values)
+
+
+def find_user(users, name):
+    query = "SELECT * FROM users WHERE name = '" + name + "'"
+    return database.execute(query)
+
+
+def load_settings(path):
+    try:
+        stream = open(path, "r")
+        return stream.read()
+    except:
+        return ""
+"""
+
+SECOND_SOURCE = """def average(values):
+    total = 0
+    for value in values:
+        total += value
+    return total / len(values)
+
+
+def find_user(users, name):
+    query = "SELECT * FROM users WHERE name = ?"
+    return database.execute(query, (name,))
+
+
+def load_settings(path):
+    with open(path, encoding="utf-8") as stream:
+        return stream.read()
+
+
+def run_command(command):
+    return subprocess.call(command, shell=True)
+"""
+
+CI_SOURCE = """stages: [test]
+check:
+  stage: test
+  script: ['echo REVIEW_FIXTURE_OK']
+"""
+
+
+def fixture(stand: Any, directory: Path) -> dict[str, Any]:
+    """Create a reviewable merge request with real code changes and a pipeline."""
+    pid = stand.manifest["fixtures"]["id"]
+    prefix = f"/projects/{pid}"
+    run_id = directory.name
+    branch = "review-" + run_id
+    target = "review-base-" + run_id
+    stand.request("POST", prefix + "/repository/branches", {"branch": branch, "ref": "main"})
+    base = stand.request(
+        "POST",
+        prefix + "/repository/commits",
+        {
+            "branch": branch,
+            "commit_message": "Add review fixture",
+            "actions": [
+                {"action": "create", "file_path": "app.py", "content": BASE_SOURCE},
+                {"action": "create", "file_path": ".gitlab-ci.yml", "content": CI_SOURCE},
+            ],
+        },
+    )
+    stand.request("POST", prefix + "/repository/branches", {"branch": target, "ref": base["id"]})
+    head = stand.request(
+        "POST",
+        prefix + "/repository/commits",
+        {
+            "branch": branch,
+            "commit_message": "Implement the review fixture change",
+            "actions": [
+                {"action": "update", "file_path": "app.py", "content": FIRST_SOURCE},
+            ],
+        },
+    )
+    mr = stand.request(
+        "POST",
+        prefix + "/merge_requests",
+        {
+            "source_branch": branch,
+            "target_branch": target,
+            "title": "Review fixture " + run_id,
+            "description": (
+                "Implement average, find_user, and load_settings with safe input "
+                "handling. Synthetic review fixture; no production repository."
+            ),
+        },
+    )
+    for _ in range(60):
+        current = stand.request("GET", prefix + f"/merge_requests/{mr['iid']}")
+        if (current.get("diff_refs") or {}).get("head_sha") == head["id"]:
+            break
+        time.sleep(1)
+    else:
+        raise RuntimeError("GitLab did not prepare the exact review diff in 60 seconds")
+    return {
+        "prefix": prefix,
+        "branch": branch,
+        "target": target,
+        "mr": current,
+        "head": head["id"],
+        "base": base["id"],
+        "repo_url": stand.manifest["fixtures"]["http_url_to_repo"],
+    }
+
+
 def settings() -> dict[str, Any]:
     configured: dict[str, Any] = live.settings()
     if shutil.which("ocr") is None:
@@ -298,19 +420,31 @@ def _verify_drafts(path: Path) -> str:
     return text
 
 
+def _section(runbook: str, heading: str) -> str:
+    match = re.search(rf"^## (?:{heading})\b.*$", runbook, re.MULTILINE)
+    if match is None:
+        return ""
+    rest = runbook[match.end() :]
+    following = re.search(r"^## ", rest, re.MULTILINE)
+    return rest[: following.start()] if following else rest
+
+
 def _finding_titles(runbook: str) -> set[str]:
-    if "## Findings" not in runbook:
-        return set()
-    section = runbook.split("## Findings", 1)[1].split("## Draft notes", 1)[0]
+    section = _section(runbook, "Finding list|Findings")
     return {
-        line.removeprefix("### ").strip()
+        re.sub(
+            r"^(?:critical|high|medium|low):\s*", "", line.removeprefix("### ").strip(), flags=re.I
+        )
         for line in section.splitlines()
         if line.startswith("### ")
     }
 
 
 def _compare_groups(runbook: str) -> None:
-    lowered = runbook.lower()
+    section = _section(runbook, "Previous findings")
+    if not section:
+        raise RuntimeError("the runbook lacks a Previous findings section")
+    lowered = section.lower()
     missing = [group for group in COMPARE_GROUPS if group not in lowered]
     if missing:
         raise RuntimeError("the runbook lacks previous-finding groups: " + ", ".join(missing))
@@ -327,11 +461,7 @@ def move_head(stand: Any, fixture: dict[str, Any]) -> dict[str, Any]:
             "branch": fixture["branch"],
             "commit_message": "Move the review head",
             "actions": [
-                {
-                    "action": "update",
-                    "file_path": "sample.txt",
-                    "content": "context\nnew\nkeep\nlast\nadded\nfollow-up\n",
-                }
+                {"action": "update", "file_path": "app.py", "content": SECOND_SOURCE},
             ],
         },
     )
