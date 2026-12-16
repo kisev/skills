@@ -110,12 +110,9 @@ hygiene), mattermost-triage (weight hygiene), mr-prepare, release-prepare,
 release-review. Deleted: slides-prompts-prepare. Reworked strongly:
 spec-manage (into OpenSpec companions). Kept with details deferred: tdd,
 debugging, verification, code-simplify, code-explain (script broken in
-checkout), ast-grep (broken in checkout — needs repair decision), each with
-its own change. Every undecided component is tracked by its own placeholder
-change recording no decisions: `spec-task-prepare`, `spec-task-review`,
-`spec-task-triage`, `spec-taskmatic`, `spec-rtk`, `spec-skill-doctor`,
-`spec-asd-ste100`, and the twelve `spec-team-*` changes (the sprint pair
-combined into `spec-team-sprint` as a merge candidate). Cross-cutting known defects to fix: `__pycache__`
+checkout), ast-grep (broken in checkout — needs repair decision).
+Undecided components stay deferred until work on them starts.
+Cross-cutting known defects to fix: `__pycache__`
 in authored trees (mattermost, mattermost-triage, release-prepare, handoff),
 stale `.build` copies, sprint-close's undeclared collector dependency,
 jq/sha256sum missing from declared requirements.
@@ -130,18 +127,17 @@ is tracked as a fact in the charter's capability map.
 ### D10. OpenSpec change structure for this renegotiation
 
 One foundation change (this one) holds the treaty and the cross-cutting
-capabilities. Every component — every skill and every application — gets its
-own change that carries its verdict, its dossier facts, and its open
-questions; decided components record their decisions, undecided components
-record deferral and nothing else. Each component change drafts the
+capabilities. A component — every skill and every application — gets its
+own change when work on it starts; that change carries its verdict, its
+dossier facts, and its open questions; decided components record their
+decisions, undecided components record deferral and nothing else. Each
+component change drafts the
 exhaustive specification of its component when picked up. This is a
 deliberate rolling wave: capture now, refine by priority, implement by
 component.
 
 ## Risks / Trade-offs
 
-- \[Placeholder changes rot unnoticed] → the charter's capability map lists
-  them; a periodic release-time review of open changes keeps them honest.
 - \[Three-speed verification lets regressions through between sweeps] →
   failures found by speeds 2/3 must sediment into speed 1 regressions; that
   rule is the counterweight.
@@ -161,7 +157,7 @@ component.
    rewrite of gates and repository rules, family declarations.
 2. `agentomatic` Python rewrite with the adapter registry; retire the TS
    implementation only after behavioral parity.
-3. Component waves per the per-component `spec-*` changes.
+3. Component waves, one change per component opened when work on it starts.
 4. Legacy `specs/` migration and removal of `slides-prompts-prepare`.
    Rollback: each wave is a separately archivable change; the legacy tree is
    removed only after migration is verified.

@@ -38,20 +38,13 @@ content of OpenSpec in this repository.
   the legacy `specs/` tree is migrated; `spec-manage` is reworked into an
   OpenSpec companion skill family that maintains the generalization layer
   OpenSpec itself does not provide.
-- Component verdicts from the renegotiation are executed per component, one
-  change each: the core skill set (16 skills) is confirmed with named
-  reworks (`spec-agents-md` … `spec-release-review`); code-flow support
-  skills are kept with details deferred (`spec-tdd`, `spec-debugging`,
-  `spec-verification`, `spec-code-simplify`, `spec-code-explain`,
-  `spec-ast-grep`); every undecided component has its own placeholder change
-  recording no decisions yet (`spec-task-prepare`, `spec-task-review`,
-  `spec-task-triage`, `spec-taskmatic`, `spec-rtk`, `spec-skill-doctor`,
-  `spec-asd-ste100`, and the twelve `spec-team-*` changes);
-  `spec-manage` becomes the OpenSpec companion family
-  (`rework-spec-manage`); the applications are reworked under their own
-  changes (`spec-memomatic`, `spec-skillmate`, `spec-reviewmatic`,
-  `spec-shopmatic`); `slides-prompts-prepare` is deleted (a task in this
-  change).
+- Component verdicts from the renegotiation are executed per component, in
+  a change opened when work on that component starts: the core skill set
+  (16 skills) is confirmed with named reworks; code-flow support skills are
+  kept with details deferred; undecided components remain deferred until
+  picked up; `spec-manage` becomes the OpenSpec companion family; the
+  applications are reworked under their own changes;
+  `slides-prompts-prepare` is deleted (a task in this change).
 - The repository stays a monorepo; splitting is deferred until the shape
   stabilizes.
 

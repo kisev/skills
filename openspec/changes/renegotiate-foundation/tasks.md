@@ -53,10 +53,9 @@
 
 ## Workflow follow-up
 
-- The per-component backlog: every skill and application has its own change
-  (`spec-*` per component, `rework-spec-manage`); each delivers its
-  component's exhaustive specification and executes the decisions recorded
-  in its proposal.
+- The per-component backlog: each skill and application gets a change when
+  work on it starts; each delivers its component's exhaustive specification
+  and executes the decisions recorded in its proposal.
 - After the component waves land, run the speed-2 release sweep over the
   whole catalog before archiving this change.
 - Archiving this change syncs the six foundation specs into
