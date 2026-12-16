@@ -24,6 +24,7 @@ import json
 import os
 import re
 import secrets
+import shlex
 import shutil
 import subprocess
 import time
@@ -70,8 +71,6 @@ FAMILY_TASKS: dict[str, list[str]] = {
         "-m",
         "tests.integration.gitlab.scripts.stand",
         "live",
-        "--compose",
-        "docker-compose",
     ],
     "mattermost-live": [
         "mise",
@@ -81,8 +80,6 @@ FAMILY_TASKS: dict[str, list[str]] = {
         "-m",
         "tests.integration.mattermost.scripts.stand",
         "live",
-        "--compose",
-        "docker-compose",
     ],
     "gitlab-review-live": [
         "mise",
@@ -97,10 +94,18 @@ FAMILY_TASKS: dict[str, list[str]] = {
         "-m",
         "tests.integration.gitlab.scripts.stand",
         "review-live",
-        "--compose",
-        "docker-compose",
     ],
 }
+
+
+def compose_arguments() -> list[str]:
+    """The configured Compose CLI, mirroring the task graph's COMPOSE variable."""
+    return shlex.split(os.environ.get("COMPOSE", "docker-compose"))
+
+
+def family_command(family: str) -> list[str]:
+    return [*FAMILY_TASKS[family], "--compose", *compose_arguments()]
+
 
 FAMILY_REPORTS: dict[str, Path] = {
     "gitlab-live": GITLAB_REPORTS / "latest.json",
@@ -313,7 +318,7 @@ def run_family(
     family_started = time.monotonic()
     try:
         completed = subprocess.run(
-            FAMILY_TASKS[family],
+            family_command(family),
             cwd=ROOT,
             env=family_environment(configured),
             timeout=configured["timeout_seconds"],

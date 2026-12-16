@@ -30,6 +30,17 @@ def test_registry_partitions_the_skill_inventory() -> None:
     assert all(reason.strip() for reason in probes.SKIPS.values())
 
 
+def test_family_commands_use_the_configured_compose_cli(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("COMPOSE", raising=False)
+    assert acceptance.family_command("gitlab-review-live")[-2:] == ["--compose", "docker-compose"]
+    monkeypatch.setenv("COMPOSE", "docker compose")
+    command = acceptance.family_command("gitlab-review-live")
+    assert command[-3:] == ["--compose", "docker", "compose"]
+    assert command[command.index("--compose") - 1] == "review-live"
+
+
 def test_probe_specs_are_formattable_and_minimal() -> None:
     artifact = Path("/tmp/unused/artifact.md")
     answer = Path("/tmp/unused/answer.json")
