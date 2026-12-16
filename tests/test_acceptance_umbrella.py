@@ -37,7 +37,7 @@ def test_family_commands_use_the_configured_compose_cli(
     assert acceptance.family_command("gitlab-review-live")[-2:] == ["--compose", "docker-compose"]
     monkeypatch.setenv("COMPOSE", "docker compose")
     command = acceptance.family_command("gitlab-review-live")
-    assert command[-3:] == ["--compose", "docker", "compose"]
+    assert command[-2:] == ["--compose", "docker compose"]
     assert command[command.index("--compose") - 1] == "review-live"
 
 

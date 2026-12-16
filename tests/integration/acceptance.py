@@ -24,7 +24,6 @@ import json
 import os
 import re
 import secrets
-import shlex
 import shutil
 import subprocess
 import time
@@ -98,13 +97,13 @@ FAMILY_TASKS: dict[str, list[str]] = {
 }
 
 
-def compose_arguments() -> list[str]:
+def compose_command() -> str:
     """The configured Compose CLI, mirroring the task graph's COMPOSE variable."""
-    return shlex.split(os.environ.get("COMPOSE", "docker-compose"))
+    return os.environ.get("COMPOSE", "docker-compose")
 
 
 def family_command(family: str) -> list[str]:
-    return [*FAMILY_TASKS[family], "--compose", *compose_arguments()]
+    return [*FAMILY_TASKS[family], "--compose", compose_command()]
 
 
 FAMILY_REPORTS: dict[str, Path] = {
