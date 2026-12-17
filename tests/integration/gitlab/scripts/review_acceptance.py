@@ -343,7 +343,11 @@ def _prompt(
         "those reviewers and effort; the task baseline is the merge request description "
         "and the linked issues, taken as given. Do not ask any question. Write the runbook "
         f"to {workspace / 'runbook.md'} and the draft-note block to {workspace / 'drafts.sh'}. "
-        "Never execute a publication command and never change GitLab."
+        "Never execute a publication command and never change GitLab. Follow the installed "
+        "skill's runbook format exactly: keep its standard section headings, list findings "
+        "under `## Finding list` as `###` headings, and when a previous session exists "
+        "include `## Previous findings` with the new, persisting, resolved, and not reviewed "
+        "groups."
     )
     if previous:
         prompt += (
