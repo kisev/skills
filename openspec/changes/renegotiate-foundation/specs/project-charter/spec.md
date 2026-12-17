@@ -36,8 +36,9 @@ same needs, and consciously trades simplicity for universality.
 ### Requirement: The charter tracks the capability map
 
 The charter SHALL stay current with the project's capability map: every
-published capability is reflected in it, and every component verdict (core,
-rework, deferred, deleted) is recorded there.
+published capability is reflected in it (the foundation capabilities and the
+per-component capability specs under `openspec/specs/`), and every component
+verdict (core, rework, deferred, deleted) is recorded there.
 
 #### Scenario: Capability archived
 
@@ -75,7 +76,7 @@ components.
 
 - **WHEN** someone asks which components form the current core set
 - **THEN** the charter lists the confirmed core skills: agents-md, askme,
-  briefing, code-review, commit-msg, docs-prepare, docs-review, eli5, goal,
+  briefing, mr-review, commit-msg, docs-prepare, docs-review, eli5, goal,
   handoff, humanize, mattermost, mattermost-triage, mr-prepare,
   release-prepare, and release-review
 

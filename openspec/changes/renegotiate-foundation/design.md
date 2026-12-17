@@ -74,10 +74,12 @@ cancelled. Every existing gate/preflight mechanism must justify itself
 against 80/20 or shrink. Alternative (per-class bars only) deferred: bars
 may emerge later from the three-speed model in practice.
 
-### D5. Distribution: agentomatic as the single installer
+### D5. Distribution: one Python installer-configurator
 
-Python rewrite with a host-adapter registry modeled on OpenSpec's
-command-generation architecture (one content model, \~50-line adapters).
+The Python installer-configurator (named `skillmate` in the executed
+component change because the PyPI name `agentomatic` was taken) has a
+host-adapter registry modeled on OpenSpec's command-generation architecture
+(one content model, \~50-line adapters).
 Existing strengths are kept: preview, confirmation digest, ownership
 manifests, drift preservation. The external `skills` CLI and the Pages
 channel stop being the primary path. Alternative (stay on the external CLI)
@@ -96,10 +98,10 @@ capability map, cross-cutting decisions) on top of per-capability specs.
 ### D7. Stack: Python everywhere except open questions
 
 Runtime logic and standalone apps are Python with declared dependencies
-(`agentomatic`, `taskmatic`, `memomatic` ports; `reviewmatic` and
-`shopmatic` reworks). Stdlib-only remains the rule for scripts inside
-portable archives. This reverses the earlier "agentomatic stays TS"
-decision. The documentation site's stack is an open question.
+(`skillmate`, `reviewmatic`, `shopmatic`; `taskmatic` and `memomatic` ports
+happen in their own component changes). Stdlib-only remains the rule for
+scripts inside portable archives. The documentation site is the build-only
+Astro exception recorded in D11.
 
 ### D8. Component verdicts
 

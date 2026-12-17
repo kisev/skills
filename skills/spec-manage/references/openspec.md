@@ -8,6 +8,7 @@ Apply this map only when the target project uses OpenSpec (`openspec/` exists); 
 - This skill's only writes inside `openspec/` are ADR journal files under `openspec/decisions/` (below). Everything else this map provides is interview, analysis, audit, or a prepared change handed back to OpenSpec's own flow.
 - `openspec/decisions/` is not an OpenSpec artifact: their validators scan `specs/` and `changes/` only. After the first journal writes, run the project's own structural check (for example `openspec validate --all`) and report it `passed` or `failed` as ordinary evidence.
 - Our canonical-tree contracts never attach to `openspec/`: the 19-file skeleton, `REQ-*` requirement IDs, append-only `specs/` lifecycle records, and the declared canonical language are rules for our trees, not theirs.
+- Onboarding an existing project into OpenSpec and keeping its generalization layer current (charter mission, principles, capability map, cross-cutting decisions) are offered as ordinary OpenSpec changes; this skill shapes their content and never writes a parallel tree.
 
 | Service | Target artifacts | Rule |
 | - | - | - |
