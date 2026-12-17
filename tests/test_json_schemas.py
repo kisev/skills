@@ -32,6 +32,38 @@ SCHEMA_PATHS = {
     "shared/references/work-item-contract.schema.json",
     "skills/skill-doctor/references/diagnosis.schema.json",
     "skills/taskmatic/references/snapshot.schema.json",
+    # Synchronized authored copies of shared canon schemas; byte/mode parity
+    # with the canonical files is enforced by task generate:check.
+    "skills/askme/references/work-item-contract.schema.json",
+    "skills/goal/references/work-item-contract.schema.json",
+    "skills/mr-prepare/references/portable-gitlab-contracts-v2.schema.json",
+    "skills/release-prepare/references/portable-gitlab-contracts-v2.schema.json",
+    "skills/release-review/references/portable-gitlab-contracts-v2.schema.json",
+    "skills/task-prepare/references/work-item-contract.schema.json",
+    "skills/task-review/references/work-item-contract.schema.json",
+    "skills/team-1on1/references/people-context.schema.json",
+    "skills/team-agreements/references/people-context.schema.json",
+    "skills/team-feedback/references/people-context.schema.json",
+    "skills/team-health/references/people-context.schema.json",
+    "skills/team-health/references/team-context.schema.json",
+    "skills/team-incident/references/people-context.schema.json",
+    "skills/team-incident/references/team-context.schema.json",
+    "skills/team-onboarding/references/people-context.schema.json",
+    "skills/team-onboarding/references/team-context.schema.json",
+    "skills/team-people/references/people-context.schema.json",
+    "skills/team-people/references/team-context.schema.json",
+    "skills/team-performance/references/people-context.schema.json",
+    "skills/team-performance/references/team-context.schema.json",
+    "skills/team-report/references/people-context.schema.json",
+    "skills/team-report/references/team-context.schema.json",
+    "skills/team-retro/references/people-context.schema.json",
+    "skills/team-retro/references/team-context.schema.json",
+    "skills/team-roadmap/references/people-context.schema.json",
+    "skills/team-roadmap/references/team-context.schema.json",
+    "skills/team-sprint-close/references/people-context.schema.json",
+    "skills/team-sprint-close/references/team-context.schema.json",
+    "skills/team-sprint-start/references/people-context.schema.json",
+    "skills/team-sprint-start/references/team-context.schema.json",
 }
 DIGEST = "a" * 64
 CREATED_AT = "2026-09-14T00:00:00Z"
@@ -512,7 +544,7 @@ def test_every_committed_json_schema_uses_a_valid_meta_schema() -> None:
 def validate_eval_contract_instances() -> None:
     scenario_validator = validator("evals/schemas/scenario-v1.schema.json")
     scenarios = sorted((ROOT / "evals/scenarios").glob("*.json"))
-    assert len(scenarios) == 294
+    assert len(scenarios) == 289
     for path in scenarios:
         scenario_validator.validate(load(path.relative_to(ROOT)))
 

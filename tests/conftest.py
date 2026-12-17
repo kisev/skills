@@ -9,6 +9,9 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 
+# Tests must not leave bytecode caches inside the self-sufficient authored skill trees.
+sys.dont_write_bytecode = True
+
 
 def pytest_sessionstart() -> None:
     if not (ROOT / ".build/skills").is_dir():
