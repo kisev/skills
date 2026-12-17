@@ -24,3 +24,6 @@ Apply `references/clarity-rules.md` for the rewrite-preservation rules.
 Apply `references/writing-for-agents.md` for wording rules and pointers.
 
 Apply `references/work-item-contract.md` for the work-item contract.
+
+Apply `references/necessity-doctrine.md` for shared necessity and completion
+doctrine.

@@ -245,7 +245,7 @@ WORKFLOW_CONTRACTS = {
         "strictly read-only",
         "work-item/v1",
         "do not create or modify files",
-        "do not simulate self-review",
+        "optional independent premortem",
         "at or below 4000 characters",
     ),
     "code-explain": (
@@ -590,13 +590,25 @@ class PortableSkillValidationTests(unittest.TestCase):
         for phrase in (
             "at or below 4000 characters",
             "structured Markdown rather than JSON",
-            "premortem status is `skipped`",
-            "it is `completed`",
+            "references/necessity-doctrine.md",
             "Do not declare complete",
             "propose splitting",
         ):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, text)
+        doctrine = " ".join(
+            (ROOT / "shared/references/necessity-doctrine.md").read_text(encoding="utf-8").split()
+        )
+        for phrase in (
+            "at most three findings",
+            "proposed_wording_change",
+            "accepts or rejects every proposal with a non-empty reason",
+            "`skipped`",
+            "`completed`",
+            "never simulate self-review",
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, doctrine)
 
     def test_python_runtime_is_exactly_materialized_for_each_runner(self) -> None:
         manifest = json.loads((ROOT / "shared/manifest.json").read_text(encoding="utf-8"))

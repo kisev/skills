@@ -87,6 +87,33 @@ def test_askme_repeated_invocations_preserve_topic_agreements() -> None:
         assert marker in normalized, marker
 
 
+def test_askme_workflow_matches_shared_canon_alignment() -> None:
+    workflow = (ROOT / "skills/askme/references/workflow.md").read_text(encoding="utf-8")
+    normalized = " ".join(workflow.split())
+    assert "the prerequisite precedes its dependents" in normalized
+    assert "independent questions are not serialized behind it" in normalized
+    assert "ask the prerequisite alone" not in normalized
+    assert "Composition Protocol" not in workflow
+    assert "## Necessity before implementation choices" not in workflow
+    assert "safety and confirmation > explicit user request > pipeline > layering" not in workflow
+    assert "ask one bounded question to resolve whether the interview is explicit or internal" in (
+        normalized
+    )
+    assert "stop only if the user leaves the mode unresolved" in normalized
+    assert "follow the optional independent premortem in `references/necessity-doctrine.md`" in (
+        normalized
+    )
+    guidelines = (ROOT / "shared/references/question-guidelines.md").read_text(encoding="utf-8")
+    assert "safety and confirmation > explicit user request > pipeline > layering" in " ".join(
+        guidelines.split()
+    )
+    for path in sorted((ROOT / "skills").glob("*/references/workflow.md")):
+        local = " ".join(path.read_text(encoding="utf-8").split())
+        assert (
+            "safety and confirmation > explicit user request > pipeline > layering" not in local
+        ), path
+
+
 def test_spec_and_docs_skills_own_post_change_triggers() -> None:
     for name in ("spec-manage", "docs-prepare"):
         entrypoint = (ROOT / "skills" / name / "SKILL.source.md").read_text(encoding="utf-8")
@@ -350,7 +377,7 @@ def test_workflow_references_retain_non_abbreviated_safety_contracts() -> None:
             "merge/pull-request",
             "resulting diff",
         ),
-        "askme": ("**Proposed task**", "current frontier", "never simulated self-review"),
+        "askme": ("**Proposed task**", "current frontier", "optional independent premortem"),
         "ast-grep": (
             "--dry-run",
             "rolls back replaced files",

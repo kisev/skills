@@ -8,7 +8,7 @@ The goal is an assignment for an LLM agent. A human-facing work item, a local ta
 
 First investigate available facts: the user's request, open files, repository state, available checks, and explicitly named constraints. Do not present an assumption as a fact; place unknowns in `unresolved_questions` or a blocker. Ask through native Question only questions whose answers change the problem, outcome, scope, acceptance criteria, dependency, safety, or stop condition. If facts are sufficient, ask no questions.
 
-For a complex task or explicit request, perform one optional independent premortem before the final wording: at most three risks with probability, impact, and a proposed wording correction. The premortem agent does not edit the item; the primary agent decides each risk. If an independent agent is unavailable, premortem status is `skipped`; after an independent pass, it is `completed`. Do not simulate self-review.
+For a complex task or an explicit request, follow the optional independent premortem in `references/necessity-doctrine.md`.
 
 ## Output Contract
 

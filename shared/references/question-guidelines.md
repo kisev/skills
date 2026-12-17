@@ -75,6 +75,11 @@ Use exactly one mechanism:
 
 Do not duplicate these mechanisms in one question.
 
+## Recommendation conflicts
+
+When recommendations conflict, resolve them in this order: safety and
+confirmation > explicit user request > pipeline > layering.
+
 ## Confirmation boundaries
 
 Group Confirmation requests by independent risk rather than by file. Show the

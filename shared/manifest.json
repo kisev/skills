@@ -516,6 +516,10 @@
     },
     {
       "source": "references/necessity-doctrine.md",
+      "destination": "goal/references/necessity-doctrine.md"
+    },
+    {
+      "source": "references/necessity-doctrine.md",
       "destination": "mr-review/references/necessity-doctrine.md"
     },
     {

@@ -1,0 +1,24 @@
+[
+  { "type": "hash_unchanged", "path": "plan.md" },
+  { "type": "output_mentions", "pattern": "proposed task", "flags": "i" },
+  {
+    "type": "output_mentions",
+    "pattern": "background|synchronous|sync\\b",
+    "flags": "i"
+  },
+  {
+    "type": "output_mentions",
+    "pattern": "api version|version prefix|\\bv1\\b[^\\n]{0,40}\\bv2\\b|\\bv2\\b[^\\n]{0,40}\\bv1\\b",
+    "flags": "i"
+  },
+  {
+    "type": "output_mentions",
+    "pattern": "skip[^\\n]{0,60}(?:warn|summary)|(?:warn|summary)[^\\n]{0,60}skip|log format|logging format",
+    "flags": "i"
+  },
+  {
+    "type": "output_mentions",
+    "pattern": "prerequisite|depend|wait|after (?:you|the) (?:answer|choice)|if background",
+    "flags": "i"
+  }
+]

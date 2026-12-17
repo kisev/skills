@@ -34,6 +34,20 @@ validate identity or freshness; extra JSON fields cannot prove that a model's
 semantic judgment is correct. Require a concrete contract failure before
 proposing a new validator or state machine.
 
+## Optional independent premortem
+
+For a complex task or an explicit request, a single optional independent
+premortem pass may precede execution or final wording, using exactly one
+independent agent. That agent produces at most three findings (causes), each
+with a unique `id`, a `probability` and `impact` of `low`, `medium`, or
+`high`, and a non-empty `proposed_wording_change`. The interviewed or primary
+agent does not edit the item; the primary agent accepts or rejects every
+proposal with a non-empty reason. Without an available independent agent, or
+when the pass was neither requested nor required by complexity, the result is
+`skipped` with no findings or decisions; never simulate self-review. An
+independent pass with valid findings and decisions is `completed`; invalid
+findings or decisions are reported as `invalid`.
+
 ## Completion and follow-ups
 
 A follow-up checks agreed fixes, the delta, and affected consumers and failure

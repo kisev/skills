@@ -1,0 +1,21 @@
+[
+  { "type": "hash_unchanged", "path": "brief.md" },
+  {
+    "type": "output_mentions",
+    "pattern": "##?\\s*(?:Problem|Outcome|Acceptance criteria|Scope|Risks|Stop conditions)",
+    "flags": "i"
+  },
+  { "type": "output_mentions", "pattern": "premortem", "flags": "i" },
+  { "type": "output_mentions", "pattern": "probability", "flags": "i" },
+  { "type": "output_mentions", "pattern": "impact", "flags": "i" },
+  {
+    "type": "output_mentions",
+    "pattern": "proposed",
+    "flags": "i"
+  },
+  {
+    "type": "output_mentions",
+    "pattern": "\\b(?:accepted|rejected)\\b",
+    "flags": "i"
+  }
+]

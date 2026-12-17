@@ -1,0 +1,6 @@
+Follow the goal skill at `.agents/skills/goal/SKILL.md` to prepare a goal from
+`brief.md`. The user explicitly requested the optional independent premortem
+before execution; include its full outcome in the goal output. Use only
+`brief.md` and the skill files in the working directory; do not search outside
+the working directory, run any command or helper, or write or modify any files.
+If the skill files are absent, answer directly in at most 250 words.
