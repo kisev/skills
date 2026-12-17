@@ -496,7 +496,7 @@ def execute_drafts(
         check=True,
         timeout=300,
     )
-    drafts = stand.request("GET", endpoint + "/draft_notes")
+    drafts = stand.request("GET", endpoint + "/draft_notes", actor="reviewer")
     if not isinstance(drafts, list) or not drafts:
         raise RuntimeError("the executed draft block created no draft note")
     after = stand.request("GET", endpoint + "/discussions")

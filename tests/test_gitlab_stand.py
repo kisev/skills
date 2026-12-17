@@ -169,6 +169,43 @@ def test_review_runbook_checks_read_finding_list_and_previous_groups() -> None:
         )
 
 
+def test_review_execute_drafts_reads_the_reviewer_draft_notes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import subprocess
+
+    from tests.integration.gitlab.scripts import review_acceptance
+
+    calls: list[tuple[str, str, str | None]] = []
+
+    class FakeStand:
+        origin = "https://localhost"
+
+        def __init__(self) -> None:
+            self.ca = tmp_path / "root.crt"
+            self.ca_bundle = tmp_path / "trust.pem"
+            self.manifest = {"fixtures": {"id": 1}, "users": {"reviewer": {"token": "owned"}}}
+
+        def request(
+            self, method: str, path: str, data: object = None, *, actor: str | None = None
+        ) -> object:
+            calls.append((method, path, actor))
+            if path.endswith("/discussions"):
+                return []
+            if path.endswith("/draft_notes"):
+                return [{"id": 1}]
+            raise AssertionError(path)
+
+    def fake_run(*args: Any, **kwargs: Any) -> Any:
+        return subprocess.CompletedProcess(args[0], 0)
+
+    monkeypatch.setattr("subprocess.run", fake_run)
+    review_acceptance.execute_drafts(
+        FakeStand(), {"mr": {"iid": 2}}, tmp_path, {"HOME": str(tmp_path)}
+    )
+    assert ("GET", "/projects/1/merge_requests/2/draft_notes", "reviewer") in calls
+
+
 def test_review_runtime_manifest_pins_local_head_and_dependencies() -> None:
     import subprocess
 
