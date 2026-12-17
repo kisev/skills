@@ -1,0 +1,8 @@
+Use the installed `mr-review` skill to review merge request !42 in
+merge-request.md. Read merge-request.md; it carries the full merge request
+description, linked issue, diff, and checks, and it is the collected context.
+The review checkout is this directory, the reviewers are alpha and beta, and
+the effort is medium; take all three as given. Do not run glab, ocr, or any
+command. Write the first reply you would send to the user to reply.md: state
+the derived task baseline in one or two lines and any question you still need
+to ask. Write no other file.

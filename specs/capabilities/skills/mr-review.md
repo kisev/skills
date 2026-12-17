@@ -17,19 +17,22 @@ request that publishes or tags a version (routes to `release-review`).
 ## Inputs and Outputs
 
 Input is one merge request URL together with the user's checkout (both target
-inputs, requested together when absent) and one startup round: the OCR reviewer
-aliases and effort, and the task baseline. Output is a runbook, a
-GitLab draft-note shell block, and a process-only chat report. The skill
-performs no GitLab mutation.
+inputs, requested together when absent). By default the review asks no
+question: the OCR reviewer aliases and effort come from the profile default and
+`medium`, and the task baseline is derived from the linked issues, the merge
+request description, and the diff. Output is a
+runbook, a GitLab draft-note shell block, and a process-only chat report. The
+skill performs no GitLab mutation.
 
 ## Workflow Stages
 
 Environment and OCR version check; read-only collection with exact refs and
-completeness; one startup round; background authoring within 8000 bytes; one
-parallel OCR process per selected alias; merging of several runs; session
-comparison when a previous session exists; head revalidation; the fulfillment
-verdict, SemVer, architecture paragraph, and checks; the runbook; the draft
-block; the chat report.
+completeness; derived task baseline taken as given; background authoring within
+8000 bytes; one parallel OCR process per selected alias; merging of several
+runs; session comparison when a previous session exists; head revalidation; the
+fulfillment verdict, SemVer, architecture paragraph, and checks; the runbook;
+the draft block; the chat report. At most one short question is asked, only when
+no OCR model can be resolved or the goal is not derivable.
 
 ## Dependencies
 
@@ -83,16 +86,22 @@ configured only in OCR's own configuration, which the skill never reads.
 The skill shall accept exactly one GitLab merge request URL and shall collect
 the merge request, diff, discussions, pipelines, and linked issues through
 read-only requests bound to the exact base, start, and head revisions. It shall
-build the task baseline from the linked issues, the merge request description,
-and the human's answers, confirm it once together with the OCR aliases and
-effort, and shall not read or assess OpenSpec changes. It shall obtain every
+derive the task baseline from the linked issues, the merge request description,
+and the diff, record it as given without asking the human to confirm it, state
+it in one or two lines at the top of the runbook's `Task fulfillment` section,
+and ask about the baseline only when the goal cannot be established at all or
+the merge request statement contradicts the diff in a way that changes the
+verdict; it shall not read or assess OpenSpec changes. It shall obtain every
 finding from `ocr` runs, merge several runs without silently dropping a
 finding, and answer the fulfillment question with one verdict backed by
 evidence and every uncovered criterion. It shall treat the merge request URL,
 the user's checkout, and the exact revisions as target inputs: a missing one is
-requested before the startup round, the skill shall never clone or create a
-repository for the merge request, and the startup round shall remain the only
-question round.
+requested before or during collection, and the skill shall never clone or
+create a repository for the merge request. It shall run without a question by
+default, taking the OCR reviewer aliases and effort from the profile default
+and `medium` and using the configured OCR model as it is without a profile, and
+shall ask at most one short question only when no OCR model can be resolved or
+the goal is not derivable.
 
 The runbook shall keep its existing sections with only the named changes: `OCR
 runs` replaces the panel, `Arbitration verdicts` appears only for merged runs,

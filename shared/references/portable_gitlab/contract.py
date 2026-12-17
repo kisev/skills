@@ -1677,6 +1677,10 @@ def validate_v2_artifact(value: dict[str, Any], kind: str) -> None:
     if not _iso_format_is_valid(cast("str", envelope["created_at"])):
         raise WorkflowError("artifact timestamp is schema-invalid")
     payload = cast("dict[str, Any]", envelope["payload"])
+    if kind in {"evidence_snapshot", "release_inventory", "publication_plan"}:
+        profile = payload.get("profile")
+        if not isinstance(profile, str) or profile not in PROFILES:
+            raise WorkflowError("unknown workflow profile")
     if kind == "evidence_snapshot":
         exact_keys(
             payload,

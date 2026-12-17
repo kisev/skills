@@ -15,7 +15,7 @@ changes. Empty sections are omitted.
 | - | - |
 | Header | `mr-review: <skill version> · contract: <version>` |
 | Target and verdict | merge request, role, the fulfillment verdict with its reason, technical and process blockers |
-| Task fulfillment | solved, partially, or not solved; the evidence; every uncovered acceptance criterion |
+| Task fulfillment | the derived task baseline in one or two lines as given, then solved, partially, or not solved; the evidence; every uncovered acceptance criterion |
 | OCR runs | each run with alias, provider, model, and effort, parallel or serial, duration, exit code, and finding count |
 | Arbitration verdicts | only when several runs were merged: duplicates, conflicting severities, and every recorded reason |
 | Previous findings | only with a previous session: current findings grouped as new, persisting, resolved, or not reviewed |

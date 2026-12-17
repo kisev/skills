@@ -284,7 +284,9 @@ def test_mr_review_is_the_ocr_engine_contract() -> None:
     assert "OpenCodeReview" in normalized
     assert "1.13.6" in normalized
     assert "only review engine" in normalized or "the only engine" in normalized
-    assert "startup round" in normalized
+    assert "runs without asking anything" in normalized
+    assert "run with no question at all" in normalized
+    assert "taken as given" in normalized
     assert "There is no clean-versus-incremental question" in normalized
     assert "never hunts for defects" in normalized
     assert "never adds a finding" in " ".join(panel.split())

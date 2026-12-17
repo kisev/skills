@@ -46,9 +46,9 @@ pass `--yes` or export `ACCEPT_EXPENSIVE=1`.
 - `gitlab-review-live` (`mr-review`): the full review on the disposable
   local GitLab stand through the opencode host. It provisions a project and
   a merge request with a real diff, checks the skill out at the exact
-  reviewed revisions, seeds the startup answers in the prompt, records the
-  runbook and the draft block, moves the head and reviews again to exercise
-  `ocr session compare`, then executes the draft block (draft notes only,
+  reviewed revisions, states the reviewers and effort as given in the prompt,
+  records the runbook and the draft block, moves the head and reviews again to
+  exercise `ocr session compare`, then executes the draft block (draft notes only,
   never a publish) and deletes the fixture. The family is skipped with the
   exact reason when the stand, `ocr`, or the two reviewer aliases are absent.
 - `behavior-probe` (34 skills): a minimal live run per skill — the probe

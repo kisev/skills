@@ -57,9 +57,9 @@
 
 ## 8. No startup round (skill-fixes journal, 2026-12-15)
 
-- [ ] 8.1 Replace the startup round in `skills/mr-review/SKILL.source.md`, `references/run-path.md`, `session-modes.md`, `context-package.md`, `workflow.md`, and `output-format.md` with the no-round rule and the derived baseline; verify `apps/reviewmatic/tests/test_skill_contract.py` and `tests/test_skill_contracts.py` pin the new rule instead of the phrase "startup round"
-- [ ] 8.2 Stop seeding startup answers in `tests/integration/gitlab/scripts/review_acceptance.py` and state reviewers and effort as given; update `docs/reference/mr-review.md`, `docs/reference/skill-catalog.md`, `docs/how-to/skill-acceptance.md`, `docs/reviewmatic-test-matrix.md`, `specs/capabilities/skills/mr-review.md`, and their Russian mirrors; verify `task docs:check` and `task locale:check`
-- [ ] 8.3 Add a live scenario whose prompt names a merge request with a full description and asserts that the reply asks no question and states the derived baseline; run five guided and five no-guidance repeats, read the matches manually, and record the result
+- [x] 8.1 Replace the startup round in `skills/mr-review/SKILL.source.md`, `references/run-path.md`, `session-modes.md`, `context-package.md`, `workflow.md`, and `output-format.md` with the no-round rule and the derived baseline; verify `apps/reviewmatic/tests/test_skill_contract.py` and `tests/test_skill_contracts.py` pin the new rule instead of the phrase "startup round"
+- [x] 8.2 Stop seeding startup answers in `tests/integration/gitlab/scripts/review_acceptance.py` and state reviewers and effort as given; update `docs/reference/mr-review.md`, `docs/reference/skill-catalog.md`, `docs/how-to/skill-acceptance.md`, `docs/reviewmatic-test-matrix.md`, `specs/capabilities/skills/mr-review.md`, and their Russian mirrors; verify `task docs:check` and `task locale:check`
+- [x] 8.3 Add a live scenario whose prompt names a merge request with a full description and asserts that the reply asks no question and states the derived baseline; run five guided and five no-guidance repeats, read the matches manually, and record the result
 
 ## Workflow follow-up
 
@@ -179,3 +179,32 @@
     only the recorded environmental failures (917 passed, 14 dev-environment
     secondary-worktree errors, and 8 handoff/memomatic/people/state failures
     from umask 002), none in these files.
+
+- 2026-12-17, no startup round (tasks 8.1-8.3): the six mr-review skill files
+  now run without a question by default, derive the baseline from the linked
+  issues, merge request description, and diff, state it in one or two lines at
+  the top of `Task fulfillment`, and allow at most one short question only
+  when no OCR model resolves or the goal is not derivable or contradicting;
+  `test_the_no_round_rule_and_derived_baseline` and
+  `test_checkout_and_revisions_are_target_inputs` in
+  `apps/reviewmatic/tests/test_skill_contract.py`, and
+  `test_mr_review_is_the_ocr_engine_contract` in
+  `tests/test_skill_contracts.py`, pin the new rule. The acceptance prompt
+  states reviewers and effort as given, and the reference, catalog, acceptance,
+  test-matrix, spec, and docs-site example pages and their Russian mirrors say
+  the same. New scenario `evals/live/mr-review-baseline/` prompts a named merge
+  request with a full description and asserts no question mark and the derived
+  baseline; `task live:preflight` passed; five guided and five no-guidance
+  repeats on ccr all passed 10/10 with replies read manually and recorded under
+  `/tmp/opencode/mr-review-hardening-8/`: all ten state the derived baseline
+  and ask no question, so both sides comply and the scenario stays a regression
+  pin with a recorded null result. Checks: `task generate:check`,
+  `task docs:check`, `task locale:check`, `task skills:lint`, targeted pytest
+  for both skill contract suites (83 passed), and `task live:preflight` are
+  green. Verification also found that artifact validation accepted an arbitrary
+  workflow profile string: `validate_v2_artifact` now rejects unknown profiles
+  on evidence, release inventory, and publication artifacts, with
+  `test_retired_gitlab_v2_surfaces_are_rejected` in `tests/test_json_schemas.py`
+  covering retired profiles, kinds, fields, and the local scope;
+  `tests/test_json_schemas.py` and `tests/test_application_workflows.py` passed
+  (87 passed).

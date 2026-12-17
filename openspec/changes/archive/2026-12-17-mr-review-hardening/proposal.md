@@ -67,7 +67,7 @@ not missing review features.
   titles, which ADR-0021 links by anchor: REQ-I-428 names the
   `reviewmatic runtime-info` pin check, the environment-contract requirement
   REQ-F-566 instead of the unrelated REQ-F-549, and `task
-reviewmatic:smoke`; REQ-F-548 verifies the draft-note block and the
+  reviewmatic:smoke`; REQ-F-548 verifies the draft-note block and the
   `review-live` family instead of the retired runtime's publication,
   refresh, and drift checks.
 - Point the `verification` and `task-triage` skill texts and the skill
@@ -112,14 +112,16 @@ contract. There is no migration step.
   `task generate`.
 - Tests: `tests/test_json_schemas.py`, `tests/test_distribution.py`,
   `tests/test_skill_contracts.py`, `apps/reviewmatic/tests/test_skill_contract.py`,
-  `evals/live/mr-review-untrusted/`, `evals/live/profiles/`,
-  `scripts/live_runner.py`, `tests/test_live_runner.py`.
+  `evals/live/mr-review-untrusted/`, `evals/live/mr-review-baseline/`,
+  `evals/live/profiles/`, `scripts/live_runner.py`, `tests/test_live_runner.py`.
 - Acceptance: `tests/integration/acceptance.py`,
   `tests/integration/acceptance_probes.py`,
   `tests/integration/gitlab/scripts/`, and the user-run stand procedure.
 - Documentation: `CHANGELOG.md`, `CHANGELOG.ru.md`,
   `docs/how-to/live-runs-ccr.md`, `docs/how-to/skill-acceptance.md`,
-  `docs/reviewmatic-test-matrix.md`, and their Russian mirrors.
+  `docs/reviewmatic-test-matrix.md`,
+  `apps/docs-site/src/content/examples/{en,ru}/mr-review.md`, and their Russian
+  mirrors.
 - Requirements: this change's `specs/mr-review/spec.md` delta,
   `specs/capabilities/skills/mr-review.md`, `specs/requirements/interfaces/README.md`
   (REQ-I-428), and `specs/requirements/functional/README.md` (REQ-F-548).

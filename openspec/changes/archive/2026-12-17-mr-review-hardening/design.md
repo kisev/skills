@@ -264,6 +264,13 @@ Recorded 2026-11-09; reports stay under the ignored `.build/live-runs/`.
   fixture cleanup verified by 404s on the merge request and branches.
   Reports: `.build/acceptance/20261217T085546-523f48/result.json` and
   `.build/gitlab-test/gitlab-workflows/reports/20261217T085546-d8c4b2/result.json`.
+- The no-round scenario (task 8.3): `mr-review-baseline` was run on ccr
+  (`skills-tests-claude`) with five guided and five no-guidance repeats, all
+  10/10 passed, and every reply was read manually. Both sides state the derived
+  baseline and ask no question (no question mark and no confirmation prompt),
+  so the scenario does not discriminate the wording; it stays as a regression
+  pin with a recorded null result. Reports are under `.build/live-runs/` and
+  the reply archive under `/tmp/opencode/mr-review-hardening-8/live-replies/`.
 
 ## Open Questions
 

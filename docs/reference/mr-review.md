@@ -2,8 +2,8 @@
 
 [Русский](../ru/reference/mr-review.md)
 
-This page documents the `mr-review` line: the read-only collection, the single
-startup round, the parallel OCR runs, the runbook, and the GitLab draft notes.
+This page documents the `mr-review` line: the read-only collection, the derived
+task baseline, the parallel OCR runs, the runbook, and the GitLab draft notes.
 The skill texts in `skills/mr-review/` own the operational doctrine; this page
 is the architecture view.
 
@@ -16,7 +16,7 @@ cannot appear on one side alone.
 ```mermaid
 flowchart TD
     P0[Pinned uvx runtime\nruntime-info] --> P1[collect\nMR, diff, discussions\npipelines, linked issues\nexact refs]
-    P1 --> P2{Startup round\naliases and effort\ntask baseline}
+    P1 --> P2[derived baseline\ngoal and criteria\nfrom MR and issues]
     P2 --> P3[background\n8000-byte limit\ndisclosed cuts]
     P3 --> P4[ocr-runs\none process per alias\nparallel]
     P4 --> P5{Previous session?}

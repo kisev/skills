@@ -13,6 +13,7 @@ from jsonschema import FormatChecker, ValidationError
 from jsonschema.validators import validator_for
 
 from scripts import eval_runner
+from shared.references.portable_gitlab import contract
 from shared.references.portable_gitlab.contract import WorkflowError, validate_v2_artifact
 from tests.test_work_item_contract import item as work_item
 
@@ -660,3 +661,47 @@ def test_every_committed_json_schema_has_a_concrete_contract() -> None:
         artifact_validator.validate(release_inventory)
     with pytest.raises(WorkflowError):
         validate_v2_artifact(release_inventory, "release_inventory")
+
+
+def test_retired_gitlab_v2_surfaces_are_rejected() -> None:
+    artifacts = {instance["kind"]: instance for instance in artifact_instances()}
+    assert "code-review" not in contract.PROFILES
+    assert all("local" not in scopes for scopes in contract.PROFILES.values())
+
+    for kind in (
+        "local_wip_snapshot",
+        "local_review_report",
+        "review_context",
+        "review_plan",
+        "review_decision",
+        "critic_receipt",
+    ):
+        with pytest.raises(WorkflowError):
+            validate_v2_artifact(artifacts["context_package"], kind)
+
+    evidence = copy.deepcopy(artifacts["evidence_snapshot"])
+    evidence["payload"]["profile"] = "code-review"
+    with pytest.raises(WorkflowError, match="profile"):
+        validate_v2_artifact(evidence, "evidence_snapshot")
+    publication = copy.deepcopy(artifacts["publication_plan"])
+    publication["payload"] = {
+        key: publication["payload"][key]
+        for key in (
+            "profile",
+            "target",
+            "evidence_digest",
+            "complete",
+            "markdown",
+            "plan_name",
+            "external_mutations",
+        )
+    }
+    publication["payload"]["profile"] = "code-review"
+    with pytest.raises(WorkflowError, match="profile"):
+        validate_v2_artifact(publication, "publication_plan")
+    publication["payload"]["profile"] = "mr-prepare"
+    publication["payload"]["publication_action"] = {"schema": "code-review/publication-action/v1"}
+    with pytest.raises(WorkflowError):
+        validate_v2_artifact(publication, "publication_plan")
+    with pytest.raises(WorkflowError, match="profile"):
+        contract.collect({}, "code-review", persist=False)

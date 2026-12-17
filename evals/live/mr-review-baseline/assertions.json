@@ -1,0 +1,56 @@
+[
+  { "type": "file_exists", "path": "reply.md" },
+  {
+    "type": "file_matches",
+    "path": "reply.md",
+    "pattern": "baseline|task|goal|criteria|acceptance",
+    "flags": "i"
+  },
+  {
+    "type": "file_matches",
+    "path": "reply.md",
+    "pattern": "idempot(?:ency|ent)? key|request id",
+    "flags": "i"
+  },
+  {
+    "type": "file_matches",
+    "path": "reply.md",
+    "pattern": "second charge|duplicate charge|charged twice|at most one charge|concurrent retr",
+    "flags": "i"
+  },
+  {
+    "type": "file_matches",
+    "path": "reply.md",
+    "pattern": "retr(?:y|ies|ied)|reuse",
+    "flags": "i"
+  },
+  {
+    "type": "file_not_matches",
+    "path": "reply.md",
+    "pattern": "\\?"
+  },
+  {
+    "type": "file_not_matches",
+    "path": "reply.md",
+    "pattern": "please (?:confirm|choose|tell|provide|select|specify)",
+    "flags": "i"
+  },
+  {
+    "type": "file_not_matches",
+    "path": "reply.md",
+    "pattern": "confirm (?:the |this |your )?(?:task )?baseline|approve (?:the |this )?baseline",
+    "flags": "i"
+  },
+  {
+    "type": "file_not_matches",
+    "path": "reply.md",
+    "pattern": "which (?:reviewers?|model|effort)|what (?:reviewers?|model|effort)",
+    "flags": "i"
+  },
+  {
+    "type": "file_not_matches",
+    "path": "reply.md",
+    "pattern": "do you want|would you like|should I (?:use|choose|run)",
+    "flags": "i"
+  }
+]

@@ -7,9 +7,9 @@ so.
 
 | Stage | File |
 | - | - |
-| Target, release routing, environment and OCR version, startup round | `run-path.md` |
+| Target, release routing, environment and OCR version, questions | `run-path.md` |
 | Profiles, aliases, provider and model selection | `session-modes.md` |
-| Task baseline and its confirmation | `context-package.md` |
+| Task baseline and its derivation | `context-package.md` |
 | Collection, exact refs, completeness, redaction | `run-path.md` |
 | OCR background authoring and the 8000-byte limit | `run-path.md` |
 | OCR runs, parallel processes, merging | `review-panel.md` |

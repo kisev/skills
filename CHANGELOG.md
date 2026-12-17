@@ -29,6 +29,10 @@ All notable changes to this project are documented in this file. Entries follow
 
 ### Changed
 
+- `mr-review` no longer asks a startup questionnaire: it derives the task
+  baseline from the merge request and linked issues, states it in the runbook,
+  and asks at most one short question only when no OCR model resolves or the
+  goal is not derivable.
 - **Briefing source discipline.** Summaries keep code, commands, paths, IDs,
   and quotations byte-exact, report links without opening them, label evidence
   the request lacks as missing, and keep conflicting sources apart.
@@ -139,7 +143,7 @@ All notable changes to this project are documented in this file. Entries follow
   credibility, constraints, prior decisions, and questions with stable IDs —
   and critics start only afterwards, reading the package as their primary task
   context and answering assigned questions in receipt `question_answers` with
-  confirmed, refuted, or not\_verified verdicts. The runtime formats mechanical
+  confirmed, refuted, or not_verified verdicts. The runtime formats mechanical
   data (bindings, the MR thread registry covering every collected discussion,
   retained decisions) and validates structure and bindings without its own
   model call. The primary review addresses every `not_verified` answer in
@@ -409,7 +413,7 @@ All notable changes to this project are documented in this file. Entries follow
   cleanup assertions are unchanged.
 
 - `release_channel --github-output` now writes the output names the publish
-  workflow reads (`dist-tag`, `deploys-pages`); the previous snake\_case names
+  workflow reads (`dist-tag`, `deploys-pages`); the previous snake_case names
   left the stable preflight with an empty dist-tag, failing closed before any
   artifact was built or published. A contract test now simulates the workflow
   output wiring. The `v11.0.0` and `v11.0.1` tags both failed their preflight

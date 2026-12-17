@@ -187,11 +187,42 @@ def test_profiles_never_read_the_ocr_configuration() -> None:
     assert "never reads `~/.opencodereview/config.json`" in joined
 
 
-def test_the_one_startup_round_and_no_mode_question() -> None:
+def test_the_no_round_rule_and_derived_baseline() -> None:
     entry = normalized(SKILL_DIR / "SKILL.source.md")
     run_path = normalized(SKILL_DIR / "references" / "run-path.md")
+    session = normalized(SKILL_DIR / "references" / "session-modes.md")
+    baseline = normalized(SKILL_DIR / "references" / "context-package.md")
+    output = normalized(SKILL_DIR / "references" / "output-format.md")
+    assert "runs without asking anything" in entry
+    assert "task baseline is derived from the merge request and taken as given" in entry
+    assert "at most one short question" in entry
+    assert "run with no question at all" in run_path
+    assert (
+        "the task baseline is derived from the linked issues, the merge request "
+        "description, and the diff" in run_path
+    )
+    assert "no profile default and no configured OCR model" in run_path
+    assert "name the one model to run and how to change it" in run_path
+    assert "contradicts the diff in a way that changes the verdict" in run_path
+    assert "name the ambiguity and its two readings" in run_path
+    assert "goal cannot be established at all" in run_path
+    assert "never a restatement of the baseline for approval" in run_path
+    assert "No round by default" in session
+    assert "asks nothing before it runs" in session
+    assert "One short question is allowed only when nothing can be resolved" in session
+    assert "Derivation, not confirmation" in baseline
+    assert "human is not asked to approve it" in baseline
+    assert "stated in one or two lines at the top of the runbook's Task fulfillment section" in (
+        baseline
+    )
+    assert "goal cannot be established from the collected context at all" in baseline
+    assert "contradicts the diff in a way that changes the verdict" in baseline
+    assert "contradiction and its two readings" in baseline
+    assert "goal is recorded as unknown" in baseline
+    assert "never asks the human to restate acceptance criteria" in baseline
+    assert "never asks them to confirm a checklist" in baseline
+    assert "the derived task baseline in one or two lines as given" in output
     for text in (entry, run_path):
-        assert "startup round" in text
         assert "no clean-versus-incremental question" in text
 
 
@@ -213,6 +244,14 @@ def test_local_wip_is_out_of_scope() -> None:
     run_path = normalized(SKILL_DIR / "references" / "run-path.md")
     assert "Local working-tree review is out of scope" in entry
     assert "do not review a local working tree" in run_path
+
+
+def test_checkout_and_revisions_are_target_inputs() -> None:
+    run_path = normalized(SKILL_DIR / "references" / "run-path.md")
+    assert "The checkout is required for the OCR range. Ask the user for it" in run_path
+    assert "the run never clones or creates a repository for the merge request" in run_path
+    assert "When the exact refs are absent locally, ask the user to fetch them" in run_path
+    assert "An unreadable or moving head stops the review." in run_path
 
 
 def test_references_stay_within_the_per_file_cap() -> None:

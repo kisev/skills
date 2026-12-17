@@ -9,10 +9,12 @@ steps:
     detail: |
       Reads the merge request, diff, discussions, pipelines, and linked issues
       read-only, bound to the exact base, start, and head revisions.
-  - title: Confirms the task baseline
+  - title: Derives the task baseline
     detail: |
-      Asks one startup round: the OCR reviewer aliases and effort, and the
-      goal and acceptance criteria from the linked issues and the description.
+      Derives the goal and acceptance criteria from the linked issues, the
+      merge request description, and the diff, and states them in the runbook.
+      Asks at most one short question only when no OCR model resolves or the
+      goal is not derivable.
   - title: Runs the OCR engine
     detail: |
       Runs one OpenCodeReview process per selected alias, in parallel, then
@@ -26,6 +28,9 @@ artifacts:
     language: markdown
     content: |
       ## Task fulfillment
+
+      Task: apply the request limit per user and keep the existing per-IP
+      behavior for anonymous requests.
 
       **Verdict:** partially. The limit applies per IP; the per-user
       criterion is uncovered.

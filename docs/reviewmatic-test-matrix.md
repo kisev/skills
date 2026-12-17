@@ -49,10 +49,11 @@ contract tests (`tests/test_skill_contracts.py`) that read the built
 The live layer is user-run: `task acceptance SKILL=mr-review` drives the
 `gitlab-review-live` family. It provisions a synthetic project and merge
 request on the disposable local GitLab stand, checks the skill out at the exact
-reviewed revisions, seeds the startup answers in the prompt, records the
-runbook and draft block, moves the head to exercise `ocr session compare`, and
-executes the draft block (draft notes only, never a publish) before deleting
-the fixture. It needs the dev stacks, the `ocr` CLI, two configured reviewer
+reviewed revisions, states the reviewers and effort as given in the prompt,
+records the runbook and draft block, moves the head to exercise
+`ocr session compare`, and executes the draft block (draft notes only, never a
+publish) before deleting the fixture. It needs the dev stacks, the `ocr` CLI,
+two configured reviewer
 aliases, and provider credentials; a missing prerequisite is reported as a
 skip with the exact reason. A live run stays outside `task check`,
 `check:core`, the Lefthook gate, and CI.

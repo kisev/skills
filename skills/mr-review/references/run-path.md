@@ -38,19 +38,29 @@ once from `references/requirements.json` and run every command as
 `reviewmatic runtime-info`: the printed resolved commit must equal the pinned
 SHA. A `reviewmatic` found on `PATH` is a foreign binary and is ignored.
 
-## One startup round
+## Questions
 
-After the read-only collection, ask everything exactly once:
+After the read-only collection, run with no question at all:
 
-- the OCR reviewer aliases from the effective profile and the effort, or a
-  one-off provider and model when no profile exists;
-- the task baseline: goal, acceptance criteria, constraints, and open
-  questions from the linked issues, the merge request description, and the
-  user's answers.
+- the OCR reviewer aliases and effort come from the effective profile default
+  and `medium`; with no profile, OCR's own configured model is used as it is;
+- the task baseline is derived from the linked issues, the merge request
+  description, and the diff, and is taken as given (`context-package.md`).
 
-There is no clean-versus-incremental question. Everything after the round runs
-without another question until the chat report. `session-modes.md` owns the
-profile and alias rules; `context-package.md` owns the baseline.
+Ask at most one question, one or two lines long, and only in these cases:
+
+- no profile default and no configured OCR model: name the one model to run and
+  how to change it;
+- the goal cannot be established at all, or the merge request statement
+  contradicts the diff in a way that changes the verdict: name the ambiguity and
+  its two readings.
+
+A question is never a restatement of the baseline for approval, never a list of
+acceptance criteria, and never a request to confirm what the merge request
+already states. There is no clean-versus-incremental question. Everything after
+an answer runs without another question until the chat report.
+`session-modes.md` owns the profile and alias rules; `context-package.md` owns the
+baseline.
 
 ## Collection
 
@@ -71,7 +81,7 @@ absent locally, ask the user to fetch them, or register a fork remote with
 
 ## Background
 
-Author `.reviewmatic/background.json` from the confirmed baseline: the task
+Author `.reviewmatic/background.json` from the derived baseline: the task
 goal, acceptance criteria, constraints, open questions, and the context
 sections the OCR run needs (unresolved discussions, CI status, a compressed
 prior-review summary). The manager keeps the full context for the runbook.

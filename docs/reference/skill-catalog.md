@@ -104,15 +104,17 @@ authorize a new contract.
 
 `mr-review` reviews one GitLab merge request against the task it was made for.
 The main session is a manager: it collects the exact merge request context
-read-only, asks one startup round (the OCR reviewer aliases and effort, and the
-task baseline), then runs autonomously. Every finding comes from the external
-OpenCodeReview (`ocr`) CLI; the manager merges several runs, records every
-duplicate and downgrade reason, and synthesizes the fulfillment verdict, the
-SemVer assessment, one architecture paragraph, and simplified checks. Fixing
-project sources requires an explicit request and a separate phase.
+read-only, derives the task baseline from the merge request and linked issues,
+and runs autonomously; it asks at most one short question only when no OCR
+model can be resolved or the goal is not derivable. Every finding comes from
+the external OpenCodeReview (`ocr`) CLI; the manager merges several runs,
+records every duplicate and downgrade reason, and synthesizes the fulfillment
+verdict, the SemVer assessment, one architecture paragraph, and simplified
+checks. Fixing project sources requires an explicit request and a separate
+phase.
 
-1. Request a review of one GitLab merge request URL and answer the single
-   startup round.
+1. Request a review of one GitLab merge request URL; the task baseline is
+   derived from it.
 2. Read the resulting `runbook.md`: the verdict, the OCR runs, the checks, and
    each finding's essence and location.
 3. Run the generated draft-note block. It starts with a head check and creates

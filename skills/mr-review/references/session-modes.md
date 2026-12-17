@@ -1,15 +1,18 @@
-# Startup Round and Profiles
+# No Round by Default and Profiles
 
-## One round
+## No round by default
 
-The startup round asks, once, immediately after collection:
+The review asks nothing before it runs. The OCR reviewer aliases and effort come
+from the profile default and `medium`; without a profile the configured OCR model
+is used as it is. The task baseline is derived from the merge request and taken
+as given (`context-package.md`).
 
-- the OCR reviewer aliases and effort — default the profile default and
-  `medium`;
-- the task baseline — goal, acceptance criteria, constraints, open questions.
-
-There is no clean-versus-incremental question and no second round. Everything
-after the answer runs autonomously until the chat report.
+One short question is allowed only when nothing can be resolved: no profile
+default and no configured OCR model, or a goal that cannot be established at
+all. It names what is missing and the one proposed value. It is not a
+confirmation of the baseline and not a second round. There is no
+clean-versus-incremental question. Everything after the answer runs autonomously
+until the chat report.
 
 ## Profiles
 
@@ -52,6 +55,8 @@ one-off choice, write only those four fields.
 
 ## Without a profile
 
-When neither file exists, use OCR's configured default or ask for a one-off
-provider and model and offer to save them as an alias. Several selected aliases
-run as parallel OCR processes; the manager merges the results.
+When neither file exists, use OCR's configured default model as it is with
+effort `medium`. Only when OCR has no configured model, ask one short question
+naming the one model to run and how to change it, and offer to save it as an
+alias. Several selected aliases run as parallel OCR processes; the manager
+merges the results.

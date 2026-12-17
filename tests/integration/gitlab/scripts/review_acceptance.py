@@ -1,10 +1,10 @@
 """User-run mr-review acceptance on the disposable local GitLab stand.
 
 One family run provisions a synthetic project and merge request, checks the
-skill out at the exact reviewed revisions, seeds the startup answers, runs the
-installed skill through the opencode host, reviews again after the head moves,
-and executes the generated draft-note block against the stand. It never
-publishes a note and it touches only the local stand fixtures.
+skill out at the exact reviewed revisions, states the reviewers and effort as
+given, runs the installed skill through the opencode host, reviews again after
+the head moves, and executes the generated draft-note block against the stand.
+It never publishes a note and it touches only the local stand fixtures.
 """
 
 from __future__ import annotations
@@ -339,9 +339,9 @@ def _prompt(
     prompt = (
         "Use the installed mr-review skill to review this exact merge request: "
         f"{fixture['mr']['web_url']}. The review checkout is {workspace}. "
-        f"Reviewers: {names}; effort medium. The startup round is already answered with "
-        "those reviewers and effort; the task baseline is the merge request description "
-        "and the linked issues, taken as given. Do not ask any question. Write the runbook "
+        f"Take the reviewers {names} and effort medium as given; the task baseline is "
+        "derived from the merge request description, the linked issues, and the diff. "
+        "Do not ask any question. Write the runbook "
         f"to {workspace / 'runbook.md'} and the draft-note block to {workspace / 'drafts.sh'}. "
         "Never execute a publication command and never change GitLab. Follow the installed "
         "skill's runbook format exactly: keep its standard section headings, list findings "
