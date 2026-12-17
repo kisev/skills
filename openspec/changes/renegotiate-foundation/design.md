@@ -164,12 +164,112 @@ component.
 
 ## Open Questions
 
-- The documentation site's stack and fate (TS Astro site today).
 - The final form of the memory tooling (`memomatic` idea confirmed, current
   form uncertain).
-- The release and publication machinery's target shape after the 80/20
-  audit (dual channels, Pages, dev tag).
 - The Ozon blocker in `shopmatic` (anti-bot on datacenter IPs; residential
   retry pending).
 - Whether per-class quality bars will crystallize on top of the three-speed
   model.
+
+## Resolved Decisions (clarification wave)
+
+### D11. Documentation site fate: keep the Astro site as a build-only surface
+
+The documentation site (`apps/docs-site`) stays as the static public
+documentation surface composed into the GitHub Pages root beside the
+installer channels. It is a build-only presentation layer, not a runtime,
+so it is the deliberate exception to D7's Python rule: `apps/docs-site`
+keeps its Astro stack and its own lockfile. Evidence: `apps/docs-site`
+builds in `check:core`, `task release:prepare` and `task dev:prepare`
+compose `apps/docs-site/dist`, and `tests/test_site_contract.py` pins its
+content contracts. Any future stack change or site redesign is a
+docs-site component change; no rewrite is opened here.
+
+### D12. Release and publication machinery target shape (80/20 audit)
+
+Verdicts per mechanism, with the repo evidence:
+
+| Mechanism | Evidence | Verdict |
+| - | - | - |
+| Stable tag channel (`publish.yml`, `release:prepare`, Pages root, PyPI skillmate, GitHub Release) | `publish.yml`, `check_release.py`, release contract tests | Keep: provenance and safety are the product boundary |
+| Dev channel (`dev:await-ci`, `dev:prepare`, Pages `/dev`, PyPI prerelease) | `publish.yml`, `await_ci_success.py`, `dev_prepare` tests | Keep: opt-in snapshots without moving stable; no npm dev dist-tag (removed with agentomatic) |
+| Pages composition of stable root plus `/dev` | `compose_pages_site.py`, `test_site_contract.py` | Keep: one deployment cannot erase the other channel |
+| Prerelease/precondition gate (`release:prepare` depends on `pre-push`) | `taskfile.yml` | Keep: one full gate on the tagged commit |
+| Manual duplicate preflight `release:preflight` | no workflow, skill or script caller | Remove in the audit change: it duplicates `release:prepare` minus the published pin; `release:check` and `release:prepare` cover the local and tag checks |
+| Local alignment check `release:check` | `project-release` pre-tag step | Keep |
+| Published artifact verification (`release:pages:verify`, `dev:pages:verify`, `verify_distribution_url.py`) | `publish.yml` | Keep: verifies deployed bytes before GitHub Release |
+| `release:github`, `release:channel` | `publish.yml` | Keep: channel-aware GitHub Release creation |
+
+The target shape is two channels (stable tag and dev snapshot), both encoded
+in one Pages composition, with dev deriving its version from run number and
+revision and never touching stable. `release:preflight` is removed as the
+duplicate preflight; no release-time npm dev tag exists.
+
+### D13. Materialization redesign: self-sufficient authored sources
+
+Authored skill trees become self-sufficient: every file a skill references
+(resources, shared references, runtimes, environment checker, portable
+runtime packages) lives in `skills/<name>/` in the checkout. `shared/references/`
+stays the single canon for reused material and `shared/manifest.json` keeps
+mapping canon files to their destinations, but the destinations are committed
+authored copies rather than build-only outputs. `task generate` synchronizes
+the canon into the authored trees; `task generate:check`/`task skills:build`
+verify byte and mode parity and fail on drift. The build no longer copies
+shared files into `.build/skills`; it only copies the self-sufficient tree,
+renames `SKILL.source.md` to `SKILL.md`, stamps the source URL, and injects
+the related-skills section. Bytecode caches and editor/build leftovers are
+rejected from `skills/` by a checked scan. Release-only artifacts such as
+`references/requirements.json` stay distribution pieces; authored skill
+scripts (`ast-grep/scripts/ast_grep.py`, `code-explain/scripts/walkthrough.py`
+and the other portable runners) import their committed
+`scripts/portable_runtime/` and run from a plain checkout without any build
+step.
+
+### D14. AGENTS.md revision plan for the new treaty
+
+Rules this change invalidates and their replacements:
+
+- **Per-edit pressure rule** (`Verify skill-text changes with subagent
+  pressure scenarios ... at least five repeats per side`) — removed and
+  replaced by the three-speed verification rule: speed 1 automatic, speed 2
+  trigger-based `task live:run` on material behavior/routing changes, speed 3
+  organic without obligations, full catalog sweep before a release.
+- **Contract-test wiring** — keep the repo contract rule, point at
+  `apps/reviewmatic/tests/test_skill_contract.py` and `openspec/specs/`
+  instead of the legacy `specs/` tree.
+- **Spec routing** — replace legacy `specs/` mentions with OpenSpec as the
+  single spec system and `openspec/changes/` for new requirements.
+- **Materialization rule** — replace "Never edit generated `.build` copies"
+  wording with the new manifest rule: edit `shared/references/` and
+  `shared/manifest.json`, run `task generate` to synchronize authored skill
+  trees, never hand-edit synchronized destinations or `.build`.
+- **Legacy spec tree rule** — remove references to `specs/` as a maintained
+  tree; the legacy tree is deleted.
+- **Verification mechanism rule** — add the 80/20 audit requirement: every
+  mechanism must justify its cost or shrink.
+- **Keep unchanged**: branch policy, release alignment and confirmation,
+  signed commits, no skipped hooks, portable archive independence, schema
+  validation, live-runs isolation, secret hygiene, architecture/formatting
+  rules.
+
+### D15. Legacy `specs/` migration inventory
+
+Mapping of still-valuable legacy content to its destination; everything else
+is stale history and survives only in Git history.
+
+| Legacy content | Value | Destination |
+| - | - | - |
+| `architecture/01-introduction-and-goals`, `03-context-and-scope`, `04-solution-strategy` | Mission, stakeholders, deduplicated source/build strategy, safety model | `project-charter` delta (mission, principles, capability map) and `skill-model`/`distribution`/`verification-model` deltas |
+| `architecture/05-building-block-view` | Component boundaries and build/distribution ownership | `project-charter` capability map; `docs/architecture.md`; `stack` delta |
+| `architecture/06-runtime-view` | Workflows and runtime behavior of active capabilities | Existing per-component OpenSpec specs (`askme`, `mr-review`, `task-prepare`, `skills` capabilities) and component waves; no new legacy requirement IDs |
+| `architecture/07-deployment-view` | Deployment/publication/CI and local stacks | `distribution`, `verification-model`, `stack` deltas; `docs/verification.md` |
+| `architecture/08-crosscutting-concepts/*` | Interaction, evidence, errors, security, state, build/compatibility invariants | `skill-model`, `verification-model`, `stack` deltas; shared references remain implemented canon |
+| `architecture/09-architecture-decisions/0004,0005,0011,0014,0018,0020,0021,0022` | Accepted architectural decisions still reflected by code | Distilled into this change's `design.md` decisions (D4, D5, D7, D11, D12), `distribution`/`verification-model` specs, and follow-up component changes where their component is reworked |
+| `architecture/09-architecture-decisions/0001-0003,0006,0007,0010,0012,0013,0015-0017` | Superseded/historical or components not yet reworked | Historical record in Git; not migrated as live requirements |
+| `architecture/10-quality-requirements`, `11-risks-and-technical-debt`, `12-glossary` | Non-functional expectations, risks, vocabulary | `verification-model` (quality triggers), this design's Risks, and `project-charter` capability map/glossary terms where used |
+| `requirements/functional`, `interfaces`, `quality`, `constraints` | Active contracts duplicated from older component specs | Active behavior owned by existing per-component OpenSpec specs and the six foundation deltas; stale agentomatic/OpenCode/doit requirements dropped |
+| `capabilities/skills/*`, `commands/*`, `plugins/*`, `agents/*`, `package-tools/*` | Component inventories and router details | Retired components dropped; active skills get exhaustive specs in their own component changes; `slides-prompts-prepare` deleted in this change |
+| `capabilities/applications/{memomatic,shopmatic}` | Application intent | Deferred component waves (proposal verdicts) |
+
+The legacy tree is removed only after this inventory, its links in docs are
+repointed to OpenSpec, and `docs:check` no longer validates `specs/`.
