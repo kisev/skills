@@ -127,6 +127,42 @@ def test_redaction_applies_to_every_text_field(fake: dict[str, Any]) -> None:
     assert "[REDACTED]" in rendered
 
 
+def test_redaction_preserves_separator_boolean_values_and_ordinary_keys() -> None:
+    assert contract.redact("automountServiceAccountToken: true") == (
+        "automountServiceAccountToken: true"
+    )
+    assert contract.redact("tokenBudget: 512") == "tokenBudget: 512"
+    assert contract.redact("password: hunter2") == "password: [REDACTED]"
+    assert contract.redact("DB_PASSWORD=hunter2") == "DB_PASSWORD=[REDACTED]"
+    assert contract.redact("accessToken: ghp_example") == "accessToken: [REDACTED]"
+    assert contract.redact("password = false") == "password = false"
+    assert contract.redact("secret: null") == "secret: null"
+
+
+def test_redaction_keeps_kubernetes_boolean_field_in_collected_changes(
+    fake: dict[str, Any],
+) -> None:
+    fake["update_glab"](
+        {
+            "projects/11/merge_requests/7/changes": {
+                "diff_refs": {"base_sha": BASE, "start_sha": START, "head_sha": HEAD},
+                "changes": [
+                    {
+                        "old_path": "a.py",
+                        "new_path": "a.py",
+                        "diff": "+automountServiceAccountToken: true\n+accessToken: ghp_example\n",
+                    }
+                ],
+            }
+        }
+    )
+    payload = collect.collect(URL)
+    rendered = str(payload["changed_files"])
+    assert "automountServiceAccountToken: true" in rendered
+    assert "accessToken: [REDACTED]" in rendered
+    assert "ghp_example" not in rendered
+
+
 def test_a_failed_page_makes_the_result_partial(fake: dict[str, Any]) -> None:
     fake["update_pages"]({"projects/11/merge_requests/7/discussions": result(complete=False)})
     payload = collect.collect(URL)

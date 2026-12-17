@@ -120,19 +120,27 @@ def batch() -> dict[str, Any]:
     return plan
 
 
-def commands(files: dict[str, bytes]) -> list[str]:
-    return [
-        line
-        for line in files["task-publication.md"].decode().splitlines()
-        if " marker-run " in line
+def runbook_name(files: dict[str, bytes]) -> str:
+    names = [
+        name
+        for name in files
+        if "/" not in name and name.startswith("runbook-") and name.endswith(".md")
     ]
+    assert len(names) == 1, names
+    return names[0]
 
 
-def mutation_args(command: str) -> list[str]:
+def runbook(files: dict[str, bytes]) -> str:
+    return files[runbook_name(files)].decode()
+
+
+def commands(files: dict[str, bytes]) -> list[str]:
+    return [line for line in runbook(files).splitlines() if line.startswith("glab ")]
+
+
+def payload_path(command: str) -> Path:
     args = shlex.split(command)
-    if "#" in args:
-        args = args[: args.index("#")]
-    return args[args.index("--") + 1 :]
+    return Path(args[args.index("--input") + 1])
 
 
 def support(files: dict[str, bytes], name: str) -> bytes:
@@ -157,10 +165,12 @@ def test_creation_command_preserves_literal_markdown_and_pins_target(
     publication.write_bundle(root, files)
     assert complete
     (command,) = commands(files)
-    assert "# execution-status=not_run" in files["task-publication.md"].decode()
-    wrapper = shlex.split(command)
-    assert wrapper[5:9] == ["marker-run", "--skill", "task-prepare", "--action"]
-    args = mutation_args(command)
+    self_text = runbook(files)
+    assert "marker-run" not in self_text
+    assert "execution-status" not in self_text
+    assert self_text.count("GitLab GraphQL") == 1
+    assert "errors" in self_text
+    args = shlex.split(command)
     assert args[:7] == [
         "glab",
         "api",
@@ -171,8 +181,8 @@ def test_creation_command_preserves_literal_markdown_and_pins_target(
         "graphql",
     ]
     assert "--silent" not in args
-    payload_path = Path(args[-1])
-    request = json.loads(payload_path.read_text())
+    payload = payload_path(command)
+    request = json.loads(payload.read_text())
     query, variables = request["query"], request["variables"]
     assert query.startswith("mutation CreateIssue(")
     assert variables["input"]["title"] == plan["items"][0]["title"]
@@ -202,7 +212,7 @@ def test_creation_command_preserves_literal_markdown_and_pins_target(
     assert json.loads(result.stdout) == args[1:]
     assert not (tmp_path / "injected").exists()
     rerendered, _ = render(validate(plan), root)
-    assert "# execution-status=run_unverified" in rerendered["task-publication.md"].decode()
+    assert rerendered == files
 
 
 def test_ready_issue_requires_milestone_and_existing_issue_gets_assignment(
@@ -218,7 +228,7 @@ def test_ready_issue_requires_milestone_and_existing_issue_gets_assignment(
     files, complete = render(validate(plan), tmp_path)
     assert complete
     (command,) = commands(files)
-    assert "graphql" in mutation_args(command)
+    assert "graphql" in shlex.split(command)
     assert "../graphql" not in command
     query, variables = graphql_request(files, "contract-milestone.json")
     assert query.startswith("mutation UpdateIssue(")
@@ -237,7 +247,7 @@ def test_incomplete_evidence_suppresses_creation(name: str, tmp_path: Path) -> N
     assert not complete
     assert not commands(files)
     assert not any(path.endswith("/contract.json") for path in files)
-    assert "Evidence unavailable" in files["task-publication.md"].decode()
+    assert "Evidence unavailable" in runbook(files)
 
 
 def test_group_url_cannot_be_used_as_project_issue_target(tmp_path: Path) -> None:
@@ -279,9 +289,9 @@ def test_batch_requires_agreement_and_defers_unknown_iids(tmp_path: Path) -> Non
     files, complete = render(validate(plan), tmp_path)
     assert not complete
     assert len(commands(files)) == 2
-    assert all("graphql" in mutation_args(command) for command in commands(files))
+    assert all("graphql" in shlex.split(command) for command in commands(files))
     assert not any(path.endswith("/link-1.json") for path in files)
-    assert "реальные IID" in files["task-publication.md"].decode()
+    assert "реальные IID" in runbook(files)
 
 
 def test_resume_uses_real_iids_without_recreating_issues(tmp_path: Path) -> None:
@@ -292,8 +302,8 @@ def test_resume_uses_real_iids_without_recreating_issues(tmp_path: Path) -> None
     assert not complete
     generated = commands(files)
     assert len(generated) == 2
-    assert all(mutation_args(command).count("graphql") == 1 for command in generated)
-    assert "work item ID" in files["task-publication.md"].decode()
+    assert all(shlex.split(command).count("graphql") == 1 for command in generated)
+    assert "work item ID" in runbook(files)
 
     plan["items"][0]["work_item_id"] = "gid://gitlab/WorkItem/1010"
     plan["items"][1]["work_item_id"] = "gid://gitlab/WorkItem/2020"
@@ -335,7 +345,7 @@ def test_v3_creates_task_work_items_with_widgets_and_optional_milestone(
     assert variables["input"]["labelsWidget"] == {"labelIds": ["gid://gitlab/Label/11"]}
     assert variables["input"]["assigneesWidget"] == {"assigneeIds": ["gid://gitlab/User/36019"]}
     assert variables["input"]["milestoneWidget"] == {"milestoneId": "gid://gitlab/Milestone/4"}
-    text = files["task-publication.md"].decode()
+    text = runbook(files)
     assert "create the parent item first" in text
 
 
@@ -345,7 +355,7 @@ def test_v3_child_creation_waits_for_the_parent_work_item_id(tmp_path: Path) -> 
     assert not complete
     assert not any(path.endswith("/historical-task.json") for path in files)
     assert len(commands(files)) == 1
-    assert "create the parent item first" in files["task-publication.md"].decode()
+    assert "create the parent item first" in runbook(files)
 
     plan["items"][0]["existing_iid"] = 101
     plan["items"][0]["work_item_id"] = "gid://gitlab/WorkItem/9001"
@@ -353,7 +363,7 @@ def test_v3_child_creation_waits_for_the_parent_work_item_id(tmp_path: Path) -> 
     assert not complete
     _, variables = graphql_request(files, "historical-task.json")
     assert variables["input"]["hierarchyWidget"] == {"parentId": "gid://gitlab/WorkItem/9001"}
-    assert "close it" in files["task-publication.md"].decode()
+    assert "close it" in runbook(files)
 
 
 def test_v3_closed_item_renders_close_command_after_observation(tmp_path: Path) -> None:
@@ -378,7 +388,7 @@ def test_v3_task_milestone_assignment_needs_the_work_item_id(tmp_path: Path) -> 
     plan["items"][0]["work_item_id"] = "gid://gitlab/WorkItem/9001"
     files, complete = render(validate(plan), tmp_path)
     assert not complete
-    assert "work item ID" in files["task-publication.md"].decode()
+    assert "work item ID" in runbook(files)
     plan["items"][1]["work_item_id"] = "gid://gitlab/WorkItem/9002"
     files, complete = render(validate(plan), tmp_path)
     assert complete
@@ -492,7 +502,11 @@ def test_default_bundle_uses_stable_slot_and_replaces_changed_draft(
     assert run(["--input", str(path)]) == 0
     report = json.loads(capsys.readouterr().out)
     output = Path(report["output"])
-    assert output == publication.default_root("configuration-contract") / "task-publication.md"
+    assert (
+        output
+        == publication.default_root("configuration-contract")
+        / "runbook-chart-configuration-contract.md"
+    )
     assert report["external_mutations"] is False
     before = output.stat().st_mtime_ns
     assert run(["--input", str(path)]) == 0
@@ -518,8 +532,8 @@ def test_stale_command_keeps_its_content_after_stable_plan_changes(
     path.write_text(json.dumps(plan_a))
     assert run(["--input", str(path)]) == 0
     output = Path(json.loads(capsys.readouterr().out)["output"])
-    command_a = next(line for line in output.read_text().splitlines() if " marker-run " in line)
-    payload_a_path = Path(mutation_args(command_a)[-1])
+    command_a = next(line for line in output.read_text().splitlines() if line.startswith("glab "))
+    payload_a_path = payload_path(command_a)
     payload_a = json.loads(payload_a_path.read_text())
 
     plan_b = draft()
@@ -528,8 +542,8 @@ def test_stale_command_keeps_its_content_after_stable_plan_changes(
     path.write_text(json.dumps(plan_b))
     assert run(["--input", str(path)]) == 0
     capsys.readouterr()
-    command_b = next(line for line in output.read_text().splitlines() if " marker-run " in line)
-    payload_b_path = Path(mutation_args(command_b)[-1])
+    command_b = next(line for line in output.read_text().splitlines() if line.startswith("glab "))
+    payload_b_path = payload_path(command_b)
 
     assert payload_a_path != payload_b_path
     assert payload_a_path.is_file()
@@ -564,22 +578,23 @@ def test_plan_replacement_failure_keeps_stable_plan_and_new_content(
     root = tmp_path / ".task-prepare" / "configuration-contract"
     old_files, _ = render(validate(draft()), root)
     publication.write_bundle(root, old_files)
-    old_plan = (root / "task-publication.md").read_bytes()
+    runbook_path = root / runbook_name(old_files)
+    old_plan = runbook_path.read_bytes()
     changed = draft()
     changed["items"][0]["description"] = "Replacement"
     new_files, _ = render(validate(changed), root)
     replace = os.replace
 
     def fail_plan_replace(source: Path, destination: Path) -> None:
-        if destination == root / "task-publication.md":
+        if destination == runbook_path:
             raise OSError("simulated swap failure")
         replace(source, destination)
 
     monkeypatch.setattr(os, "replace", fail_plan_replace)
     with pytest.raises(OSError, match="simulated swap failure"):
         publication.write_bundle(root, new_files)
-    assert (root / "task-publication.md").read_bytes() == old_plan
-    new_payload = Path(mutation_args(commands(new_files)[0])[-1])
+    assert runbook_path.read_bytes() == old_plan
+    new_payload = payload_path(commands(new_files)[0])
     assert json.loads(new_payload.read_text())["variables"]["input"]["description"] == "Replacement"
 
 
@@ -594,7 +609,7 @@ def test_held_slot_lock_prevents_replacement(tmp_path: Path) -> None:
     new_files, _ = render(validate(changed), root)
     with pytest.raises(WorkflowError, match="holds this slot lock"):
         publication.write_bundle(root, new_files)
-    assert "Replacement" not in (root / "task-publication.md").read_text()
+    assert "Replacement" not in (root / runbook_name(old_files)).read_text()
 
 
 @pytest.mark.parametrize("plan_key", ["../outside", "Uppercase", "two_words", "-leading", "a" * 65])
@@ -651,7 +666,10 @@ def test_explicit_output_directory_is_preserved(
     path.write_text(json.dumps(draft()))
     assert run(["--input", str(path), "--output-dir", "custom/publication"]) == 0
     report = json.loads(capsys.readouterr().out)
-    assert Path(report["output"]) == tmp_path / "custom/publication/task-publication.md"
+    assert (
+        Path(report["output"])
+        == tmp_path / "custom/publication/runbook-chart-configuration-contract.md"
+    )
 
 
 @pytest.mark.parametrize("directory", ["../outside", "/tmp/task-publication-outside", "link/out"])
@@ -745,8 +763,7 @@ def test_parallel_sessions_get_private_slots_with_shared_backward_read(
     assert "sessions" not in shared_output.parts
     shared_plan = shared_output.read_text(encoding="utf-8")
 
-    # Session two exports its identity: the same plan_key gets a private slot,
-    # the shared plan folds into the new history as a readable prior version,
+    # Session two exports its identity: the same plan_key gets a private slot
     # and the shared slot itself stays untouched.
     monkeypatch.setenv(publication.SESSION_ENV, "ses_wave_b")
     changed = draft()
@@ -758,7 +775,9 @@ def test_parallel_sessions_get_private_slots_with_shared_backward_read(
     assert namespaced.parent.parent.name == "ses_wave_b"
     assert namespaced.parent.parent.parent.parent == publication.workspace_root()
     assert "Session two body" in namespaced.read_text(encoding="utf-8")
-    assert "## History" in namespaced.read_text(encoding="utf-8")
+    assert "## History" not in namespaced.read_text(encoding="utf-8")
+    history = namespaced.parent / "history" / namespaced.stem
+    assert not any(history.glob("*.md")) if history.exists() else True
     assert shared_output.read_text(encoding="utf-8") == shared_plan
 
     # Session three with another identity never sees session two's plan.
@@ -770,6 +789,142 @@ def test_parallel_sessions_get_private_slots_with_shared_backward_read(
     third_output = Path(json.loads(capsys.readouterr().out)["output"])
     assert third_output.parent.parent.name == "ses_wave_c"
     assert "Session two body" not in third_output.read_text(encoding="utf-8")
+
+
+def test_ready_v2_issue_with_observed_milestone_and_assignees_uses_glab_issue_create(
+    tmp_path: Path,
+) -> None:
+    plan = draft()
+    plan["items"][0]["metadata"] = {
+        "labels": ["type::feature"],
+        "assignee_ids": [7],
+        "assignee_usernames": ["reviewer"],
+        "milestone_id": 9,
+        "milestone_title": "Release 1.1.0",
+    }
+    files, complete = render(validate(plan), tmp_path)
+    assert complete
+    (command,) = commands(files)
+    args = shlex.split(command)
+    assert args[:3] == ["glab", "issue", "create"]
+    assert args[args.index("--repo") + 1] == "https://gitlab.example.org/team/chart"
+    assert args[args.index("--title") + 1] == plan["items"][0]["title"]
+    assert args[args.index("--description-file") + 1].endswith("/contract.md")
+    assert args[args.index("--label") + 1] == "type::feature"
+    assert args[args.index("--milestone") + 1] == "Release 1.1.0"
+    assert args[args.index("--assignee") + 1] == "reviewer"
+    assert args[-1] == "--yes"
+    text = runbook(files)
+    assert "```json" not in text
+    assert "Publication metadata" not in text
+    assert "marker-run" not in text
+    assert "execution-status" not in text
+    assert "## History" not in text
+
+
+def test_items_without_glab_subcommand_use_graphql_and_one_errors_note(
+    tmp_path: Path,
+) -> None:
+    plan = v3_draft()
+    plan["items"][1]["initial_state"] = "open"
+    plan["items"][1]["existing_iid"] = 33
+    plan["items"][1]["metadata"]["milestone_id"] = 5
+    plan["items"][1]["work_item_id"] = "gid://gitlab/WorkItem/9002"
+    plan["items"][0]["existing_iid"] = 101
+    plan["items"][0]["work_item_id"] = "gid://gitlab/WorkItem/9001"
+    files, complete = render(validate(plan), tmp_path)
+    assert complete
+    commands_list = commands(files)
+    assert commands_list
+    assert all(
+        shlex.split(command)[:7]
+        == [
+            "glab",
+            "api",
+            "--hostname",
+            "gitlab.example.org",
+            "--method",
+            "POST",
+            "graphql",
+        ]
+        for command in commands_list
+    )
+    text = runbook(files)
+    assert text.count("GitLab GraphQL") == 1
+    assert "errors field" in text
+
+
+def test_blocked_task_status_is_partial_and_shows_only_blockers(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    plan = draft()
+    plan["items"][0]["checks"]["semantics"] = {
+        "status": "blocked",
+        "detail": "Task meaning is unavailable",
+    }
+    files, complete = render(validate(plan), tmp_path)
+    assert not complete
+    text = runbook(files)
+    assert "Task meaning is unavailable" in text
+    assert "Observed target evidence" not in text
+    assert "Evidence unavailable" not in text
+    assert "Публикация заблокирована" in text
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
+    input_path = tmp_path / "draft.json"
+    input_path.write_text(json.dumps(plan))
+    assert run(["--input", str(input_path)]) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["status"] == "partial"
+
+
+def test_legacy_task_publication_md_migrates_to_history_and_is_removed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
+    root = publication.default_root("configuration-contract")
+    root.mkdir(parents=True, mode=0o700)
+    legacy = root / "task-publication.md"
+    legacy.write_text("legacy plan body\n", encoding="utf-8")
+    path = tmp_path / "draft.json"
+    path.write_text(json.dumps(draft()))
+    assert run(["--input", str(path)]) == 0
+    report = json.loads(capsys.readouterr().out)
+    runbook_path = Path(report["output"])
+    assert runbook_path.name == "runbook-chart-configuration-contract.md"
+    assert runbook_path.is_file()
+    assert not legacy.exists()
+    assert (root / "task-publication.json").is_file()
+    history = root / "history" / runbook_path.stem
+    snapshots = list(history.glob("*.md"))
+    assert any(item.read_text(encoding="utf-8") == "legacy plan body\n" for item in snapshots)
+    assert "## History" not in runbook_path.read_text(encoding="utf-8")
+
+
+def test_regeneration_keeps_previous_body_under_history(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
+    path = tmp_path / "draft.json"
+    path.write_text(json.dumps(draft()))
+    assert run(["--input", str(path)]) == 0
+    first_report = json.loads(capsys.readouterr().out)
+    runbook_path = Path(first_report["output"])
+    first_body = runbook_path.read_text(encoding="utf-8")
+    changed = draft()
+    changed["items"][0]["description"] = "Updated task body"
+    path.write_text(json.dumps(changed))
+    assert run(["--input", str(path)]) == 0
+    second_report = json.loads(capsys.readouterr().out)
+    assert Path(second_report["output"]) == runbook_path
+    assert "Updated task body" in runbook_path.read_text(encoding="utf-8")
+    history = runbook_path.parent / "history" / runbook_path.stem
+    snapshots = list(history.glob("*.md"))
+    assert any(item.read_text(encoding="utf-8") == first_body for item in snapshots)
+    assert "## History" not in runbook_path.read_text(encoding="utf-8")
 
 
 def test_unsafe_session_namespace_fails_loudly(

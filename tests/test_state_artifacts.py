@@ -46,6 +46,36 @@ def test_versioned_markdown_retains_body_only_history(tmp_path: Path) -> None:
     assert len(list((tmp_path / "history" / "publication").glob("*.md"))) == 1
 
 
+def test_versioned_markdown_with_history_disabled_keeps_snapshots(tmp_path: Path) -> None:
+    stable = tmp_path / "runbook.md"
+    first = b"# First\n"
+    written = versioned_markdown(stable, first, with_history=False)
+    assert written == first
+    stable.write_bytes(written)
+    assert not stable.read_text().startswith("# First\n\n## History")
+    first_snapshot = tmp_path / "history" / "runbook" / f"{content_digest(first)}.md"
+
+    second = b"# Second\n"
+    written = versioned_markdown(stable, second, with_history=False)
+    assert written == second
+    stable.write_bytes(written)
+    assert first_snapshot.read_bytes() == first
+    assert stable.read_text() == "# Second\n"
+
+    unchanged = versioned_markdown(stable, second, with_history=False)
+    assert unchanged == second
+
+
+def test_versioned_markdown_with_history_enabled_writes_footer(tmp_path: Path) -> None:
+    stable = tmp_path / "runbook.md"
+    first = b"# First\n"
+    stable.write_bytes(versioned_markdown(stable, first, with_history=True))
+    written = versioned_markdown(stable, b"# Second\n", with_history=True)
+    stable.write_bytes(written)
+    assert "## History" in stable.read_text()
+    assert (tmp_path / "history" / "runbook" / f"{content_digest(first)}.md").read_bytes() == first
+
+
 def test_versioned_markdown_rejects_forged_history_path(tmp_path: Path) -> None:
     stable = tmp_path / "publication.md"
     (tmp_path / "history" / "publication").mkdir(parents=True)

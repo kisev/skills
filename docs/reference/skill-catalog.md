@@ -42,7 +42,7 @@ are not included.
 | `askme` | Clarify a task or design through a bounded interview; every call returns all current agreements, including those made before the first interview. |
 | `ast-grep` | Run structural search or a safe direct AST rewrite through ast-grep. |
 | `code-explain` | Build a read-only guided map of current WIP, a Git range, branch, or MR history. |
-| `mr-review` | Review one GitLab merge request against its task with the external OCR engine; produce a human runbook with GitLab draft notes and first-person thread replies. |
+| `mr-review` | Review one GitLab merge request against its task with the external OCR engine; produce a human runbook with GitLab draft notes, diff-positioned findings, and first-person thread replies. |
 | `code-simplify` | Keep code necessary with a passive prevention ladder while coding, recording a SIMPLIFY debt marker on a conscious cut; on explicit request, audit a requested scope and report ranked, tagged, one-line simplification findings plus a debt-marker registry without changing files. |
 | `commit-msg` | Produce one concise English commit message from local changes. |
 | `debugging` | Debug with a feedback loop before hypotheses: one red-capable command, a minimized reproduction, ranked falsifiable hypotheses shown to the user, one fix, and a regression test. |
@@ -54,7 +54,7 @@ are not included.
 | `mattermost` | Read bounded Mattermost conversations and prepare manual publications, including opt-in Issue/MR cards. |
 | `mattermost-triage` | Find Mattermost conversations that need attention and prepare durable manual response plans. |
 | `mr-prepare` | Prepare metadata and a local publication plan for a GitLab MR. |
-| `release-prepare` | Prepare a formatting-only release MR runbook with exact inventory evidence, existing labels, milestone, and an announcement thread. |
+| `release-prepare` | Prepare a formatting-only human release runbook with exact inventory evidence, a version floor, existing labels, milestone, and an idempotent announcement thread. |
 | `release-review` | Review one release MR for formatting readiness and report findings, gaps, and the outcome token in chat. |
 | `rtk` | Use RTK selectively to compress verbose command output. |
 | `skill-doctor` | Diagnose current-session skill usage into private incremental notes and prepare confirmed public bug reports. |
@@ -62,7 +62,7 @@ are not included.
 | `spec-manage` | Create greenfield specs, describe an existing project, change canonical target state, or audit specs read-only; mode tokens are optional. |
 | `handoff` | Write a sanitized handoff for the next session. |
 | `briefing` | Turn transcripts, notes, or research into a structured factual summary in chat that keeps all substantive content. |
-| `task-prepare` | Prepare tasks with shared review, scoped release planning, and manual GitLab publication commands. |
+| `task-prepare` | Prepare compact tasks with shared review, scoped release planning, and a human GitLab runbook with plain manual commands. |
 | `task-review` | Review semantic quality and release-milestone compatibility standalone or inside other task workflows. |
 | `task-triage` | Triage GitLab issues into persistent decisions, release milestones, priorities, dependencies, and manual update commands. |
 | `taskmatic` | Run a local-first task board for people and agents with a markdown mirror, claims, and a read-only web board. |

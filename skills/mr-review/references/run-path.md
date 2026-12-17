@@ -84,7 +84,25 @@ absent locally, ask the user to fetch them, or register a fork remote with
 Author `.reviewmatic/background.json` from the derived baseline: the task
 goal, acceptance criteria, constraints, open questions, and the context
 sections the OCR run needs (unresolved discussions, CI status, a compressed
-prior-review summary). The manager keeps the full context for the runbook.
+prior-review summary). The input shape is strict: exactly the top-level keys
+`task` and `sections`; `task` may contain only `goal`, `acceptance_criteria`,
+`constraints`, and `open_questions`, and `goal` must be non-empty. A document
+with other top-level keys is refused with the expected keys named, and no
+background file is written.
+
+```json
+{
+  "task": {
+    "goal": "The observed goal of the merge request.",
+    "acceptance_criteria": ["Each verified requirement."],
+    "constraints": ["Relevant constraints."],
+    "open_questions": ["Unresolved questions, if any."]
+  },
+  "sections": [{"title": "Context", "body": "Relevant collected context."}]
+}
+```
+
+The manager keeps the full context for the runbook.
 
 ```shell
 reviewmatic background --input .reviewmatic/background.json --output .reviewmatic/background.md

@@ -44,7 +44,7 @@
       "source": "npm"
     },
     "ocr": {
-      "check": "ocr version",
+      "check": "printf 'path=%s ' \"$(command -v ocr)\" && ocr version",
       "install": "npm install -g @alibaba-group/open-code-review@latest",
       "version": ">=1.13.6",
       "source": "npm"

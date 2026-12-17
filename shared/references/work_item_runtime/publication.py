@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shlex
 import shutil
 import tempfile
 from contextlib import contextmanager
@@ -17,12 +18,12 @@ from .contract import Parser, WorkflowError, atomic_write, digest, emit, output_
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
-    from ..state_artifacts import render_mutation_command, versioned_markdown, xdg_state_home
+    from ..state_artifacts import versioned_markdown, xdg_state_home
 else:
     try:
-        from ..state_artifacts import render_mutation_command, versioned_markdown, xdg_state_home
+        from ..state_artifacts import versioned_markdown, xdg_state_home
     except ImportError:
-        from .state_artifacts import render_mutation_command, versioned_markdown, xdg_state_home
+        from .state_artifacts import versioned_markdown, xdg_state_home
 
 CHECKS = {"target", "templates", "metadata", "duplicates", "semantics"}
 GRAPHQL_ENDPOINT = "graphql"
@@ -30,43 +31,61 @@ WORK_ITEM_GID = re.compile(r"gid://gitlab/WorkItem/[1-9][0-9]*")
 WORK_ITEM_TYPE_GID = re.compile(r"gid://gitlab/WorkItems::Type/[1-9][0-9]*")
 TEXT = {
     "en": {
-        "title": "Task publication plan",
-        "manual": "Run commands manually after reviewing the text. Creation commands are not idempotent. GitLab GraphQL answers HTTP 200 with an errors field: inspect every response before retrying. Check GitLab before retrying. Keep this directory until publication is complete.",
+        "title": "Runbook",
+        "manual": "Review the tasks below. Ask for this runbook to be updated in this or a new session. Run the commands manually one at a time; creation commands are not idempotent - check GitLab before retrying.",
+        "count": "Tasks: {count}.",
         "ready": "Ready to create",
         "blocked": "Publication blocked",
         "existing": "Already exists: creation omitted",
-        "checks": "Checks and open questions",
+        "existing_ref": "Existing item",
+        "project": "Project",
+        "labels": "Labels",
+        "milestone": "Milestone",
+        "assignees": "Assignees",
+        "confidential": "Confidential",
+        "yes": "yes",
+        "note": "Note",
         "links": "Dependencies",
-        "deferred": "Deferred: obtain and verify both real issue IIDs, then regenerate this plan. Do not repeat creation commands.",
+        "deferred": "Deferred: obtain and verify both real issue IIDs, then regenerate the runbook. Do not repeat creation commands.",
         "unsupported": "Deferred: this relationship needs a verified API supported by the target instance.",
-        "deferred_gid": "Deferred: record the observed work item ID of both items, then regenerate this plan.",
-        "deferred_parent": "Deferred: create the parent item first, record its observed work item ID, then regenerate this plan.",
-        "deferred_close": "Deferred: record the observed work item ID of this item, then regenerate this plan to close it.",
-        "target": "Target",
+        "deferred_gid": "Deferred: record the observed work item ID of both items, then regenerate the runbook.",
+        "deferred_parent": "Deferred: create the parent item first, record its observed work item ID, then regenerate the runbook.",
+        "deferred_close": "Deferred: record the observed work item ID of this item, then regenerate the runbook to close it.",
         "unresolved": "Destination is unresolved; select and verify the GitLab namespace.",
-        "metadata": "Publication metadata",
-        "check_target": "Destination and API",
+        "blocked_by": "Blockers",
+        "command": "Command",
+        "graphql_note": "GitLab GraphQL answers HTTP 200 with an errors field: inspect it before retrying.",
+        "check_target": "Destination",
         "check_templates": "Template",
         "check_metadata": "Metadata",
         "check_duplicates": "Existing work",
         "check_semantics": "Task meaning and verification",
     },
     "ru": {
-        "title": "План создания задач",
-        "manual": "Выполни команды вручную после проверки текста. Команды создания не идемпотентны: перед повтором проверь GitLab. GitLab GraphQL отвечает HTTP 200 с полем errors: проверь ответ каждой команды перед повтором. Сохрани эту директорию до завершения публикации.",
+        "title": "Runbook",
+        "manual": "Проверь задачи ниже. Обновить runbook можно в этой или новой сессии. Команды выполняй вручную по одной; команды создания не идемпотентны - перед повтором проверь GitLab.",
+        "count": "Задач: {count}.",
         "ready": "Готово к созданию",
         "blocked": "Публикация заблокирована",
-        "existing": "Уже существует: команда создания не нужна",
-        "checks": "Проверки и открытые вопросы",
+        "existing": "Задача уже существует: создание не требуется",
+        "existing_ref": "Существующая задача",
+        "project": "Проект",
+        "labels": "Метки",
+        "milestone": "Milestone",
+        "assignees": "Ответственные",
+        "confidential": "Конфиденциально",
+        "yes": "да",
+        "note": "Примечание",
         "links": "Зависимости",
-        "deferred": "Отложено: получи и проверь реальные IID обеих задач, затем обнови план. Не повторяй команды создания.",
+        "deferred": "Отложено: получи и проверь реальные IID обеих задач, затем обнови runbook. Не повторяй команды создания.",
         "unsupported": "Отложено: для этой связи нужно проверить API, поддерживаемое целевой инсталляцией.",
-        "deferred_gid": "Отложено: зафиксируй наблюдаемые work item ID обеих задач, затем обнови план.",
-        "deferred_parent": "Отложено: сначала создай родительскую задачу, зафиксируй её наблюдаемый work item ID, затем обнови план.",
-        "deferred_close": "Отложено: зафиксируй наблюдаемый work item ID этой задачи, затем обнови план для закрытия.",
-        "target": "Место публикации",
-        "unresolved": "Место публикации не определено: выбери и проверь проект или группу GitLab.",
-        "metadata": "Метаданные публикации",
+        "deferred_gid": "Отложено: зафиксируй наблюдаемые work item ID обеих задач, затем обнови runbook.",
+        "deferred_parent": "Отложено: сначала создай родительскую задачу, зафиксируй её наблюдаемый work item ID, затем обнови runbook.",
+        "deferred_close": "Отложено: зафиксируй наблюдаемый IID или work item ID этой задачи, затем обнови runbook для закрытия.",
+        "unresolved": "Проект не выбран: укажи и проверь проект или группу GitLab.",
+        "blocked_by": "Что мешает",
+        "command": "Команда",
+        "graphql_note": "GitLab GraphQL отвечает HTTP 200 с полем errors: проверь его перед повтором.",
         "check_target": "Место публикации и API",
         "check_templates": "Шаблон",
         "check_metadata": "Метаданные",
@@ -135,11 +154,6 @@ ADD_LINKED_ITEMS = """mutation WorkItemAddLinkedItems($input: WorkItemAddLinkedI
 }"""
 
 
-def marker_helper() -> Path:
-    sibling = Path(__file__).with_name("state_artifacts.py")
-    return sibling if sibling.exists() else Path(__file__).parents[1] / "state_artifacts.py"
-
-
 def fields(value: object, keys: set[str], name: str) -> dict[str, Any]:
     if not isinstance(value, dict) or set(value) != keys:
         raise WorkflowError(f"{name}: expected fields {', '.join(sorted(keys))}")
@@ -183,7 +197,9 @@ def validate_metadata(metadata: object, item_type: str, version: int) -> None:
         "labels",
         "label_ids",
         "assignee_ids",
+        "assignee_usernames",
         "milestone_id",
+        "milestone_title",
         "confidential",
     }:
         raise WorkflowError("unsupported metadata")
@@ -211,8 +227,17 @@ def validate_metadata(metadata: object, item_type: str, version: int) -> None:
         or not all(positive(identifier) for identifier in metadata["assignee_ids"])
     ):
         raise WorkflowError("assignees must be observed numeric IDs")
+    if "assignee_usernames" in metadata and (
+        not isinstance(metadata["assignee_usernames"], list)
+        or not all(
+            text(username) and "," not in username for username in metadata["assignee_usernames"]
+        )
+    ):
+        raise WorkflowError("assignee_usernames must be observed usernames without commas")
     if "milestone_id" in metadata and not positive(metadata["milestone_id"]):
         raise WorkflowError("milestone_id must be an observed numeric ID")
+    if "milestone_title" in metadata and not text(metadata["milestone_title"]):
+        raise WorkflowError("milestone_title must be observed milestone title text")
     if "confidential" in metadata and type(metadata["confidential"]) is not bool:
         raise WorkflowError("confidential must be boolean")
 
@@ -398,15 +423,55 @@ def namespace_path(target: dict[str, Any]) -> str:
     return str(path.lstrip("/"))
 
 
-def api_command(
-    host: str,
-    endpoint: str,
-    payload: Path,
-    *,
-    action: str,
-    binding: str,
-    method: str = "POST",
-) -> str:
+ISSUE_TYPE_GID = "gid://gitlab/WorkItems::Type/1"
+RUNBOOK_FILE = re.compile(r"runbook-[a-z0-9][a-z0-9-]*\.md")
+
+
+def project_slug(target: dict[str, Any]) -> str:
+    path = urlsplit(target["url"]).path.rstrip("/")
+    name = path.rsplit("/", 1)[-1].lower()
+    return re.sub(r"[^a-z0-9]+", "-", name).strip("-") or "project"
+
+
+def target_projects(plan: dict[str, Any]) -> list[tuple[str, str]]:
+    projects: list[tuple[str, str]] = []
+    seen: set[str] = set()
+    for item in plan["items"]:
+        target = item["target"]
+        if target is None:
+            continue
+        url = target["url"].rstrip("/")
+        if url in seen:
+            continue
+        seen.add(url)
+        path = urlsplit(url).path.rstrip("/")
+        label = path.removeprefix("/groups").lstrip("/")
+        projects.append((project_slug(target), label))
+    return projects
+
+
+def runbook_layout(plan: dict[str, Any]) -> tuple[str, str, str]:
+    projects = target_projects(plan)
+    if not projects:
+        project = "unresolved"
+        display = ""
+    elif len(projects) == 1:
+        project, display = projects[0]
+    else:
+        slugs = [slug for slug, _ in projects]
+        project = "-".join(slugs[:2]) + ("-etc" if len(slugs) > 2 else "")
+        display = ", ".join(label for _, label in projects)
+    key = plan["plan_key"]
+    descriptor = key
+    if project and descriptor == project:
+        descriptor = ""
+    elif project and descriptor.startswith(project + "-"):
+        descriptor = descriptor[len(project) + 1 :]
+    filename = f"runbook-{project}" + (f"-{descriptor}" if descriptor else "") + ".md"
+    return filename, display, descriptor
+
+
+def api_command(host: str, endpoint: str, payload: Path, *, method: str = "POST") -> str:
     argv = [
         "glab",
         "api",
@@ -420,13 +485,72 @@ def api_command(
         "--input",
         str(payload),
     ]
-    return render_mutation_command(
-        argv,
-        skill="task-prepare",
-        action=action,
-        binding=binding,
-        helper=marker_helper(),
-    )
+    return shlex.join(argv)
+
+
+def issue_glab_create_command(
+    item: dict[str, Any], target: dict[str, Any], description_path: Path
+) -> str | None:
+    if item["type"] != "issue" or item.get("parent") is not None:
+        return None
+    if item.get("work_item_type_id") not in (None, ISSUE_TYPE_GID):
+        return None
+    metadata = item["metadata"]
+    if metadata.get("assignee_ids") and not metadata.get("assignee_usernames"):
+        return None
+    if metadata.get("milestone_id") and not metadata.get("milestone_title"):
+        return None
+    argv = [
+        "glab",
+        "issue",
+        "create",
+        "--repo",
+        target["url"],
+        "--title",
+        item["title"],
+        "--description-file",
+        str(description_path),
+    ]
+    for label in metadata.get("labels", []):
+        argv.extend(["--label", label])
+    if metadata.get("milestone_title"):
+        argv.extend(["--milestone", metadata["milestone_title"]])
+    for username in metadata.get("assignee_usernames", []):
+        argv.extend(["--assignee", username])
+    if metadata.get("confidential") is True:
+        argv.append("--confidential")
+    argv.append("--yes")
+    return shlex.join(argv)
+
+
+def issue_glab_milestone_command(item: dict[str, Any], target: dict[str, Any]) -> str | None:
+    metadata = item["metadata"]
+    if item["type"] != "issue" or item["existing_iid"] is None:
+        return None
+    title = metadata.get("milestone_title")
+    if "milestone_id" not in metadata or not title:
+        return None
+    argv = [
+        "glab",
+        "issue",
+        "update",
+        str(item["existing_iid"]),
+        "--repo",
+        target["url"],
+        "--milestone",
+        title,
+    ]
+    return shlex.join(argv)
+
+
+def existing_url(item: dict[str, Any]) -> str:
+    target = item["target"]
+    base = target["url"].rstrip("/")
+    if item["type"] == "issue":
+        return f"{base}/-/issues/{item['existing_iid']}"
+    if item["type"] == "task":
+        return f"{base}/-/work_items/{item['existing_iid']}"
+    return f"{base}/-/epics/{item['existing_iid']}"
 
 
 def request_payload(query: str, variables: dict[str, Any]) -> bytes:
@@ -497,7 +621,21 @@ def create_work_item_variables(
 
 def render(plan: dict[str, Any], root: Path) -> tuple[dict[str, bytes], bool]:
     labels = TEXT[plan["locale"]]
-    lines = [f"# {labels['title']}", "", labels["manual"], ""]
+    runbook_filename, project_display, descriptor = runbook_layout(plan)
+    if project_display:
+        heading = f"# {labels['title']}: {project_display}"
+        if descriptor:
+            heading += f" - {descriptor}"
+    else:
+        heading = f"# {labels['title']}"
+    header = [
+        heading,
+        "",
+        labels["manual"],
+        labels["count"].format(count=len(plan["items"])),
+        "",
+    ]
+    body: list[str] = []
     files: dict[str, bytes] = {}
     binding = digest(plan)
     content_prefix = f".task-publication/{binding}"
@@ -505,163 +643,173 @@ def render(plan: dict[str, Any], root: Path) -> tuple[dict[str, bytes], bool]:
     complete = True
     items = {item["key"]: item for item in plan["items"]}
     version = plan["version"]
-    for item in items.values():
+    multiple = len(plan["items"]) > 1
+    uses_graphql = False
+    for position, item in enumerate(items.values(), start=1):
         key = item["key"]
         is_ready = ready(item)
         complete = complete and is_ready
-        state = "blocked" if not is_ready else "existing" if item["existing_iid"] else "ready"
-        lines.extend([f"## {item['title']}", "", labels[state], ""])
-        if item["target"]:
-            target = item["target"]
-            lines.extend([f"{labels['target']}: {target['url']} ({item['type']})", ""])
-            if item["existing_iid"]:
-                lines.extend(
-                    [f"{target['url'].rstrip('/')}/-/{item['type']}s/{item['existing_iid']}", ""]
-                )
-        else:
-            lines.extend([labels["unresolved"], ""])
-        if item["metadata"]:
-            lines.extend(
-                [
-                    f"### {labels['metadata']}",
-                    "",
-                    "```json",
-                    json.dumps(item["metadata"], ensure_ascii=False, indent=2),
-                    "```",
-                    "",
-                ]
-            )
-        lines.extend([item["description"], "", f"### {labels['checks']}", ""])
-        for name in sorted(CHECKS):
-            check = item["checks"][name]
-            marker = "x" if check["status"] == "verified" else " "
-            lines.append(f"- [{marker}] {labels['check_' + name]}: {check['detail']}")
-        lines.append("")
-        files[f"{content_prefix}/{key}.md"] = item["description"].encode()
         target = item["target"]
-        host = str(urlsplit(target["url"]).netloc) if target is not None else ""
-        if is_ready and item["existing_iid"] is None:
-            parent_id = None
-            parent = item.get("parent")
-            if parent is not None and items[parent].get("work_item_id") is None:
-                complete = False
-                lines.extend([labels["deferred_parent"], ""])
-                continue
-            if parent is not None:
-                parent_id = items[parent]["work_item_id"]
-            if version == 2 and item["type"] == "issue":
-                payload = request_payload(
-                    CREATE_ISSUE, {"input": create_issue_variables(item, target)}
-                )
-                filename = f"{key}.json"
-                files[f"{content_prefix}/{filename}"] = payload
-                command = api_command(
-                    host,
-                    GRAPHQL_ENDPOINT,
-                    content_root / filename,
-                    action=f"item:{key}:create",
-                    binding=binding,
-                )
-                lines.extend([code_block(command), ""])
-            elif version == 2 and item["type"] == "epic":
-                payload = request_payload(
-                    CREATE_EPIC, {"input": create_epic_variables(item, target)}
-                )
-                filename = f"{key}.json"
-                files[f"{content_prefix}/{filename}"] = payload
-                command = api_command(
-                    host,
-                    GRAPHQL_ENDPOINT,
-                    content_root / filename,
-                    action=f"item:{key}:create",
-                    binding=binding,
-                )
-                lines.extend([code_block(command), ""])
-            else:
-                payload = request_payload(
-                    CREATE_WORK_ITEM, create_work_item_variables(item, target, parent_id)
-                )
-                filename = f"{key}.json"
-                files[f"{content_prefix}/{filename}"] = payload
-                command = api_command(
-                    host,
-                    GRAPHQL_ENDPOINT,
-                    content_root / filename,
-                    action=f"item:{key}:create",
-                    binding=binding,
-                )
-                lines.extend([code_block(command), ""])
-            if item.get("initial_state") == "closed":
-                complete = False
-                lines.extend([labels["deferred_close"], ""])
-        elif is_ready:
-            metadata = item["metadata"]
-            if item["type"] == "issue" and "milestone_id" in metadata:
-                variables: dict[str, Any] = {
-                    "input": {
-                        "projectPath": namespace_path(target),
-                        "iid": str(item["existing_iid"]),
-                        "milestoneId": milestone_gid(metadata["milestone_id"]),
-                    }
-                }
-                payload = request_payload(UPDATE_ISSUE, variables)
-                filename = f"{key}-milestone.json"
-                files[f"{content_prefix}/{filename}"] = payload
-                command = api_command(
-                    host,
-                    GRAPHQL_ENDPOINT,
-                    content_root / filename,
-                    action=f"item:{key}:milestone",
-                    binding=binding,
-                )
-                lines.extend([code_block(command), ""])
-            elif item["type"] != "issue" and "milestone_id" in metadata:
-                if item["work_item_id"] is None:
+        metadata = item["metadata"]
+        title_line = f"{position}. {item['title']}" if multiple else item["title"]
+        body.extend([f"## {title_line}", ""])
+        if target is None:
+            body.extend([labels["unresolved"], ""])
+        else:
+            info = [f"- {labels['project']}: {target['url']}"]
+            if item["existing_iid"]:
+                info.append(f"- {labels['existing_ref']}: {existing_url(item)}")
+            if metadata.get("labels"):
+                info.append(f"- {labels['labels']}: {', '.join(metadata['labels'])}")
+            if metadata.get("milestone_id") or metadata.get("milestone_title"):
+                milestone = metadata.get("milestone_title") or f"id {metadata.get('milestone_id')}"
+                info.append(f"- {labels['milestone']}: {milestone}")
+            users = metadata.get("assignee_usernames") or []
+            if not users and metadata.get("assignee_ids"):
+                users = [str(value) for value in metadata["assignee_ids"]]
+            if users:
+                info.append(f"- {labels['assignees']}: {', '.join(users)}")
+            if metadata.get("confidential") is True:
+                info.append(f"- {labels['confidential']}: {labels['yes']}")
+            body.extend([*info, ""])
+        if not is_ready:
+            body.extend([f"**{labels['blocked']}**", ""])
+            for name in sorted(CHECKS):
+                check = item["checks"][name]
+                if check["status"] == "blocked":
+                    body.append(f"- {labels['check_' + name]}: {check['detail']}")
+            body.append("")
+        body.extend([item["description"].strip(), ""])
+        files[f"{content_prefix}/{key}.md"] = item["description"].encode()
+        commands: list[str] = []
+        notes: list[str] = []
+        if target is not None:
+            host = str(urlsplit(target["url"]).netloc)
+            if is_ready and item["existing_iid"] is None:
+                parent = item.get("parent")
+                parent_id = None
+                if parent is not None and items[parent].get("work_item_id") is None:
                     complete = False
-                    lines.extend([labels["deferred_gid"], ""])
+                    notes.append(labels["deferred_parent"])
                 else:
-                    variables = {
-                        "input": {
-                            "id": item["work_item_id"],
-                            "milestoneWidget": {
-                                "milestoneId": milestone_gid(metadata["milestone_id"])
-                            },
+                    if parent is not None:
+                        parent_id = items[parent]["work_item_id"]
+                    glab_create = issue_glab_create_command(
+                        item, target, content_root / f"{key}.md"
+                    )
+                    if glab_create is not None:
+                        commands.append(glab_create)
+                    elif version == 2 and item["type"] == "issue":
+                        payload = request_payload(
+                            CREATE_ISSUE, {"input": create_issue_variables(item, target)}
+                        )
+                        filename = f"{key}.json"
+                        files[f"{content_prefix}/{filename}"] = payload
+                        commands.append(
+                            api_command(host, GRAPHQL_ENDPOINT, content_root / filename)
+                        )
+                        uses_graphql = True
+                    elif version == 2 and item["type"] == "epic":
+                        payload = request_payload(
+                            CREATE_EPIC, {"input": create_epic_variables(item, target)}
+                        )
+                        filename = f"{key}.json"
+                        files[f"{content_prefix}/{filename}"] = payload
+                        commands.append(
+                            api_command(host, GRAPHQL_ENDPOINT, content_root / filename)
+                        )
+                        uses_graphql = True
+                    else:
+                        payload = request_payload(
+                            CREATE_WORK_ITEM, create_work_item_variables(item, target, parent_id)
+                        )
+                        filename = f"{key}.json"
+                        files[f"{content_prefix}/{filename}"] = payload
+                        commands.append(
+                            api_command(host, GRAPHQL_ENDPOINT, content_root / filename)
+                        )
+                        uses_graphql = True
+                    if item.get("initial_state") == "closed":
+                        complete = False
+                        notes.append(labels["deferred_close"])
+            elif is_ready:
+                if item["type"] == "issue" and "milestone_id" in metadata:
+                    glab_update = issue_glab_milestone_command(item, target)
+                    if glab_update is not None:
+                        commands.append(glab_update)
+                    else:
+                        variables: dict[str, Any] = {
+                            "input": {
+                                "projectPath": namespace_path(target),
+                                "iid": str(item["existing_iid"]),
+                                "milestoneId": milestone_gid(metadata["milestone_id"]),
+                            }
                         }
-                    }
-                    payload = request_payload(UPDATE_WORK_ITEM, variables)
-                    filename = f"{key}-milestone.json"
-                    files[f"{content_prefix}/{filename}"] = payload
-                    command = api_command(
-                        host,
-                        GRAPHQL_ENDPOINT,
-                        content_root / filename,
-                        action=f"item:{key}:milestone",
-                        binding=binding,
-                    )
-                    lines.extend([code_block(command), ""])
-            if item.get("initial_state") == "closed":
-                if item["work_item_id"] is None:
-                    complete = False
-                    lines.extend([labels["deferred_close"], ""])
-                else:
-                    variables = {"input": {"id": item["work_item_id"], "stateEvent": "CLOSE"}}
-                    payload = request_payload(UPDATE_WORK_ITEM, variables)
-                    filename = f"{key}-close.json"
-                    files[f"{content_prefix}/{filename}"] = payload
-                    command = api_command(
-                        host,
-                        GRAPHQL_ENDPOINT,
-                        content_root / filename,
-                        action=f"item:{key}:close",
-                        binding=binding,
-                    )
-                    lines.extend([code_block(command), ""])
+                        payload = request_payload(UPDATE_ISSUE, variables)
+                        filename = f"{key}-milestone.json"
+                        files[f"{content_prefix}/{filename}"] = payload
+                        commands.append(
+                            api_command(host, GRAPHQL_ENDPOINT, content_root / filename)
+                        )
+                        uses_graphql = True
+                elif item["type"] != "issue" and "milestone_id" in metadata:
+                    if item["work_item_id"] is None:
+                        complete = False
+                        notes.append(labels["deferred_gid"])
+                    else:
+                        variables = {
+                            "input": {
+                                "id": item["work_item_id"],
+                                "milestoneWidget": {
+                                    "milestoneId": milestone_gid(metadata["milestone_id"])
+                                },
+                            }
+                        }
+                        payload = request_payload(UPDATE_WORK_ITEM, variables)
+                        filename = f"{key}-milestone.json"
+                        files[f"{content_prefix}/{filename}"] = payload
+                        commands.append(
+                            api_command(host, GRAPHQL_ENDPOINT, content_root / filename)
+                        )
+                        uses_graphql = True
+                if item.get("initial_state") == "closed":
+                    if item["type"] == "issue" and item["existing_iid"] is not None:
+                        commands.append(
+                            shlex.join(
+                                [
+                                    "glab",
+                                    "issue",
+                                    "close",
+                                    str(item["existing_iid"]),
+                                    "--repo",
+                                    target["url"],
+                                ]
+                            )
+                        )
+                    elif item["work_item_id"] is None:
+                        complete = False
+                        notes.append(labels["deferred_close"])
+                    else:
+                        variables = {"input": {"id": item["work_item_id"], "stateEvent": "CLOSE"}}
+                        payload = request_payload(UPDATE_WORK_ITEM, variables)
+                        filename = f"{key}-close.json"
+                        files[f"{content_prefix}/{filename}"] = payload
+                        commands.append(
+                            api_command(host, GRAPHQL_ENDPOINT, content_root / filename)
+                        )
+                        uses_graphql = True
+        if commands:
+            body.extend([f"### {labels['command']}", ""])
+            for command in commands:
+                body.extend([code_block(command), ""])
+        for note in notes:
+            body.extend([f"> {note}", ""])
     if plan["links"]:
-        lines.extend([f"## {labels['links']}", ""])
+        body.extend([f"## {labels['links']}", ""])
     linkable = {"issue"} if version == 2 else {"issue", "task"}
     for index, link in enumerate(plan["links"]):
         source, target_item = items[link["source"]], items[link["target"]]
-        lines.extend([f"- {source['title']} → {target_item['title']}: {link['rationale']}", ""])
+        body.extend([f"- {source['title']} -> {target_item['title']}: {link['rationale']}", ""])
         supported = (
             source["type"] in linkable
             and target_item["type"] in linkable
@@ -672,13 +820,13 @@ def render(plan: dict[str, Any], root: Path) -> tuple[dict[str, bytes], bool]:
         )
         if not supported or not link["verified"]:
             complete = False
-            lines.extend([labels["unsupported"], ""])
+            body.extend([labels["unsupported"], ""])
         elif not source["existing_iid"] or not target_item["existing_iid"]:
             complete = False
-            lines.extend([labels["deferred"], ""])
+            body.extend([labels["deferred"], ""])
         elif source.get("work_item_id") is None or target_item.get("work_item_id") is None:
             complete = False
-            lines.extend([labels["deferred_gid"], ""])
+            body.extend([labels["deferred_gid"], ""])
         else:
             variables = {
                 "input": {
@@ -689,15 +837,15 @@ def render(plan: dict[str, Any], root: Path) -> tuple[dict[str, bytes], bool]:
             }
             filename = f"link-{index + 1}.json"
             files[f"{content_prefix}/{filename}"] = request_payload(ADD_LINKED_ITEMS, variables)
-            command = api_command(
-                urlsplit(source["target"]["url"]).netloc,
-                GRAPHQL_ENDPOINT,
-                content_root / filename,
-                action=f"link:{index + 1}",
-                binding=binding,
-            )
-            lines.extend([code_block(command), ""])
-    files["task-publication.md"] = ("\n".join(lines).rstrip() + "\n").encode()
+            host = str(urlsplit(source["target"]["url"]).netloc)
+            command = api_command(host, GRAPHQL_ENDPOINT, content_root / filename)
+            uses_graphql = True
+            body.extend([code_block(command), ""])
+    header_lines = header[:]
+    if uses_graphql:
+        header_lines.extend([f"> {labels['graphql_note']}", ""])
+    lines = header_lines + body
+    files[runbook_filename] = ("\n".join(lines).rstrip() + "\n").encode()
     return files, complete
 
 
@@ -709,9 +857,12 @@ def validate_bundle_path(root: Path) -> None:
         if not root.is_dir():
             raise WorkflowError("publication path must be a directory")
         for path in root.iterdir():
-            if path.name == "task-publication.md":
+            if path.name in {
+                "task-publication.md",
+                "task-publication.json",
+            } or RUNBOOK_FILE.fullmatch(path.name):
                 if path.is_symlink() or not path.is_file():
-                    raise WorkflowError("publication plan must be a regular file")
+                    raise WorkflowError("publication artifact must be a regular file")
             elif path.name in {".task-publication", "history"}:
                 if path.is_symlink() or not path.is_dir():
                     raise WorkflowError("publication content path must be a directory")
@@ -719,15 +870,18 @@ def validate_bundle_path(root: Path) -> None:
                 raise WorkflowError("publication directory contains an unexpected artifact")
 
 
-def split_bundle(files: dict[str, bytes]) -> tuple[str, dict[str, bytes], bytes]:
-    try:
-        markdown = files["task-publication.md"]
-    except KeyError as exc:
-        raise WorkflowError("publication bundle requires task-publication.md") from exc
+def split_bundle(files: dict[str, bytes]) -> tuple[str, dict[str, bytes], str, bytes]:
+    markdown_names = [
+        name for name in files if "/" not in name and RUNBOOK_FILE.fullmatch(name) is not None
+    ]
+    if len(markdown_names) != 1:
+        raise WorkflowError("publication bundle requires one runbook-*.md file")
+    markdown_name = markdown_names[0]
+    markdown = files[markdown_name]
     support: dict[str, bytes] = {}
     content_id: str | None = None
     for name, content in files.items():
-        if name == "task-publication.md":
+        if name == markdown_name:
             continue
         parts = Path(name).parts
         if (
@@ -743,7 +897,7 @@ def split_bundle(files: dict[str, bytes]) -> tuple[str, dict[str, bytes], bytes]
         support[parts[2]] = content
     if content_id is None or not support:
         raise WorkflowError("publication bundle requires immutable support files")
-    return content_id, support, markdown
+    return content_id, support, markdown_name, markdown
 
 
 def validate_content(path: Path, files: dict[str, bytes]) -> None:
@@ -772,8 +926,14 @@ def slot_lock(root: Path) -> Iterator[None]:
         lock.rmdir()
 
 
-def write_bundle(root: Path, files: dict[str, bytes], *, legacy: bytes | None = None) -> None:
-    content_id, support, markdown = split_bundle(files)
+def write_bundle(
+    root: Path,
+    files: dict[str, bytes],
+    *,
+    legacy: bytes | None = None,
+    plan: dict[str, Any] | None = None,
+) -> None:
+    content_id, support, markdown_name, markdown = split_bundle(files)
     validate_bundle_path(root)
     root.parent.mkdir(parents=True, exist_ok=True)
     validate_bundle_path(root)
@@ -802,13 +962,32 @@ def write_bundle(root: Path, files: dict[str, bytes], *, legacy: bytes | None = 
             finally:
                 shutil.rmtree(staged, ignore_errors=True)
             validate_content(content_root, support)
-        plan_path = root / "task-publication.md"
+        runbook_path = root / markdown_name
+        if runbook_path.is_symlink() or (runbook_path.exists() and not runbook_path.is_file()):
+            raise WorkflowError("publication runbook must be a regular file")
+        old_plan_path = root / "task-publication.md"
+        legacy_source = legacy
+        if old_plan_path.exists():
+            if old_plan_path.is_symlink() or not old_plan_path.is_file():
+                raise WorkflowError("legacy publication plan must be a regular file")
+            legacy_source = old_plan_path.read_bytes()
+        stable_markdown = versioned_markdown(
+            runbook_path, markdown, legacy=legacy_source, with_history=False
+        )
+        plan_path = root / "task-publication.json"
         if plan_path.is_symlink() or (plan_path.exists() and not plan_path.is_file()):
-            raise WorkflowError("publication plan must be a regular file")
-        stable_markdown = versioned_markdown(plan_path, markdown, legacy=legacy)
-        if plan_path.exists() and plan_path.read_bytes() == stable_markdown:
-            return
-        atomic_write(plan_path, stable_markdown)
+            raise WorkflowError("publication plan metadata must be a regular file")
+        plan_content = None
+        if plan is not None:
+            plan_content = (json.dumps(plan, ensure_ascii=False, indent=2) + "\n").encode()
+        if not runbook_path.exists() or runbook_path.read_bytes() != stable_markdown:
+            atomic_write(runbook_path, stable_markdown)
+        if plan_content is not None and (
+            not plan_path.exists() or plan_path.read_bytes() != plan_content
+        ):
+            atomic_write(plan_path, plan_content)
+        if old_plan_path.exists() and old_plan_path.resolve() != runbook_path.resolve():
+            old_plan_path.unlink()
 
 
 SESSION_ENV = "AGENT_SESSION_ID"
@@ -873,7 +1052,7 @@ def run(argv: list[str] | None = None) -> int:
         plan = validate(json.loads(path.read_text(encoding="utf-8")))
         legacy = None
         if args.output_dir:
-            root = output_path(f"{args.output_dir}/task-publication.md").parent
+            root = output_path(f"{args.output_dir}/runbook-placeholder.md").parent
         else:
             root = default_root(plan["plan_key"])
             # Backward read: a namespaced session folds the older shared slot
@@ -892,11 +1071,14 @@ def run(argv: list[str] | None = None) -> int:
                     legacy = candidate.read_bytes()
                     break
         files, complete = render(plan, root)
-        write_bundle(root, files, legacy=legacy)
+        runbook_filename = runbook_layout(plan)[0]
+        write_bundle(root, files, legacy=legacy, plan=plan)
         emit(
             {
                 "status": "ready" if complete else "partial",
-                "output": str(root / "task-publication.md"),
+                "output": str(root / runbook_filename),
+                "runbook": str(root / runbook_filename),
+                "plan": str(root / "task-publication.json"),
                 "items": len(plan["items"]),
                 "external_mutations": False,
             }

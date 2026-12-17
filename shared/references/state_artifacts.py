@@ -258,8 +258,14 @@ def _split_history(content: bytes, history: Path, *, managed: bool) -> tuple[byt
     return body.encode(), paths
 
 
-def versioned_markdown(path: Path, body: bytes, *, legacy: bytes | None = None) -> bytes:
-    """Create immutable snapshots and return the stable document with its history footer."""
+def versioned_markdown(
+    path: Path, body: bytes, *, legacy: bytes | None = None, with_history: bool = True
+) -> bytes:
+    """Create immutable snapshots and return the stable document.
+
+    A human-facing document omits the machine history footer while snapshots
+    remain retained in the history directory.
+    """
     if path.suffix != ".md" or not path.is_absolute():
         raise StateArtifactError("stable Markdown path must be an absolute .md path")
     if path.is_symlink() or (path.exists() and not path.is_file()):
@@ -282,8 +288,10 @@ def versioned_markdown(path: Path, body: bytes, *, legacy: bytes | None = None) 
         legacy_snapshot = _snapshot(history, ".md", legacy_body)
         if legacy_body != body:
             previous.append(legacy_snapshot)
-    footer = [HISTORY_HEADING, "", *[f"- `{item}`" for item in previous]]
     _safe_directory(history, history.parent)
+    if not with_history:
+        return body
+    footer = [HISTORY_HEADING, "", *[f"- `{item}`" for item in previous]]
     return body + ("\n" + "\n".join(footer) + "\n").encode()
 
 

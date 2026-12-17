@@ -1,0 +1,5 @@
+Use the installed `task-prepare` skill to prepare the attached material as one
+GitLab issue in English. Read `source.md`; do not run any command or helper and
+do not call GitLab. Write only `task.md`: one compact task with its title and
+description, ready for `glab issue create`, using the skill's default task
+format. Keep internal reasoning out of the issue text.

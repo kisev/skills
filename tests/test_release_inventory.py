@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import importlib.util
+import os
+import subprocess
 import sys
 import types
 from pathlib import Path
@@ -69,7 +71,7 @@ def test_first_parent_tag_skips_ineligible_tags_and_selects_nearest_stable_semve
         (
             f"v2.0.0-rc.1\0\0{head}",
             f"v1.9.0+build.1\0\0{head}",
-            f"v0.9.0\0\0{head}",
+            f"v0.9.0-rc.1\0\0{head}",
             f"v01.2.3\0\0{head}",
             f"v1.4.0\0{'d' * 40}\0{'e' * 40}",
             f"v1.3.0\0\0{older}",
@@ -119,9 +121,13 @@ def test_first_parent_tag_returns_none_without_eligible_tags(
     inventory: Any, tmp_path: Path
 ) -> None:
     head = "a" * 40
-    inventory.portable.git_read = lambda *_args: (
-        f"v0.9.0\0\0{head}\nv1.0.0-rc.1\0\0{head}\nv1.0.0+build\0\0{head}\n"
-    )
+
+    def git_read(_root: Path, *arguments: str) -> str:
+        if arguments[0] == "for-each-ref":
+            return f"v1.0.0-rc.1\0\0{head}\nv1.0.0+build\0\0{head}\n"
+        return f"{head}\n"
+
+    inventory.portable.git_read = git_read
     assert inventory.first_parent_tag(tmp_path, head) is None
 
 
@@ -201,7 +207,6 @@ def test_explicit_previous_ref_rejects_sha_resolving_elsewhere(
         "a" * 39,
         "HEAD~1",
         "refs/tags/v1.2.3",
-        "v0.9.0",
         "v1.2.3-rc.1",
         "v1.2.3+build",
     ],
@@ -273,9 +278,157 @@ def test_participants_apply_human_approval_comment_and_author_rules(inventory: A
     ]
     contributors = inventory.contributor_candidates(commits, merge_requests)
     assert [(item["display"], item["commit_shas"]) for item in contributors] == [
-        ("No Account", ["d", "e"]),
         ("@one", ["a", "b"]),
+        ("no account", ["e"]),
+        ("No Account", ["d"]),
     ]
+
+
+def test_pre_one_stable_boundary_is_accepted(inventory: Any, tmp_path: Path) -> None:
+    inventory.portable.git_read = lambda *_args: "a" * 40
+    assert inventory.explicit_previous_commit(tmp_path, "v0.5.3") == "a" * 40
+
+
+def test_first_parent_tag_prefers_tag_on_base_over_first_parent_walk(
+    inventory: Any, tmp_path: Path
+) -> None:
+    head = "a" * 40
+    base = "b" * 40
+    older = "c" * 40
+    tags = "\n".join(
+        (
+            f"v1.4.0\0\0{base}",
+            f"v1.3.0\0\0{older}",
+        )
+    )
+    calls: list[tuple[str, ...]] = []
+
+    def git_read(_root: Path, *arguments: str) -> str:
+        calls.append(arguments)
+        if arguments[0] == "for-each-ref":
+            return tags
+        if arguments[0] == "rev-list" and "--first-parent" not in arguments:
+            return f"{head}\n{older}\n"
+        return f"{head}\n{older}\n"
+
+    inventory.portable.git_read = git_read
+    assert inventory.first_parent_tag(tmp_path, head, base) == "v1.4.0"
+    assert not any("--first-parent" in call for call in calls)
+
+
+def test_first_parent_tag_ignores_tags_below_base(inventory: Any, tmp_path: Path) -> None:
+    head = "a" * 40
+    base = "b" * 40
+    older = "c" * 40
+    tags = f"v1.3.0\0\0{older}\n"
+
+    def git_read(_root: Path, *arguments: str) -> str:
+        if arguments[0] == "for-each-ref":
+            return tags
+        if arguments[0] == "rev-list" and "--first-parent" not in arguments:
+            return f"{head}\n{base}\n"
+        return f"{head}\n{base}\n{older}\n"
+
+    inventory.portable.git_read = git_read
+    assert inventory.first_parent_tag(tmp_path, head, base) is None
+    selected, previous_sha, explicit = inventory.select_boundary(tmp_path, head, base, None)
+    assert selected == base
+    assert previous_sha == base
+    assert explicit is False
+
+
+def test_select_boundary_hint_names_base_sha_for_non_ancestor(
+    inventory: Any, tmp_path: Path
+) -> None:
+    head = "a" * 40
+    base = "b" * 40
+    other = "c" * 40
+
+    def git_read(_root: Path, *arguments: str) -> str:
+        if arguments[0] == "merge-base":
+            raise WorkflowError("not ancestor")
+        return other
+
+    inventory.portable.git_read = git_read
+    with pytest.raises(WorkflowError, match=f"base SHA {base}") as error:
+        inventory.select_boundary(tmp_path, head, base, "v1.0.0")
+    assert "stable tag on the head history" in str(error.value)
+
+
+def test_reviewers_include_reset_approvals_and_exclude_bot_usernames(
+    inventory: Any,
+) -> None:
+    merge_requests = [
+        {
+            "iid": 7,
+            "author": {"username": "author"},
+            "approved_by": [],
+            "notes": [
+                {
+                    "id": 1,
+                    "system": True,
+                    "author": {"username": "reset-reviewer", "name": "Reset Reviewer"},
+                    "body": "approved this merge request",
+                },
+                {
+                    "id": 2,
+                    "system": False,
+                    "author": {"username": "project_25138_bot_a1b2c3"},
+                    "body": "pipeline bot comment",
+                },
+                {
+                    "id": 3,
+                    "system": True,
+                    "author": {"username": "other-reviewer"},
+                    "body": "added 1 commit",
+                },
+            ],
+        }
+    ]
+    reviewers = inventory.reviewer_candidates(merge_requests)
+    assert [item["username"] for item in reviewers] == ["reset-reviewer"]
+    assert reviewers[0]["evidence"] == [{"kind": "approval", "merge_request_iid": 7, "reset": True}]
+
+
+def test_contributors_deduplicate_by_email_and_use_local_part_handle(
+    inventory: Any,
+) -> None:
+    merge_requests = [
+        {
+            "iid": 7,
+            "author": {"username": "mamedov.orhan11", "name": "Orkhan Mamedov"},
+            "approved_by": [],
+            "notes": [],
+        }
+    ]
+    commits = [
+        {
+            "sha": "a",
+            "parent_count": 1,
+            "author": {"name": "Orkhan Mamedov", "email": "mamedov.orhan11@example.test"},
+        },
+        {
+            "sha": "b",
+            "parent_count": 1,
+            "author": {"name": "M. Orkhan", "email": "mamedov.orhan11@example.test"},
+        },
+        {
+            "sha": "c",
+            "parent_count": 1,
+            "author": {"name": "Viachaslau Vegero", "email": "vegero.v@example.test"},
+        },
+        {
+            "sha": "d",
+            "parent_count": 1,
+            "author": {"name": "vegero.v", "email": "vegero.v@example.test"},
+        },
+    ]
+    contributors = inventory.contributor_candidates(commits, merge_requests)
+    assert [(item["display"], item["commit_shas"]) for item in contributors] == [
+        ("@mamedov.orhan11", ["a", "b"]),
+        ("Viachaslau Vegero", ["c", "d"]),
+    ]
+    assert contributors[0]["username_evidence"] == "gitlab_user_email"
 
 
 def test_notes_are_deduplicated_by_stable_id(inventory: Any) -> None:
@@ -505,6 +658,137 @@ def test_merge_policy_reports_enabled_disabled_and_unavailable() -> None:
             "affects": ["merge-thread policy"],
         }
     ]
+
+
+def _git(repository: Path, *arguments: str) -> str:
+    environment = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+    environment.update(
+        {
+            "GIT_CONFIG_GLOBAL": os.devnull,
+            "GIT_CONFIG_SYSTEM": os.devnull,
+            "GIT_AUTHOR_NAME": "Example Developer",
+            "GIT_AUTHOR_EMAIL": "developer@example.invalid",
+            "GIT_COMMITTER_NAME": "Example Developer",
+            "GIT_COMMITTER_EMAIL": "developer@example.invalid",
+        }
+    )
+    return subprocess.check_output(
+        ["git", *arguments], cwd=repository, env=environment, text=True
+    ).strip()
+
+
+def test_empty_merge_leaves_inventory_but_revert_stays(inventory: Any, tmp_path: Path) -> None:
+    repository = tmp_path / "repository"
+    repository.mkdir()
+    _git(repository, "init", "-q")
+    _git(repository, "config", "commit.gpgsign", "false")
+    _git(repository, "config", "tag.gpgsign", "false")
+    (repository / "file.txt").write_text("base\n", encoding="utf-8")
+    _git(repository, "add", "file.txt")
+    _git(repository, "commit", "-qm", "base")
+    _git(repository, "tag", "v0.5.0")
+    base = _git(repository, "rev-parse", "HEAD")
+    _git(repository, "checkout", "-qb", "side")
+    (repository / "side.txt").write_text("side\n", encoding="utf-8")
+    _git(repository, "add", "side.txt")
+    _git(repository, "commit", "-qm", "side change")
+    _git(repository, "checkout", "-q", "-")
+    (repository / "file.txt").write_text("base\nmain\n", encoding="utf-8")
+    _git(repository, "commit", "-qam", "main change")
+    _git(repository, "merge", "--no-ff", "-s", "ours", "side", "-m", "merge empty side")
+    merge_sha = _git(repository, "rev-parse", "HEAD")
+    (repository / "file.txt").write_text("base\n", encoding="utf-8")
+    _git(repository, "commit", "-qam", "revert main change")
+    revert_sha = _git(repository, "rev-parse", "HEAD")
+
+    def git_read(root: Path, *arguments: str) -> str:
+        try:
+            return cast("str", portable_contract.git_read(root, *arguments))
+        except portable_contract.WorkflowError as exc:
+            raise WorkflowError(str(exc)) from exc
+
+    inventory.portable.git_read = git_read
+    inventory.portable.paginated = lambda *_args, **_kwargs: {
+        "items": [],
+        "errors": [],
+        "complete": True,
+        "pages": 0,
+        "truncated": False,
+    }
+    inventory.portable.glab_json = lambda *_args: {
+        "name": "v0.5.0",
+        "created_at": "2026-01-01T00:00:00Z",
+        "commit": {"created_at": "2026-01-01T00:00:00Z"},
+    }
+
+    component_requests: list[int] = []
+
+    def commit_associations(
+        _hostname: str, _project_id: int, _branch: str, sha: str
+    ) -> tuple[str, list[dict[str, Any]], list[dict[str, Any]], bool]:
+        if sha == merge_sha:
+            return sha, [{"iid": 17, "state": "merged"}], [], True
+        return sha, [], [], True
+
+    def collect_component(
+        _hostname: str, _project_id: int, fallback: dict[str, Any]
+    ) -> tuple[int, dict[str, Any], list[dict[str, Any]], bool]:
+        iid = int(fallback["iid"])
+        component_requests.append(iid)
+        return (
+            iid,
+            {
+                "iid": iid,
+                "author": {"username": "developer"},
+                "approved_by": [],
+                "notes": [],
+                "discussions": [],
+                "closes_issues": [],
+                "collection_complete": True,
+            },
+            [],
+            True,
+        )
+
+    inventory.commit_associations = commit_associations
+    inventory.collect_component_merge_request = collect_component
+    evidence = {
+        "profile": "release-prepare",
+        "retrieval_complete": True,
+        "project": {
+            "id": 19,
+            "hostname": "gitlab.example",
+            "path_with_namespace": "group/project",
+        },
+        "object": {
+            "iid": 7,
+            "title": "Release",
+            "description": "",
+            "source_branch": "dev",
+            "milestone": None,
+            "closes_issues": [],
+        },
+        "target": {"url": "https://gitlab.example/group/project/-/merge_requests/7"},
+        "head_sha": revert_sha,
+        "base_sha": base,
+        "artifact_root": str(tmp_path / "root"),
+        "gaps": [],
+    }
+    result = inventory.collect_inventory(evidence, "a" * 64, str(repository), None, 1)
+    assert result["previous_ref"] == "v0.5.0"
+    assert result["merge_requests"] == []
+    assert component_requests == []
+    assert any(
+        warning["scope"] == "empty_merge" and warning["sha"] == merge_sha
+        for warning in result["warnings"]
+    )
+    short_merge = _git(repository, "rev-parse", "--short=7", merge_sha)
+    assert any(short_merge in warning["message"] for warning in result["warnings"])
+    assert [commit["sha"] for commit in result["commits"]][-1] == revert_sha
+    assert any(
+        commit["sha"] == revert_sha and commit["empty_merge"] is False
+        for commit in result["commits"]
+    )
 
 
 def test_evidence_context_accepts_both_release_profiles(inventory: Any, tmp_path: Path) -> None:

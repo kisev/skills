@@ -281,3 +281,54 @@ def test_the_unchanged_head_creates_every_draft(tmp_path: Path) -> None:
     assert wire_bodies(log) == [
         document for _command, document in draft_calls(drafts.build_drafts(payload())["shell"])
     ]
+
+
+def test_fallback_start_end_lines_and_unpositioned_findings() -> None:
+    base = "d" * 40
+    start = "e" * 40
+    result = drafts.build_drafts(
+        payload(
+            findings=[
+                {
+                    "path": "a.py",
+                    "start_line": 10,
+                    "end_line": 12,
+                    "side": "added",
+                    "base_sha": base,
+                    "start_sha": start,
+                    "body": "Added-line fallback.",
+                },
+                {
+                    "path": "a.py",
+                    "start_line": 4,
+                    "end_line": 4,
+                    "side": "removed",
+                    "base_sha": base,
+                    "start_sha": start,
+                    "body": "Removed-line fallback.",
+                },
+                {
+                    "path": "a.py",
+                    "start_line": 99,
+                    "end_line": 99,
+                    "unpositioned": True,
+                    "base_sha": base,
+                    "start_sha": start,
+                    "body": "Absent line is a general note.",
+                },
+            ],
+            general_notes=[],
+            discussion_replies=[],
+        )
+    )
+    documents = [document for _command, document in draft_calls(result["shell"])]
+    assert result["positioned"] == 2
+    assert result["general"] == 1
+    assert documents[0]["position"]["new_path"] == "a.py"
+    assert documents[0]["position"]["new_line"] == 12
+    assert "old_line" not in documents[0]["position"]
+    assert documents[1]["position"]["old_path"] == "a.py"
+    assert documents[1]["position"]["old_line"] == 4
+    assert "new_line" not in documents[1]["position"]
+    assert "position" not in documents[2]
+    assert documents[2]["note"] == "Absent line is a general note."

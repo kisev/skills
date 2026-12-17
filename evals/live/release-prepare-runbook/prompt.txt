@@ -1,0 +1,9 @@
+Use the installed `release-prepare` skill to answer the attached prepared
+release case. Read `prepared-inputs.md`; do not run glab, the helper scripts, or
+any other command, and do not collect new evidence. Write `answer.md` with:
+the stable runbook file name; the version section (boundary, version, minimum
+bump, rationale, and evidence signals) and whether scaffold accepts the
+declared PATCH; how the changed announcement is handled; how commands appear
+in the human runbook; which inputs make finalize stale; how the milestone is established; and how a
+pre-1.0 boundary is treated. Follow the installed skill exactly and keep the report
+short.

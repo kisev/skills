@@ -581,7 +581,9 @@ def preparation(stand: Stand, f: dict[str, Any], directory: Path, report: dict[s
                 "type": "issue",
                 "metadata": {
                     "milestone_id": f["issue"]["milestone"]["id"],
+                    "milestone_title": f["issue"]["milestone"]["title"],
                     "labels": f["issue"]["labels"],
+                    "assignee_usernames": [stand.manifest["users"][actor]["username"]],
                 },
                 "existing_iid": None,
                 "checks": {

@@ -90,13 +90,13 @@
       "ru": "docs/ru/reference/cli.md"
     },
     {
-      "en": "docs/reference/mr-review.md",
-      "ru": "docs/ru/reference/mr-review.md"
-    },
-    {
       "en": "docs/reference/humanize-patterns.md",
       "ru": "docs/ru/reference/humanize-patterns.md",
       "shared_quotes": true
+    },
+    {
+      "en": "docs/reference/mr-review.md",
+      "ru": "docs/ru/reference/mr-review.md"
     },
     {
       "en": "docs/reference/release-prepare.md",
@@ -105,6 +105,10 @@
     {
       "en": "docs/reference/skill-catalog.md",
       "ru": "docs/ru/reference/skill-catalog.md"
+    },
+    {
+      "en": "docs/reference/task-prepare.md",
+      "ru": "docs/ru/reference/task-prepare.md"
     },
     {
       "en": "docs/reviewmatic-test-matrix.md",

@@ -1053,6 +1053,86 @@ def test_release_review_contract_is_chat_only_formatting() -> None:
     assert "record-artifact" not in contract
 
 
+def test_release_prepare_human_runbook_version_floor_and_milestone_contract() -> None:
+    workflow = " ".join(
+        (ROOT / "skills/release-prepare/references/workflow.md").read_text(encoding="utf-8").split()
+    )
+    for marker in (
+        "base..head",
+        "`v0.y.z` tags are valid boundaries",
+        "release MR base SHA as the boundary",
+        "`openspec/changes/`",
+        "`semver_rationale` is required prose",
+        "scaffold` refuses a declared bump below the minimum",
+        "runbook-<project>-v<version>.md",
+        "plain copy-ready `glab` commands",
+        "without a runtime wrapper, `marker-run`, or `execution-status`",
+        "already published",
+        "exactly one `glab api --method PUT .../notes/<id>` command",
+        "Changes to discussions, changed files, commit lists, or pipelines do not make the plan stale",
+        "release MR milestone, else the unique milestone on component MRs, else a complete project catalog entry named after the selected version",
+        "ask the user only when none of those establishes it",
+    ):
+        assert marker in workflow, marker
+
+
+def test_task_prepare_compact_format_and_plain_runbook_contract() -> None:
+    skill = (ROOT / "skills/task-prepare/SKILL.source.md").read_text(encoding="utf-8")
+    assert "references/task-format.md" in skill
+    task_format = (ROOT / "skills/task-prepare/references/task-format.md").read_text(
+        encoding="utf-8"
+    )
+    for marker in (
+        "about 60–80 characters",
+        "about 80–160 words",
+        "two to five concrete actions",
+        "two to four independent, observable",
+        "Omit a separate `Verification`",
+        "internal risks, assumptions",
+        "section names in the language of the latest user request",
+        "task-publication.json",
+        "expand one specific task",
+    ):
+        assert marker in task_format, marker
+    workflow = " ".join(
+        (ROOT / "skills/task-prepare/references/workflow.md").read_text(encoding="utf-8").split()
+    )
+    for marker in (
+        "runbook-<project>-<task>.md",
+        "task-publication.json",
+        "references/task-format.md",
+        "compact default format",
+    ):
+        assert marker in workflow, marker
+    publication = " ".join(
+        (ROOT / "skills/task-prepare/references/gitlab-publication.md")
+        .read_text(encoding="utf-8")
+        .split()
+    )
+    for marker in (
+        "runbook-<project>-<task>.md",
+        "task-publication.json",
+        "glab issue create",
+        "glab issue update",
+        "glab issue close",
+        "glab api --hostname <host> --method POST graphql --input <payload>",
+        "no JSON metadata block, no full check list, no history footer",
+        "legacy `task-publication.md` moves to history",
+    ):
+        assert marker in publication, marker
+    input_doc = (ROOT / "skills/task-prepare/references/publication-input.md").read_text(
+        encoding="utf-8"
+    )
+    for marker in ("assignee_usernames", "milestone_title", "references/task-format.md"):
+        assert marker in input_doc, marker
+    manual = " ".join(
+        (ROOT / "shared/references/manual-publication.md").read_text(encoding="utf-8").split()
+    )
+    assert "no runtime wrapper, no `marker-run`, and no `execution-status` annotation" in manual
+    assert "plain copy-ready `glab`" in manual
+    assert "Advisory markers" not in manual
+
+
 def test_release_prepare_contract_is_formatting_only() -> None:
     workflow = (ROOT / "skills/release-prepare/references/workflow.md").read_text(encoding="utf-8")
     for marker in (
@@ -1068,13 +1148,15 @@ def test_release_prepare_contract_is_formatting_only() -> None:
         "unsupported label intents and every gap",
     ):
         assert marker in workflow, marker
-    examples = (ROOT / "skills/release-prepare/references/release-examples.md").read_text(
-        encoding="utf-8"
+    examples = " ".join(
+        (ROOT / "skills/release-prepare/references/release-examples.md")
+        .read_text(encoding="utf-8")
+        .split()
     )
     assert "**Contributors:**" not in examples
     assert "**Reviewers:**" not in examples
     for marker in (
-        "announcement discussion thread",
+        "announcement is idempotent",
         "no merge, GitLab Release, post-merge, or work-item command",
     ):
         assert marker in examples, marker

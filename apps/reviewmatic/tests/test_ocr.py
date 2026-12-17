@@ -257,3 +257,147 @@ def test_run_records_carry_no_finding_without_a_session(
     assert result["status"] == "failed"
     assert result["runs"][0]["exit_code"] == 2
     assert result["runs"][0]["comments"] == []
+
+
+def _diff_repo(tmp_path: Path) -> Path:
+    import subprocess
+
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    env = {
+        "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_CONFIG_SYSTEM": os.devnull,
+        "GIT_AUTHOR_NAME": "Example",
+        "GIT_AUTHOR_EMAIL": "example@example.invalid",
+        "GIT_COMMITTER_NAME": "Example",
+        "GIT_COMMITTER_EMAIL": "example@example.invalid",
+    }
+    subprocess.run(["git", "init", "-q"], cwd=repo, env=env, check=True)
+    (repo / "a.txt").write_text("base\nkeep\nremove-me\nend\n", encoding="utf-8")
+    subprocess.run(["git", "add", "a.txt"], cwd=repo, env=env, check=True)
+    subprocess.run(["git", "commit", "-qm", "base"], cwd=repo, env=env, check=True)
+    (repo / "a.txt").write_text("base\nkeep\nend\nadded\n", encoding="utf-8")
+    subprocess.run(["git", "commit", "-qam", "change"], cwd=repo, env=env, check=True)
+    return repo
+
+
+def test_ocr_findings_normalize_to_added_removed_and_unpositioned(
+    tmp_path: Path,
+) -> None:
+    repo = _diff_repo(tmp_path)
+    base = "HEAD~1"
+    head = "HEAD"
+    positions = ocr._diff_position_map(str(repo), base, head)
+    added = ocr.normalize_comment(
+        {"path": "a.txt", "start_line": 4, "end_line": 4, "content": "x"}, positions
+    )
+    assert added["side"] == "added"
+    assert added["new_path"] == "a.txt"
+    assert added["new_line"] == 4
+    assert added["old_line"] is None
+    assert added["unpositioned"] is False
+    removed = ocr.normalize_comment(
+        {"path": "a.txt", "start_line": 3, "end_line": 3, "content": "x"}, positions
+    )
+    assert removed["side"] == "removed"
+    assert removed["old_path"] == "a.txt"
+    assert removed["old_line"] == 3
+    assert removed["new_line"] is None
+    absent = ocr.normalize_comment(
+        {"path": "a.txt", "start_line": 99, "end_line": 99, "content": "x"}, positions
+    )
+    assert absent["unpositioned"] is True
+    assert absent["old_path"] is None and absent["new_path"] is None
+    side = ocr.normalize_comment(
+        {"path": "a.txt", "start_line": 4, "end_line": 4, "side": "removed", "content": "x"},
+        positions,
+    )
+    assert side["unpositioned"] is True
+
+
+def test_environment_check_and_run_report_the_launched_ocr_binary(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    first = tmp_path / "first"
+    second = tmp_path / "second"
+    for directory, version in ((first, "1.14.1"), (second, "1.14.2")):
+        directory.mkdir()
+        script = directory / "ocr"
+        script.write_text(
+            "#!/bin/sh\n"
+            f"if [ \"$1\" = version ]; then echo 'open-code-review v{version} (x)'; exit 0; fi\n"
+            "echo '{}'\n"
+            "exit 0\n",
+            encoding="utf-8",
+        )
+        script.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{first}{os.pathsep}{second}{os.pathsep}{os.environ['PATH']}")
+    check = ocr.version_check()
+    assert check["path"] == str(first / "ocr")
+    assert check["installed"] == "1.14.1"
+    background = tmp_path / "background.md"
+    background.write_text("# background\n", encoding="utf-8")
+    result = ocr.run_reviews(
+        repo=str(tmp_path),
+        from_ref="b" * 40,
+        to_ref="a" * 40,
+        background=background,
+        reviewers=reviewers()[:1],
+        output_dir=tmp_path / "out",
+    )
+    assert result["status"] == "ok"
+    assert result["engine"] == {"path": str(first / "ocr"), "version": "1.14.1"}
+    assert result["runs"][0]["ocr_path"] == str(first / "ocr")
+
+
+def test_run_reviews_normalizes_findings_against_the_head_diff(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    repo = _diff_repo(tmp_path)
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    script = bin_dir / "ocr"
+    payload = json.dumps(
+        {
+            "comments": [
+                {"path": "a.txt", "start_line": 4, "end_line": 4, "content": "Added line."},
+                {"path": "a.txt", "start_line": 3, "end_line": 3, "content": "Removed line."},
+                {"path": "a.txt", "start_line": 99, "end_line": 99, "content": "Absent line."},
+            ]
+        }
+    )
+    script.write_text(
+        "#!/bin/sh\n"
+        "if [ \"$1\" = version ]; then echo 'open-code-review v1.14.0'; exit 0; fi\n"
+        'if [ "$1" = review ]; then\n'
+        "  out=''\n"
+        "  while [ $# -gt 0 ]; do\n"
+        "    if [ \"$1\" = '--output' ]; then out=$2; shift; fi\n"
+        "    shift\n"
+        "  done\n"
+        "  printf '%s' '" + payload + '\' > "$out"\n'
+        "  exit 0\n"
+        "fi\n"
+        "echo '{}'\n"
+        "exit 0\n",
+        encoding="utf-8",
+    )
+    script.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
+    background = tmp_path / "background.md"
+    background.write_text("# background\n", encoding="utf-8")
+    result = ocr.run_reviews(
+        repo=str(repo),
+        from_ref="HEAD~1",
+        to_ref="HEAD",
+        background=background,
+        reviewers=reviewers()[:1],
+        output_dir=tmp_path / "out",
+    )
+    comments = result["runs"][0]["comments"]
+    assert comments[0]["side"] == "added"
+    assert comments[0]["new_line"] == 4
+    assert comments[1]["side"] == "removed"
+    assert comments[1]["old_line"] == 3
+    assert comments[2]["unpositioned"] is True
+    assert result["engine"]["version"] == "1.14.0"

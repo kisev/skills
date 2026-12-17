@@ -11,6 +11,51 @@ from typing import Any, cast
 
 BACKGROUND_LIMIT = 8000
 ELLIPSIS = "…"
+TOP_LEVEL_KEYS = ("task", "sections")
+TASK_KEYS = ("goal", "acceptance_criteria", "constraints", "open_questions")
+
+
+def _validate_shape(payload: object) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    if not isinstance(payload, dict):
+        raise ValueError(
+            "background input must be a JSON object with exactly the top-level keys: "
+            + ", ".join(TOP_LEVEL_KEYS)
+        )
+    if set(payload) != set(TOP_LEVEL_KEYS):
+        unknown = sorted(set(payload) - set(TOP_LEVEL_KEYS))
+        detail = f"unknown keys: {', '.join(unknown)}" if unknown else "missing required keys"
+        raise ValueError(
+            "background input must have exactly the top-level keys: "
+            + ", ".join(TOP_LEVEL_KEYS)
+            + f" ({detail})"
+        )
+    task = payload.get("task")
+    if not isinstance(task, dict):
+        raise ValueError(
+            "background input task must be an object with keys: " + ", ".join(TASK_KEYS)
+        )
+    unknown_task = sorted(set(task) - set(TASK_KEYS))
+    if unknown_task:
+        raise ValueError(
+            "background input task has unknown keys "
+            + ", ".join(unknown_task)
+            + "; expected keys: "
+            + ", ".join(TASK_KEYS)
+        )
+    goal = task.get("goal")
+    if not isinstance(goal, str) or not goal.strip():
+        raise ValueError(
+            "background input task.goal must be a non-empty string; expected keys: "
+            + ", ".join(TASK_KEYS)
+        )
+    sections = payload.get("sections")
+    if not isinstance(sections, list):
+        raise ValueError("background input sections must be a list")
+    return task, [
+        cast("dict[str, Any]", item)
+        for item in cast("list[object]", sections)
+        if isinstance(item, dict)
+    ]
 
 
 def _bytes(text: str) -> int:
@@ -96,8 +141,7 @@ def build_background(payload: dict[str, Any], limit: int = BACKGROUND_LIMIT) -> 
     """Render the background and fit it into ``limit`` bytes, task first."""
     if limit <= 0:
         raise ValueError("the background limit must be positive")
-    task = payload.get("task")
-    task = cast("dict[str, Any]", task) if isinstance(task, dict) else {}
+    task, sections = _validate_shape(payload)
     task_cuts: list[str] = []
     goal_limit = limit
     item_limit = limit
@@ -117,11 +161,6 @@ def build_background(payload: dict[str, Any], limit: int = BACKGROUND_LIMIT) -> 
                 "the task baseline alone exceeds the background limit; shorten the goal"
             )
 
-    sections = [
-        cast("dict[str, Any]", item)
-        for item in cast("list[object]", payload.get("sections") or [])
-        if isinstance(item, dict)
-    ]
     included: list[int] = []
     text = task_text
     for index, section in enumerate(sections):

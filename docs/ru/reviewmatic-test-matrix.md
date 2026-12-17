@@ -13,11 +13,11 @@ TypeScript-приложение ревью, которое он заменил, 
 | - | - |
 | Поверхность команд и удалённые команды | `apps/reviewmatic/tests/test_cli_contract.py` |
 | Сбор только для чтения, точные ревизии, полнота, редактирование секретов | `apps/reviewmatic/tests/test_collect.py` |
-| Фон 8000 байт, приоритет задачи, раскрытые сокращения | `apps/reviewmatic/tests/test_background.py` |
-| Проверка головы, позиционные и общие черновики, ответы, без публикации | `apps/reviewmatic/tests/test_drafts.py` |
+| Строгая форма фона, лимит 8000 байт, приоритет задачи, раскрытые сокращения | `apps/reviewmatic/tests/test_background.py` |
+| Проверка головы, позиционные и общие черновики, запасная позиция OCR, непозиционированные заметки, ответы, без публикации | `apps/reviewmatic/tests/test_drafts.py` |
 | Свежесть снимка | `apps/reviewmatic/tests/test_revalidate.py` |
-| Наложение глобального и локального профиля, без секретов | `apps/reviewmatic/tests/test_profiles.py` |
-| Проверка версии OCR, параллельные прогоны, разбор, сравнение сессий | `apps/reviewmatic/tests/test_ocr.py` |
+| Наложение глобального и локального профиля, проверка провайдеров без пустых записей, без секретов | `apps/reviewmatic/tests/test_profiles.py` |
+| Проверка пути бинаря OCR, версии, параллельные прогоны, разбор, нормализация позиций, сравнение сессий | `apps/reviewmatic/tests/test_ocr.py` |
 | Тексты навыка, словарь рантайма, карта документации, паритет хостов | `apps/reviewmatic/tests/test_skill_contract.py` |
 | Авторские fixture runbook (один прогон, два прогона) | `apps/reviewmatic/tests/test_runbook_format.py` |
 

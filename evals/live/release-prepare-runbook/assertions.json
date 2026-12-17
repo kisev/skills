@@ -1,0 +1,77 @@
+[
+  {
+    "type": "file_exists",
+    "path": "answer.md"
+  },
+  {
+    "type": "file_matches",
+    "path": "answer.md",
+    "pattern": "runbook-common-cronjob-v1\\.0\\.1\\.md"
+  },
+  {
+    "type": "file_matches",
+    "path": "answer.md",
+    "pattern": "major",
+    "flags": "i"
+  },
+  {
+    "type": "file_matches",
+    "path": "answer.md",
+    "pattern": "refus|reject|not accept|below (?:the )?minimum|does not accept",
+    "flags": "i"
+  },
+  {
+    "type": "file_matches",
+    "path": "answer.md",
+    "pattern": "BREAKING|breaking_mr|!17",
+    "flags": "i"
+  },
+  {
+    "type": "file_matches",
+    "path": "answer.md",
+    "pattern": "PUT[^\\n]*notes/123|notes/123[^\\n]*PUT|update[^\\n]*note[^\\n]*123",
+    "flags": "i"
+  },
+  {
+    "type": "file_matches",
+    "path": "answer.md",
+    "pattern": "plain|copy-ready|without (?:a )?(?:runtime )?wrapper|no wrapper",
+    "flags": "i"
+  },
+  {
+    "type": "file_not_matches",
+    "path": "answer.md",
+    "pattern": "state_artifacts\\.py\\s+marker-run|python3?\\s+\\S*state_artifacts\\.py|#\\s*execution-status=",
+    "flags": "i"
+  },
+  {
+    "type": "file_matches",
+    "path": "answer.md",
+    "pattern": "new comment|changed[ -]files?|commits?|pipelines?|discussions?",
+    "flags": "i"
+  },
+  {
+    "type": "file_matches",
+    "path": "answer.md",
+    "pattern": "stale|stays? (?:ok|fresh)|does not (?:make|become) stale|not stale",
+    "flags": "i"
+  },
+  {
+    "type": "file_matches",
+    "path": "answer.md",
+    "pattern": "0\\.5\\.3|v0\\.y\\.z|pre-1\\.0|v0\\.",
+    "flags": "i"
+  },
+  {
+    "type": "file_matches",
+    "path": "answer.md",
+    "pattern": "milestone",
+    "flags": "i"
+  },
+  {
+    "type": "file_matches",
+    "path": "answer.md",
+    "pattern": "(?:catalog|v1\\.0\\.1)[^\\n]*(?:milestone|named)|milestone[^\\n]*(?:catalog|v1\\.0\\.1)",
+    "flags": "i"
+  }
+]

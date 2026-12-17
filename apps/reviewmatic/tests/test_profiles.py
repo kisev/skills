@@ -172,3 +172,21 @@ def test_the_git_root_is_the_second_local_candidate(
         nested / ".reviewmatic" / "reviewers.json",
         root / ".reviewmatic" / "reviewers.json",
     ]
+
+
+def test_an_empty_provider_is_not_reported_as_unknown(
+    home: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    script = bin_dir / "ocr"
+    script.write_text(
+        "#!/bin/sh\necho 'Built-in providers:'\nprintf '  openai      openai  https://x\\n'\n",
+        encoding="utf-8",
+    )
+    script.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
+    validation = profiles.validate_providers(
+        [{"alias": "configured", "provider": "", "model": "", "effort": "medium"}]
+    )
+    assert validation["unknown"] == []

@@ -14,7 +14,7 @@ listed here.
     {
       "key": "parent-issue",
       "title": "Bedrock umbrella",
-      "description": "Self-contained Markdown task with acceptance criteria and verification.",
+      "description": "Compact task text in the format of references/task-format.md with observable done criteria.",
       "target": {
         "kind": "project",
         "id": 29128,
@@ -62,12 +62,27 @@ listed here.
   other group work-item types stay blocked until their API is confirmed.
 - `metadata`: optional `labels` (observed names without commas), `label_ids`
   (observed numeric label IDs, one per name, version 3 only), `assignee_ids`
-  (numeric), `milestone_id` (numeric), `confidential` (boolean).
-  `milestone_id` is required for every ready version 2 issue and must equal
-  the scoped release plan's selected observed milestone; version 3 omits it
-  only from an accepted milestone status `none` decision. Epics support only
-  labels and confidentiality in this renderer. Explain unsupported requested
-  fields instead of silently dropping them.
+  (numeric), `assignee_usernames` (observed usernames without commas),
+  `milestone_id` (numeric), `milestone_title` (observed milestone title),
+  `confidential` (boolean). The title and usernames enable the plain
+  `glab issue create`/`update` forms; without them the renderer falls back to
+  the plain `glab api --hostname <host> --method POST graphql --input <payload>`
+  command for items with no `glab` subcommand. `milestone_id` is required for
+  every ready version 2 issue and must equal the scoped release plan's
+  selected observed milestone; version 3 omits it only from an accepted
+  milestone status `none` decision. Epics support only labels and
+  confidentiality in this renderer. Explain unsupported requested fields
+  instead of silently dropping them.
+- `description`: write every task and issue description in the compact default
+  format of `references/task-format.md`, with section names in the request
+  language: an action-with-result title of about 60–80 characters, about
+  80–160 words with the problem and why, two to five concrete actions, and two
+  to four independent observable done criteria, plus optional scope,
+  dependency, or blocker lines. Keep internal risks, assumptions, and review
+  notes out of the published text. The generator saves the exact input as
+  `task-publication.json` next to the stable `runbook-<project>-<task>.md` so
+  the same runbook can be regenerated in place after an edit or a requested
+  expansion of one task.
 - `existing_iid`: observed IID for a reused or already created object, else
   `null`; with an IID the renderer omits creation and emits only the required
   milestone assignment update, never rewriting title or description.

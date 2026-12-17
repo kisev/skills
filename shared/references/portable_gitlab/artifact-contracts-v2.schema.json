@@ -1233,74 +1233,6 @@
         }
       ]
     },
-    "semver_assessment": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "mode",
-        "policy",
-        "sources",
-        "baseline",
-        "target_branch",
-        "target_sha",
-        "target_revision",
-        "fallback_reason",
-        "release_impact",
-        "release_rationale"
-      ],
-      "properties": {
-        "mode": { "enum": ["release", "target_fallback"] },
-        "policy": { "type": "string", "minLength": 1 },
-        "sources": {
-          "type": "array",
-          "minItems": 1,
-          "items": { "type": "string", "minLength": 1 }
-        },
-        "target_branch": { "type": "string", "minLength": 1 },
-        "target_sha": { "$ref": "#/$defs/sha" },
-        "target_revision": { "enum": ["current", "mr_snapshot"] },
-        "baseline": {
-          "anyOf": [
-            { "type": "null" },
-            {
-              "type": "object",
-              "additionalProperties": false,
-              "required": ["name", "sha", "source"],
-              "properties": {
-                "name": { "type": "string", "minLength": 1 },
-                "sha": { "$ref": "#/$defs/sha" },
-                "source": { "enum": ["releases", "tags"] }
-              }
-            }
-          ]
-        },
-        "fallback_reason": { "type": ["string", "null"], "minLength": 1 },
-        "release_impact": { "enum": ["major", "minor", "patch", "none", "not_applicable", null] },
-        "release_rationale": { "type": ["string", "null"], "minLength": 1 }
-      },
-      "allOf": [
-        {
-          "if": { "properties": { "mode": { "const": "release" } } },
-          "then": {
-            "properties": {
-              "baseline": { "type": "object" },
-              "fallback_reason": { "type": "null" },
-              "target_revision": { "const": "current" },
-              "release_impact": { "type": "string" },
-              "release_rationale": { "type": "string" }
-            }
-          },
-          "else": {
-            "properties": {
-              "baseline": { "type": "null" },
-              "fallback_reason": { "type": "string" },
-              "release_impact": { "type": "null" },
-              "release_rationale": { "type": "null" }
-            }
-          }
-        }
-      ]
-    },
     "publication_plan": {
       "allOf": [
         { "$ref": "#/$defs/envelope" },
@@ -1362,7 +1294,8 @@
                     "milestone_title",
                     "contributors",
                     "reviewers",
-                    "illustration_style"
+                    "illustration_style",
+                    "semver_rationale"
                   ],
                   "properties": {
                     "title": { "type": "string", "minLength": 1 },
@@ -1391,7 +1324,7 @@
                       "required": ["preset", "reference", "custom"],
                       "properties": {
                         "preset": {
-                          "enum": ["pixel_art", "literary", "neutral_abstract", "custom"]
+                          "enum": ["pixel_art", "literary", "neutral_abstract", "custom", ""]
                         },
                         "reference": { "type": ["string", "null"] },
                         "custom": { "type": ["string", "null"] }
@@ -1417,7 +1350,8 @@
                           "else": { "properties": { "custom": { "type": "null" } } }
                         }
                       ]
-                    }
+                    },
+                    "semver_rationale": { "type": "string", "minLength": 1 }
                   }
                 },
                 "label_review": {

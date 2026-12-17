@@ -21,11 +21,13 @@ ID where the command creates one. After a timeout or lost response, inspect
 GitLab before retrying to avoid duplicates. A local file or a previously
 displayed command is not publication proof.
 
-## Advisory markers and execution status
+## Plain commands
 
-After exit zero, each mutation command writes an advisory XDG marker. The
-marker does not prove that GitLab reached the expected state and never makes
-a retry safe. Regenerated command blocks show `execution-status=not_run` or
-`execution-status=run_unverified`; reconcile `run_unverified` actions against
-refreshed GitLab evidence before any retry or dependent step, and keep them
-visible until that evidence confirms the target state.
+Human runbooks (`runbook-<project>-v<version>.md` for releases and
+`runbook-<project>-<task>.md` for tasks) carry plain copy-ready `glab`
+commands only: no runtime wrapper, no `marker-run`, and no `execution-status`
+annotation. The machine plan keeps its digest, binding, and content-addressed
+snapshots. A command that exited zero is not proof that GitLab reached the
+expected state: inspect GitLab and the response before any retry or dependent
+step, and never post an announcement thread a second time when the existing
+state already satisfies it.

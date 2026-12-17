@@ -68,7 +68,7 @@ def resolve_commit(root: Path, revision: str) -> str:
     return sha
 
 
-def first_parent_tag(root: Path, head_sha: str) -> str | None:
+def first_parent_tag(root: Path, head_sha: str, base_sha: str | None = None) -> str | None:
     raw_tags = str(
         portable.git_read(
             root,
@@ -91,7 +91,7 @@ def first_parent_tag(root: Path, head_sha: str) -> str | None:
             raise portable.WorkflowError("Git returned an invalid local tag list")
         name, peeled_sha, object_sha = fields
         version = portable.parse_semver(name[1:]) if name.startswith("v") else None
-        if version is None or version[0] < 1 or version[3] or version[4]:
+        if version is None or version[3] or version[4]:
             continue
         commit_sha = peeled_sha or object_sha
         if re.fullmatch(r"[0-9a-fA-F]{1,128}", commit_sha) is None:
@@ -99,6 +99,16 @@ def first_parent_tag(root: Path, head_sha: str) -> str | None:
         tags_by_commit.setdefault(commit_sha.lower(), []).append((version[:3], name))
     if not tags_by_commit:
         return None
+
+    allowed: set[str] | None = None
+    if base_sha is not None:
+        base_candidates = tags_by_commit.get(base_sha.lower())
+        if base_candidates:
+            return max(base_candidates)[1]
+        raw_range = str(portable.git_read(root, "rev-list", f"{base_sha}..{head_sha}"))
+        if len(raw_range.encode()) > portable.MAX_BYTES:
+            raise portable.WorkflowError("release range exceeds the size limit")
+        allowed = {line.lower() for line in raw_range.splitlines() if line}
 
     raw_commits = str(
         portable.git_read(
@@ -117,6 +127,8 @@ def first_parent_tag(root: Path, head_sha: str) -> str | None:
     for commit_sha in commits:
         if re.fullmatch(r"[0-9a-fA-F]{1,128}", commit_sha) is None:
             raise portable.WorkflowError("Git returned an invalid first-parent commit SHA")
+        if allowed is not None and commit_sha.lower() not in allowed:
+            continue
         candidates = tags_by_commit.get(commit_sha.lower())
         if candidates:
             return max(candidates)[1]
@@ -132,7 +144,7 @@ def exact_local_tag(root: Path, reference: str, expected_sha: str) -> bool:
 
 def explicit_previous_commit(root: Path, reference: str) -> str:
     version = portable.parse_semver(reference[1:]) if reference.startswith("v") else None
-    if version is not None and not version[3] and not version[4] and version[0] >= 1:
+    if version is not None and not version[3] and not version[4]:
         try:
             return resolve_commit(root, f"refs/tags/{reference}")
         except portable.WorkflowError as exc:
@@ -152,9 +164,41 @@ def explicit_previous_commit(root: Path, reference: str) -> str:
             )
         return resolved
     raise portable.WorkflowError(
-        "explicit previous release boundary must be a stable SemVer tag at or above v1.0.0 "
-        "or a full 40-hex commit SHA"
+        "explicit previous release boundary must be a stable SemVer tag such as v0.5.3 "
+        "or v1.0.0, or a full 40-hex commit SHA"
     )
+
+
+def select_boundary(
+    root: Path, head_sha: str, base_sha: str, previous_ref: str | None
+) -> tuple[str, str, bool]:
+    selected: str | None
+    if previous_ref is not None:
+        selected = previous_ref
+        previous_sha = explicit_previous_commit(root, previous_ref)
+    else:
+        selected = first_parent_tag(root, head_sha, base_sha)
+        if selected is None:
+            return base_sha, base_sha, False
+        previous_sha = resolve_commit(root, f"refs/tags/{selected}")
+    try:
+        portable.git_read(root, "merge-base", "--is-ancestor", previous_sha, head_sha)
+    except portable.WorkflowError as exc:
+        raise portable.WorkflowError(
+            f"previous release boundary {selected} is not an ancestor of the release head; "
+            f"use the release MR base SHA {base_sha} or a stable tag on the head history"
+        ) from exc
+    return selected, previous_sha, previous_ref is not None
+
+
+def is_empty_merge(root: Path, commit: dict[str, Any]) -> bool:
+    if commit["parent_count"] <= 1:
+        return False
+    tree = str(portable.git_read(root, "rev-parse", f"{commit['sha']}^{{tree}}")).strip()
+    first_parent_tree = str(
+        portable.git_read(root, "rev-parse", f"{commit['sha']}^1^{{tree}}")
+    ).strip()
+    return tree == first_parent_tree
 
 
 def commit_details(root: Path, sha: str) -> dict[str, Any]:
@@ -235,8 +279,14 @@ def normalized_user(value: object) -> dict[str, Any] | None:
     }
 
 
+BOT_USERNAME_RE = re.compile(r"(?i)(?:^ghost$)|(?:^bot[_.-])|(?:[_.-]bot$)|(?:[_.-]bot[_.-])")
+
+
 def confirmed_bot(user: dict[str, Any]) -> bool:
-    return user.get("bot") is True or user.get("user_type") in {"project_bot", "service_account"}
+    if user.get("bot") is True or user.get("user_type") in {"project_bot", "service_account"}:
+        return True
+    username = user.get("username")
+    return isinstance(username, str) and BOT_USERNAME_RE.search(username) is not None
 
 
 def note_id(note: dict[str, Any]) -> tuple[int, int | str] | None:
@@ -408,7 +458,9 @@ def contributor_candidates(
 ) -> list[dict[str, Any]]:
     users = verified_users(merge_requests)
     by_email: dict[str, dict[str, Any]] = {}
+    by_login: dict[str, dict[str, Any]] = {}
     for user in users:
+        by_login[cast("str", user["username"]).casefold()] = user
         for field in ("email", "public_email"):
             email = user.get(field)
             if isinstance(email, str) and email:
@@ -420,14 +472,18 @@ def contributor_candidates(
         author = cast("dict[str, str]", commit["author"])
         email = author["email"]
         matched_user = by_email.get(email.casefold())
+        if matched_user is None:
+            local = email.partition("@")[0].casefold()
+            if local:
+                matched_user = by_login.get(local)
         username = cast(
             "str | None",
             matched_user.get("username") if matched_user else noreply_username(email),
         )
-        key = f"user:{username.casefold()}" if username else f"author:{author['name'].casefold()}"
-        candidate = candidates.setdefault(
-            key,
-            {
+        key = f"email:{email.casefold()}"
+        candidate = candidates.get(key)
+        if candidate is None:
+            candidate = {
                 "display": f"@{username}" if username else author["name"],
                 "username": username,
                 "name": author["name"],
@@ -438,8 +494,14 @@ def contributor_candidates(
                 else "gitlab_noreply"
                 if username
                 else None,
-            },
-        )
+            }
+            candidates[key] = candidate
+        elif username and not candidate["username"]:
+            candidate["username"] = username
+            candidate["display"] = f"@{username}"
+            candidate["username_evidence"] = (
+                "gitlab_user_email" if matched_user else "gitlab_noreply"
+            )
         cast("list[str]", candidate["commit_shas"]).append(cast("str", commit["sha"]))
     return [candidates[key] for key in sorted(candidates)]
 
@@ -462,11 +524,23 @@ def reviewer_candidates(merge_requests: list[dict[str, Any]]) -> list[dict[str, 
                 {"kind": "approval", "merge_request_iid": iid}
             )
         for note in cast("list[dict[str, Any]]", merge_request.get("notes", [])):
+            note_author = normalized_user(note.get("author"))
+            if note_author is None or confirmed_bot(note_author):
+                continue
             if note.get("system") is True:
+                body = str(note.get("body") or "").casefold()
+                if "approved this merge request" not in body:
+                    continue
+                username = cast("str", note_author["username"])
+                item = evidence.setdefault(
+                    username.casefold(),
+                    {"username": username, "name": note_author.get("name"), "evidence": []},
+                )
+                cast("list[dict[str, Any]]", item["evidence"]).append(
+                    {"kind": "approval", "merge_request_iid": iid, "reset": True}
+                )
                 continue
-            comment_user = normalized_user(note.get("author"))
-            if comment_user is None or confirmed_bot(comment_user):
-                continue
+            comment_user = note_author
             username = cast("str", comment_user["username"])
             own_comment = username.casefold() == author_username
             item = evidence.setdefault(
@@ -866,22 +940,17 @@ def collect_inventory(
         )
     if resolve_commit(root, head_sha).lower() != head_sha.lower():
         raise portable.WorkflowError("local checkout does not resolve the exact release head")
+    base_sha_value = evidence.get("base_sha")
+    if not isinstance(base_sha_value, str) or not base_sha_value:
+        raise portable.WorkflowError("release MR base SHA is unavailable")
+    try:
+        base_sha = resolve_commit(root, base_sha_value)
+    except portable.WorkflowError as exc:
+        raise portable.WorkflowError("release MR base SHA is unavailable") from exc
 
-    previous_ref_explicit = previous_ref is not None
-    selected_previous_ref = (
-        previous_ref if previous_ref_explicit else first_parent_tag(root, head_sha)
+    selected_previous_ref, previous_sha, previous_ref_explicit = select_boundary(
+        root, head_sha, base_sha, previous_ref
     )
-    if previous_ref_explicit:
-        previous_sha = explicit_previous_commit(root, cast("str", selected_previous_ref))
-    elif selected_previous_ref is not None:
-        previous_sha = resolve_commit(root, f"refs/tags/{selected_previous_ref}")
-    else:
-        previous_sha = None
-    if previous_sha is not None:
-        try:
-            portable.git_read(root, "merge-base", "--is-ancestor", previous_sha, head_sha)
-        except portable.WorkflowError as exc:
-            raise portable.WorkflowError("previous release boundary is not an ancestor") from exc
     revision_range = f"{previous_sha}..{head_sha}" if previous_sha else head_sha
     commit_output = str(portable.git_read(root, "rev-list", "--reverse", revision_range))
     if len(commit_output.encode()) > portable.MAX_BYTES:
@@ -909,12 +978,29 @@ def collect_inventory(
     for commit in commit_records:
         merge_requests, item_errors, associations_complete = association_by_sha[commit["sha"]]
         errors.extend(item_errors)
-        for merge_request in merge_requests:
-            merge_requests_by_iid.setdefault(cast("int", merge_request["iid"]), merge_request)
+        empty_merge = is_empty_merge(root, commit)
+        if empty_merge:
+            warnings.append(
+                {
+                    "scope": "empty_merge",
+                    "sha": commit["sha"],
+                    "short_sha": commit["short_sha"],
+                    "subject": commit["subject"],
+                    "message": (
+                        f"empty merge {commit['short_sha']} {commit['subject']} is excluded "
+                        "from release items"
+                    ),
+                }
+            )
+            merge_requests = []
+        else:
+            for merge_request in merge_requests:
+                merge_requests_by_iid.setdefault(cast("int", merge_request["iid"]), merge_request)
         commit.update(
             {
                 "merge_requests": merge_requests,
                 "merge_requests_complete": associations_complete,
+                "empty_merge": empty_merge,
                 "direct": associations_complete
                 and not merge_requests
                 and commit["parent_count"] <= 1,
@@ -1210,12 +1296,47 @@ def validate_inventory_binding(
     return path, inventory, inventory_digest
 
 
-def inventory_fingerprint(inventory: dict[str, Any]) -> dict[str, Any]:
-    return {
-        key: value
-        for key, value in inventory.items()
-        if key not in {"artifact_root", "prepared_at"}
+COMPONENT_MR_FINGERPRINT_FIELDS = (
+    "iid",
+    "state",
+    "title",
+    "labels",
+    "milestone",
+    "assignees",
+    "author",
+    "web_url",
+)
+
+
+def inventory_fingerprint(
+    inventory: dict[str, Any],
+    *,
+    include_contributors: bool = False,
+    include_reviewers: bool = False,
+) -> dict[str, Any]:
+    projections = []
+    for merge_request in cast("list[object]", inventory.get("merge_requests") or []):
+        if not isinstance(merge_request, dict):
+            projections.append(merge_request)
+            continue
+        projections.append(
+            {field: merge_request.get(field) for field in COMPONENT_MR_FINGERPRINT_FIELDS}
+        )
+    result: dict[str, Any] = {
+        "boundary": {
+            "head_sha": inventory.get("head_sha"),
+            "previous_ref": inventory.get("previous_ref"),
+            "previous_ref_explicit": inventory.get("previous_ref_explicit"),
+            "previous_sha": inventory.get("previous_sha"),
+            "revision_range": inventory.get("revision_range"),
+        },
+        "component_merge_requests": projections,
     }
+    if include_contributors:
+        result["contributors"] = inventory.get("contributors")
+    if include_reviewers:
+        result["reviewers"] = inventory.get("reviewers")
+    return result
 
 
 def refresh_inventory(inventory: dict[str, Any], evidence_value: str | Path) -> dict[str, Any]:

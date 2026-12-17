@@ -69,15 +69,31 @@ def _draft_command(hostname: str, project_id: int, iid: int, document: dict[str,
 def _position(item: dict[str, Any], head_sha: str) -> dict[str, Any]:
     old_line = _line(item, "old_line")
     new_line = _line(item, "new_line")
+    fallback_path = item.get("path")
+    old_path = item.get("old_path")
+    new_path = item.get("new_path")
+    if not isinstance(old_path, str) or not old_path.strip():
+        old_path = fallback_path
+    if not isinstance(new_path, str) or not new_path.strip():
+        new_path = fallback_path
     if old_line is None and new_line is None:
-        raise contract.WorkflowError("a positioned draft needs old_line or new_line")
+        start_line = _line(item, "start_line")
+        end_line = _line(item, "end_line")
+        line = end_line if end_line is not None else start_line
+        if line is None:
+            raise contract.WorkflowError("a positioned draft needs old_line or new_line")
+        side = str(item.get("side") or "").strip().lower()
+        if side in {"removed", "old", "left", "deletion", "deleted"}:
+            old_line = line
+        else:
+            new_line = line
     position: dict[str, Any] = {
         "position_type": "text",
         "base_sha": _sha(item, "base_sha"),
         "start_sha": _sha(item, "start_sha"),
         "head_sha": head_sha,
-        "old_path": _text(item, "old_path"),
-        "new_path": _text(item, "new_path"),
+        "old_path": old_path if isinstance(old_path, str) else _text(item, "old_path"),
+        "new_path": new_path if isinstance(new_path, str) else _text(item, "new_path"),
     }
     if new_line is not None:
         position["new_line"] = new_line
@@ -116,9 +132,20 @@ def build_drafts(payload: dict[str, Any]) -> dict[str, Any]:
             raise contract.WorkflowError("each draft finding must be an object")
         finding = cast("dict[str, Any]", item)
         document: dict[str, Any] = {"note": _text(finding, "body")}
-        if any(
-            finding.get(key) is not None for key in ("old_line", "new_line", "old_path", "new_path")
-        ):
+        has_position_input = any(
+            finding.get(key) is not None
+            for key in (
+                "old_line",
+                "new_line",
+                "old_path",
+                "new_path",
+                "start_line",
+                "end_line",
+            )
+        )
+        if finding.get("unpositioned") is True:
+            general += 1
+        elif has_position_input:
             document["position"] = _position(finding, head_sha)
             positioned += 1
         else:

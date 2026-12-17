@@ -87,14 +87,6 @@ matches. The announcement thread retains its illustration attachment without
 deduplication, so the runbook requires checking the target discussion before
 repetition.
 
-Contract 6 adds required `semver_assessment` to the content and plan. Existing
-`semver_impact`/`semver_rationale` describe only the MR contribution and select
-its compatibility label. The new assessment binds release policy and sources,
-the selected catalog release/tag name and commit, current target branch/commit,
-and a distinct accumulated next-release impact/rationale. `target_fallback`
-requires a reason and null release fields. If current target lookup failed,
-`target_revision=mr_snapshot` explicitly identifies the MR start snapshot.
-
 `finalize_report` contains exact evidence digest and fingerprint. MR preparation
 also binds it to the exact publication plan digest. Release review is chat-only:
 it writes no readiness or finalize artifact and reports its findings in the

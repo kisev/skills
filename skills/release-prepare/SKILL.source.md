@@ -1,10 +1,12 @@
 ---
 name: release-prepare
 description: >-
-  Prepare one formatting-only GitLab release runbook from an exact tag-to-head
-  inventory: reviewed title, description, existing labels, milestone, and an
-  unresolved announcement discussion thread, with exactly bound manual glab
-  commands. Use when the user asks to prepare a stable release merge request.
+  Prepare one formatting-only human GitLab release runbook from an exact
+  tag-to-head inventory: reviewed title, description, existing labels,
+  milestone, a version floor from release evidence, and an idempotent
+  unresolved announcement discussion thread, with plain exactly bound manual
+  glab commands. Use when the user asks to prepare a stable release merge
+  request.
   Russian discovery terms: подготовить релиз.
 license: MIT
 metadata:

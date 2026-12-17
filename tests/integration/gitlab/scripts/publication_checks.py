@@ -105,20 +105,24 @@ def validated_argv(stand: Stand, text: str) -> tuple[list[str], str]:
             raise ValueError("Unrecognized publication wrapper")
     args = argv[glab:]
     pid = stand.manifest["fixtures"]["id"]
-    if args[1] in ("mr", "release"):
+    if args[1] in ("mr", "release", "issue"):
         repo_flags = [flag for flag in ("--repo", "-R") if flag in args]
         if (
             len(repo_flags) != 1
             or args.count(repo_flags[0]) != 1
             or args[args.index(repo_flags[0]) + 1] != stand.manifest["fixtures"]["web_url"]
         ):
-            raise ValueError("MR publication outside the synthetic fixture project")
+            raise ValueError("Publication outside the synthetic fixture project")
         if args[1] == "mr" and args[2] in ("update", "merge"):
             endpoint = f"projects/{pid}/merge_requests/{int(args[3])}"
         elif args[1:4] == ["mr", "note", "create"]:
             endpoint = f"projects/{pid}/merge_requests/{int(args[4])}/notes"
         elif args[1:3] == ["release", "create"]:
             endpoint = f"projects/{pid}/releases"
+        elif args[1:3] == ["issue", "create"]:
+            endpoint = f"projects/{pid}/issues"
+        elif args[1] in ("issue",) and args[2] in ("update", "close"):
+            endpoint = f"projects/{pid}/issues/{int(args[3])}"
         else:
             raise ValueError("Unsupported generated publication command")
     elif args[1] == "api":
@@ -276,23 +280,50 @@ def task_actor(stand: Stand, f: dict[str, Any], directory: Path, actor: str) -> 
     if len(copied) != 1:
         raise RuntimeError("Expected one copied synthetic task creation command")
     response = execute(stand, copied[0], directory, "task-copied-create-" + actor, actor)
-    result = json.loads(response["stdout"])
-    mutation = result["data"]["createIssue"]
-    if mutation.get("errors") or not mutation.get("issue"):
-        raise RuntimeError("Task creation returned no issue or mutation errors")
-    iid = mutation["issue"]["iid"]
-    actual = stand.request("GET", f["prefix"] + f"/issues/{iid}")
-    if (
-        actual["title"] != "Synthetic task " + directory.name + " " + actor
-        or actual["labels"] != f["issue"]["labels"]
-        or actual["milestone"]["id"] != f["issue"]["milestone"]["id"]
-        or actual["author"]["id"] != stand.manifest["users"][actor]["id"]
-    ):
-        raise RuntimeError("Task copied command did not preserve title, labels and milestone")
+    expected_title = "Synthetic task " + directory.name + " " + actor
+    argv = shlex.split(copied[0])
+    form = "glab issue create" if argv[:3] == ["glab", "issue", "create"] else "graphql"
+    if form == "glab issue create":
+        issues = stand.request("GET", f["prefix"] + "/issues?per_page=100")
+        matches = [item for item in issues if item["title"] == expected_title]
+        if len(matches) != 1:
+            raise RuntimeError("Copied glab issue create command did not create the task")
+        iid = matches[0]["iid"]
+        actual = stand.request("GET", f["prefix"] + f"/issues/{iid}")
+        description_file = Path(argv[argv.index("--description-file") + 1])
+        if (
+            actual["labels"] != f["issue"]["labels"]
+            or actual["milestone"]["id"] != f["issue"]["milestone"]["id"]
+            or actual["author"]["id"] != stand.manifest["users"][actor]["id"]
+            or actual["description"].strip() != description_file.read_text().strip()
+            or not any(
+                assignee["id"] == stand.manifest["users"][actor]["id"]
+                for assignee in actual.get("assignees", [])
+            )
+        ):
+            raise RuntimeError(
+                "Copied glab issue create command did not preserve title, description, "
+                "labels, milestone and assignee"
+            )
+    else:
+        result = json.loads(response["stdout"])
+        mutation = result["data"]["createIssue"]
+        if mutation.get("errors") or not mutation.get("issue"):
+            raise RuntimeError("Task creation returned no issue or mutation errors")
+        iid = mutation["issue"]["iid"]
+        actual = stand.request("GET", f["prefix"] + f"/issues/{iid}")
+        if (
+            actual["title"] != expected_title
+            or actual["labels"] != f["issue"]["labels"]
+            or actual["milestone"]["id"] != f["issue"]["milestone"]["id"]
+            or actual["author"]["id"] != stand.manifest["users"][actor]["id"]
+        ):
+            raise RuntimeError("Task copied command did not preserve title, labels and milestone")
     return {
         "iid": iid,
         "url": actual["web_url"],
         "command": copied[0],
+        "form": form,
         "labels": actual["labels"],
         "milestone_id": actual["milestone"]["id"],
         "actor_id": actual["author"]["id"],

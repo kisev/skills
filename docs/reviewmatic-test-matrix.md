@@ -12,11 +12,11 @@ reduction; no TypeScript test runner or generator remains.
 | - | - |
 | Command surface and removed commands | `apps/reviewmatic/tests/test_cli_contract.py` |
 | Read-only collection, exact refs, completeness, redaction | `apps/reviewmatic/tests/test_collect.py` |
-| 8000-byte background, task priority, disclosed cuts | `apps/reviewmatic/tests/test_background.py` |
-| Head check, positioned/general drafts, replies, no publish | `apps/reviewmatic/tests/test_drafts.py` |
+| Strict background shape, 8000-byte limit, task priority, disclosed cuts | `apps/reviewmatic/tests/test_background.py` |
+| Head check, positioned/general drafts, OCR position fallback, unpositioned notes, replies, no publish | `apps/reviewmatic/tests/test_drafts.py` |
 | Snapshot freshness | `apps/reviewmatic/tests/test_revalidate.py` |
-| Global/local profile overlay and no secrets | `apps/reviewmatic/tests/test_profiles.py` |
-| OCR version gate, parallel runs, parsing, session compare | `apps/reviewmatic/tests/test_ocr.py` |
+| Global/local profile overlay, provider validation without empty entries, and no secrets | `apps/reviewmatic/tests/test_profiles.py` |
+| OCR binary path check, version gate, parallel runs, parsing, position normalization, session compare | `apps/reviewmatic/tests/test_ocr.py` |
 | Skill texts, runtime vocabulary, docs map, host parity | `apps/reviewmatic/tests/test_skill_contract.py` |
 | Authored runbook fixtures (one run, two runs) | `apps/reviewmatic/tests/test_runbook_format.py` |
 

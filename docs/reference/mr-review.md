@@ -53,11 +53,15 @@ dangling backticked reference in any archive.
 ## Engine and profile
 
 The external `ocr` CLI is the only review engine; the tested minimum is 1.13.6.
+The environment check reports the path and version of the `ocr` binary the run
+will launch, so two installations resolve to the same binary in both checks.
 The in-house critic, arbitration, receipt, and repair machinery is gone. The
 profile defines reviewer aliases in `~/.reviewmatic/reviewers.json` and
 `./.reviewmatic/reviewers.json`; the local file overlays the global one by alias
 and default. A profile holds aliases, provider, model, and effort, never
-secrets, and the skill never reads `~/.opencodereview/config.json`.
+secrets, and the skill never reads `~/.opencodereview/config.json`. Provider
+validation reports unknown providers only and never adds an empty entry when a
+run uses the configured OCR default.
 
 ## Sessions
 
@@ -95,10 +99,10 @@ publishes in the UI. No publish command exists.
 | Command | Mechanical guarantee |
 | - | - |
 | `collect` | read-only exact collection, completeness, redaction |
-| `background` | the 8000-byte limit, task first, disclosed cuts |
-| `ocr-runs` | one process per alias, parallel, JSON parsing |
+| `background` | strict `task`/`sections` shape, non-empty goal, the 8000-byte limit, task first, disclosed cuts |
+| `ocr-runs` | one process per alias, parallel, JSON parsing, draft-position normalization with added/removed sides and `unpositioned` fallback |
 | `ocr-compare` | new, persisting, resolved, not reviewed |
 | `revalidate` | head freshness against the collected snapshot |
 | `drafts` | head check and draft-note commands, no publish |
-| `profiles` | effective profile and provider validation |
+| `profiles` | effective profile and provider validation without an empty unknown entry |
 | `runtime-info` | version and resolved install commit |

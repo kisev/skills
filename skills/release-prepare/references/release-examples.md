@@ -141,10 +141,21 @@ Ask the user to choose `Pixel-art release quest`, `Literary world`, `Neutral abs
 
 ## Runbook shape
 
-The single stable runbook first shows the immutable payloads and manual `glab` commands for the selected milestone, the MR update, and one unresolved resolvable announcement discussion thread with the illustration prompt attachment. It ends after that thread and contains no merge, GitLab Release, post-merge, or work-item command. Release notes are exactly the merged MR description, not a rewritten changelog.
+The single stable runbook is `runbook-<project>-v<version>.md`, written for a
+human with headings in the language of the release prose, a version section
+(boundary, version, derived minimum bump, rationale, evidence signals), compact
+gaps, and plain copy-ready `glab` commands for the selected milestone, the MR
+update, and the announcement. It ends after the announcement and contains no
+merge, GitLab Release, post-merge, or work-item command. Release notes are
+exactly the merged MR description, not a rewritten changelog. The runbook has
+no history footer and carries no runtime wrapper, `marker-run`, or
+`execution-status` annotation; snapshots stay under history.
 
-`glab` does not allow `--unique` with `--attach`. The announcement command keeps
-the attachment and is not automatically deduplicated. Inspect the MR discussion
-before repeating it, especially after a timeout or a missing response.
+The announcement is idempotent: an unchanged published announcement produces
+no command and states it is already published, a changed one names the note ID
+and updates it in place with one `glab api --method PUT` command, and only a
+missing one creates a thread. `glab` does not allow `--unique` with `--attach`;
+inspect the MR discussion before repeating a timed-out command. A declined
+illustration omits `--attach` and states that no artwork ships.
 
 Commands are examples for manual execution only; the skill never runs them.

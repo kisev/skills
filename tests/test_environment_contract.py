@@ -9,6 +9,7 @@ cross-check (manifest pin, Pages index, workspace npm pin).
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -178,3 +179,61 @@ def test_runner_help_is_available(tmp_path: Path) -> None:
     )
     assert completed.returncode == 0
     assert "requirements.json" in completed.stdout
+
+
+def test_ocr_environment_check_reports_the_resolved_binary_path(tmp_path: Path) -> None:
+    source = authored_source()
+    ocr_check = source["tools"]["ocr"]["check"]
+    assert "command -v ocr" in ocr_check
+    skill = tmp_path / "demo"
+    (skill / "scripts").mkdir(parents=True)
+    (skill / "references").mkdir()
+    shutil.copyfile(RUNNER, skill / "scripts" / "check_environment.py")
+    (skill / "references" / "requirements.json").write_text(
+        json.dumps(
+            {
+                "schema": "@kisev/skills/requirements/v1",
+                "skill": "demo",
+                "version": "1.2.3",
+                "source_revision": "a" * 40,
+                "requirements": [
+                    {
+                        "tool": "ocr",
+                        "check": ocr_check,
+                        "install": "npm install -g @alibaba-group/open-code-review@latest",
+                        "version": ">=1.13.6",
+                        "source_revision": "a" * 40,
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    first = tmp_path / "first"
+    second = tmp_path / "second"
+    for directory, version in ((first, "1.14.1"), (second, "1.14.2")):
+        directory.mkdir()
+        script = directory / "ocr"
+        script.write_text(
+            "#!/bin/sh\n"
+            f"if [ \"$1\" = version ]; then echo 'open-code-review v{version} (x)'; exit 0; fi\n"
+            "exit 0\n",
+            encoding="utf-8",
+        )
+        script.chmod(0o755)
+    environment = {
+        **os.environ,
+        "PATH": f"{first}{os.pathsep}{second}{os.pathsep}{os.environ['PATH']}",
+    }
+    completed = subprocess.run(
+        [sys.executable, str(skill / "scripts" / "check_environment.py")],
+        capture_output=True,
+        text=True,
+        check=False,
+        env=environment,
+    )
+    assert completed.returncode == 0, completed.stdout
+    assert f"path={first / 'ocr'}" in completed.stdout
+    assert "v1.14.1" in completed.stdout
+    assert str(second / "ocr") not in completed.stdout
+    assert "v1.14.2" not in completed.stdout

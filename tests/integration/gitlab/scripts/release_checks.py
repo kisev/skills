@@ -258,6 +258,7 @@ def run_actor(
         "contributors": [person["display"] for person in inventory["contributors"]],
         "reviewers": ["@" + person["username"] for person in inventory["reviewers"]],
         "illustration_style": {"preset": "neutral_abstract", "reference": None, "custom": None},
+        "semver_rationale": "Patch: a synthetic additive fixture without public API changes.",
     }
     source = directory / "content.json"
     write_json(source, content)

@@ -20,8 +20,10 @@ npm install -g @alibaba-group/open-code-review@latest
 ```
 
 The skill's `references/requirements.json` carries the same install command as
-its `ocr` entry, together with the check command `ocr version`. When the
-installed version is lower, the runtime stops with the upgrade instruction.
+its `ocr` entry; its check prints the resolved `ocr` binary path and version,
+so the environment check and the run agree on the binary that will launch.
+When the installed version is lower, the runtime stops with the upgrade
+instruction.
 
 ## Select reviewers
 
@@ -50,8 +52,9 @@ Without a profile, use OCR's configured default or a one-off provider and model.
 ## Author the background
 
 The manager writes the task goal, acceptance criteria, constraints, open
-questions, and context sections as JSON and lets the runtime fit them into the
-8000-byte limit:
+questions, and context sections as JSON with the exact top-level keys `task`
+and `sections` and the four `task` keys, and lets the runtime fit them into
+the 8000-byte limit:
 
 ```shell
 reviewmatic background --input .reviewmatic/background.json --output .reviewmatic/background.md

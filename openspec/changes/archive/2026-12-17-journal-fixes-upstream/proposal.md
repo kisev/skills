@@ -51,7 +51,7 @@ plan wrapped in Python helpers; `reviewmatic collect` rewrites
 - `task-prepare`: the publication result is a human runbook named
   `runbook-<project>-<task>.md` with the saved input next to it, compact
   metadata and plain `glab` commands (`glab issue create`, `glab issue
-update`, `glab issue close`; plain `glab api` for everything else); task
+  update`, `glab issue close`; plain `glab api` for everything else); task
   descriptions are compact by default through a new `references/task-format.md`.
 - reviewmatic: `background` rejects unknown keys and an empty goal naming the
   expected fields; OCR findings are normalized to draft positions with a

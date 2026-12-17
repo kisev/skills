@@ -34,9 +34,13 @@ unresolved.
 
 - `askme` changes only contract fields and returns `normalized_item` or `blocker`.
 - `task-prepare` keeps neutral output in chat unless a workspace-relative file is
-  requested. Explicit intent to prepare tasks for GitLab selects a local
-  `task-publication.md` plan with manual commands. It makes no external mutation.
-  One task is the default; a requested or agreed set normalizes each task separately.
+  requested. Explicit intent to prepare tasks for GitLab selects a local human
+  runbook `runbook-<project>-<task>.md` with plain manual `glab` commands and
+  the saved `task-publication.json` input next to it, with no runtime wrapper or
+  execution-status annotation. It makes no external mutation. One task is the
+  default; a requested or agreed set normalizes each task separately. Task and
+  issue descriptions follow the compact default format with section names in
+  the request language.
 - `task-review` returns evidence-backed findings without reviewing implementation.
   Release-planned work also uses the shared release-planning sidecar; missing
   planning evidence clarifies and incompatible evidence blocks.

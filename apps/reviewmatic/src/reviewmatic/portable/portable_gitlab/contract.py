@@ -71,7 +71,10 @@ ARTIFACT_SCHEMA_NAME = "artifact-contracts-v2.schema.json"
 URL_RE = re.compile(
     r"^https://(?P<host>[^/?#]+)/(?P<project>.+?)/-/(?P<kind>issues|merge_requests)/(?P<iid>[1-9][0-9]*)/?$"
 )
-SECRET_RE = re.compile(r"(?i)(token|password|secret|private[_-]?token)\s*[=:]\s*[^\s,]+")
+SECRET_KEY_RE = re.compile(r"(?<![A-Za-z0-9_.-])([A-Za-z0-9_.-]+)(\s*[=:]\s*)([^\s,]+)")
+SECRET_START_RE = re.compile(r"(?i)^(?:token|password|secret|private[_-]?token)(?:[_.-].*)?$")
+SECRET_END_RE = re.compile(r"(?i)(?:token|password|secret)$")
+SECRET_LITERAL_VALUES = {"true", "false", "null"}
 JSON_SECRET_RE = re.compile(
     r"(?i)([\"'](?:authorization|password|secret|private[_-]?token|api[_-]?key|"
     r"access[_-]?key(?:[_-]?id)?|client[_-]?secret|aws_session_token)[\"']\s*:\s*)"
@@ -285,13 +288,22 @@ def parse_semver(
     return major, minor, patch, prerelease_values, build_values
 
 
+def _redact_secret_match(match: re.Match[str]) -> str:
+    key, separator, value = match.group(1), match.group(2), match.group(3)
+    if not (SECRET_START_RE.match(key) or SECRET_END_RE.search(key)):
+        return match.group(0)
+    if value.lower() in SECRET_LITERAL_VALUES:
+        return match.group(0)
+    return f"{key}{separator}[REDACTED]"
+
+
 def redact(value: str) -> str:
     redacted = PRIVATE_KEY_RE.sub("[REDACTED PRIVATE KEY]", value)
     redacted = JSON_SECRET_RE.sub(r"\1\2[REDACTED]\2", redacted)
     redacted = AUTHORIZATION_RE.sub(r"\1[REDACTED]", redacted)
     redacted = CLOUD_CREDENTIAL_RE.sub(r"\1[REDACTED]", redacted)
     redacted = URL_CREDENTIAL_RE.sub(r"\1[REDACTED]@", redacted)
-    return SECRET_RE.sub(r"\1=[REDACTED]", redacted)
+    return SECRET_KEY_RE.sub(_redact_secret_match, redacted)
 
 
 def emit(value: object) -> None:
@@ -1049,6 +1061,7 @@ def normalize_release_content_input(value: object, base_directory: Path) -> dict
         "contributors",
         "reviewers",
         "illustration_style",
+        "semver_rationale",
         "description_file",
         "announcement_file",
     }
@@ -1149,6 +1162,32 @@ def release_people_sections(bundle: dict[str, Any]) -> tuple[bool, bool]:
     )
 
 
+def derived_milestone_title(inventory: dict[str, Any]) -> str | None:
+    candidates = [
+        item
+        for item in cast("list[object]", inventory.get("milestone_candidates") or [])
+        if isinstance(item, dict) and nonempty_string(item.get("title"))
+    ]
+    for item in candidates:
+        provenance = item.get("provenance")
+        if isinstance(provenance, list) and any(
+            isinstance(entry, dict) and entry.get("source") == "release_merge_request"
+            for entry in provenance
+        ):
+            return cast("str", item["title"])
+    component_titles = set()
+    for item in candidates:
+        provenance = item.get("provenance")
+        if isinstance(provenance, list) and any(
+            isinstance(entry, dict) and entry.get("source") == "component_merge_request"
+            for entry in provenance
+        ):
+            component_titles.add(cast("str", item["title"]))
+    if len(component_titles) == 1:
+        return next(iter(component_titles))
+    return None
+
+
 def release_content_template(bundle_file: str, inventory_file: str) -> dict[str, object]:
     """Materialize the prefilled release content template with its printed
     field contract (decision 80/B2): the author edits semantics and prose
@@ -1194,10 +1233,11 @@ def release_content_template(bundle_file: str, inventory_file: str) -> dict[str,
             "change_type": "release",
             "compatibility": "",
         },
-        "milestone_title": "",
+        "milestone_title": derived_milestone_title(release_inventory) or "",
         "contributors": contributors,
         "reviewers": reviewers,
         "illustration_style": {"preset": "", "reference": None, "custom": None},
+        "semver_rationale": "",
     }
     write_json(template_path, template)
     for prose_path, role in (
@@ -1219,6 +1259,8 @@ def release_content_template(bundle_file: str, inventory_file: str) -> dict[str,
         if isinstance(item, dict) and nonempty_string(item.get("title"))
     ]
     previous_ref = release_inventory.get("previous_ref")
+    signals = semver_signals(release_inventory, bundle)
+    required = required_semver(signals)
     return {
         "status": "ok",
         "summary": {
@@ -1236,8 +1278,10 @@ def release_content_template(bundle_file: str, inventory_file: str) -> dict[str,
             "contributors": contributors,
             "reviewers": reviewers,
             "milestone_candidates": milestone_titles,
+            "derived_milestone": derived_milestone_title(release_inventory),
             "previous_ref": previous_ref if isinstance(previous_ref, str) else None,
         },
+        "version_floor": {"required": required, "signals": signals},
         "contract": {
             "reading_discipline": (
                 "This response is the complete content contract: never read runtime sources, "
@@ -1246,7 +1290,8 @@ def release_content_template(bundle_file: str, inventory_file: str) -> dict[str,
             "version": (
                 "exact next stable SemVer bump of previous_ref "
                 f"({previous_ref if isinstance(previous_ref, str) else 'none: only 1.0.0 with major'}); "
-                "prerelease, build metadata, and pre-1.0 fail closed"
+                "prerelease and build metadata fail closed; the selected bump must not be below "
+                f"the derived minimum {required} and semver_rationale must explain the choice"
             ),
             "label_intent": {role: sorted(values) for role, values in LABEL_ROLE_VALUES.items()},
             "label_intent_release_rule": (
@@ -1254,9 +1299,19 @@ def release_content_template(bundle_file: str, inventory_file: str) -> dict[str,
                 "patch; every other role stays null unless a label is actually applied"
             ),
             "illustration_style": (
-                "preset one of pixel_art, literary, neutral_abstract, custom; literary requires "
-                "a non-null reference, custom requires non-null custom text, the other presets "
-                "keep reference and custom null"
+                "preset one of pixel_art, literary, neutral_abstract, custom, or the empty "
+                "string only when the illustration is declined; literary requires a non-null "
+                "reference, custom requires non-null custom text, the other presets keep "
+                "reference and custom null"
+            ),
+            "semver_rationale": (
+                "required non-empty prose explaining the chosen version bump against the "
+                "derived minimum and its evidence signals"
+            ),
+            "milestone_title": (
+                "derive from the release MR milestone, else the unique component-MR milestone, "
+                "else a project catalog entry named after the selected version (v<version>); "
+                "ask the user only when none of those establishes it"
             ),
             "illustration_prompt": (
                 "optional: leave the empty string to decline the illustration - the runtime "
@@ -1364,6 +1419,194 @@ def rebind_release_plan(plan_value: str) -> dict[str, object]:
     }
 
 
+SEMVER_RANK = {"patch": 0, "minor": 1, "major": 2}
+OPENSPEC_PLANNING_PREFIX = "openspec/changes/"
+
+
+def breaking_marker(text: str) -> bool:
+    """A breaking marker that ignores explicit negations."""
+    for line in text.splitlines():
+        if "BREAKING" not in line.upper():
+            continue
+        low = " ".join(line.lower().replace("**", "").replace("__", "").split())
+        if re.search(r"\b(?:no|not|non)[\s-]+breaking\b", low) is not None:
+            continue
+        if (
+            re.search(
+                r"\bbreaking\b[^.;]{0,40}\b(?:not required|not needed|не требуется|не нужен)\b",
+                low,
+            )
+            is not None
+        ):
+            continue
+        if re.search(r"\bbreaking\b\s*:?\s*(?:нет|no|none)\b", low) is not None:
+            continue
+        return True
+    return False
+
+
+def conventional_commit_impact(text: str) -> str | None:
+    subject = text.strip().splitlines()[0] if text.strip() else ""
+    match = re.match(r"^(?P<type>[A-Za-z]+)(?:\([^)]*\))?(?P<bang>!)?:", subject)
+    if re.search(r"BREAKING[ -]CHANGE:", text) is not None:
+        return "major"
+    if match is None:
+        return None
+    if match.group("bang"):
+        return "major"
+    if match.group("type").lower() == "feat":
+        return "minor"
+    return None
+
+
+def git_text(root: str, args: list[str]) -> str | None:
+    git = shutil.which("git")
+    if git is None:
+        return None
+    try:
+        completed = subprocess.run(
+            [git, "-C", root, *args],
+            capture_output=True,
+            text=True,
+            timeout=60,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if completed.returncode != 0:
+        return None
+    return completed.stdout
+
+
+def diff_breaking_signals(inventory: dict[str, Any]) -> list[tuple[str, str]]:
+    root = inventory.get("repo_root")
+    previous = inventory.get("previous_sha")
+    head = inventory.get("head_sha")
+    if not all(isinstance(value, str) and value for value in (root, previous, head)):
+        return []
+    output = git_text(
+        cast("str", root), ["diff", "--unified=0", "--no-color", f"{previous}..{head}"]
+    )
+    if not output or len(output.encode()) > MAX_BYTES:
+        return []
+    signals: list[tuple[str, str]] = []
+    seen: set[tuple[str, str]] = set()
+    path = "diff"
+    for line in output.splitlines():
+        if line.startswith("+++ b/"):
+            path = line[6:]
+            continue
+        if not line.startswith("+") or line.startswith("+++"):
+            continue
+        if breaking_marker(line[1:]):
+            reason = (
+                "breaking_plan_doc"
+                if path.startswith(OPENSPEC_PLANNING_PREFIX)
+                else "breaking_diff"
+            )
+            key = (path, reason)
+            if key not in seen:
+                seen.add(key)
+                signals.append((path, reason))
+    return signals
+
+
+def resolved_label_semantics(label: str, bundle: dict[str, Any] | None) -> tuple[str, str] | None:
+    if isinstance(bundle, dict):
+        labels = bundle.get("labels")
+        if isinstance(labels, dict):
+            for item in cast("list[object]", labels.get("items", [])):
+                if isinstance(item, dict) and item.get("name") == label:
+                    semantics = label_semantics(item)
+                    if semantics is not None:
+                        return semantics
+    return label_semantics({"name": label})
+
+
+def semver_signals(
+    inventory: dict[str, Any], bundle: dict[str, Any] | None = None
+) -> list[dict[str, str]]:
+    signals: list[dict[str, str]] = []
+    seen: set[tuple[str, str, str]] = set()
+
+    def add(source: str, level: str, reason: str) -> None:
+        key = (source, level, reason)
+        if key in seen:
+            return
+        seen.add(key)
+        signals.append({"source": source, "level": level, "reason": reason})
+
+    for merge_request in cast("list[dict[str, Any]]", inventory.get("merge_requests") or []):
+        iid = merge_request.get("iid")
+        if not isinstance(iid, int) or isinstance(iid, bool):
+            continue
+        title = str(merge_request.get("title") or "")
+        text = title + "\n" + str(merge_request.get("description") or "")
+        if breaking_marker(text):
+            add(f"!{iid}", "major", "breaking_mr")
+        for label in cast("list[object]", merge_request.get("labels") or []):
+            if not isinstance(label, str):
+                continue
+            semantics = resolved_label_semantics(label, bundle)
+            if semantics is None:
+                continue
+            role, value = semantics
+            if role == "change_type" and value == "feature":
+                add(f"!{iid}", "minor", "feature_type")
+            elif role == "compatibility" and value == "major":
+                add(f"!{iid}", "major", "semver_major")
+            elif role == "compatibility" and value == "minor":
+                add(f"!{iid}", "minor", "semver_minor")
+
+    for commit in cast("list[dict[str, Any]]", inventory.get("commits") or []):
+        sha = str(commit.get("short_sha") or commit.get("sha") or "")
+        if not sha:
+            continue
+        text = str(commit.get("subject") or "") + "\n" + str(commit.get("body") or "")
+        impact = conventional_commit_impact(text)
+        if re.search(r"BREAKING[ -]CHANGE:", text) is not None:
+            add(sha, "major", "breaking_change")
+        elif impact == "major":
+            add(sha, "major", "breaking_commit")
+        elif impact == "minor":
+            add(sha, "minor", "feature_commit")
+
+    for path, reason in diff_breaking_signals(inventory):
+        add(path, "info" if reason == "breaking_plan_doc" else "major", reason)
+
+    return signals
+
+
+def required_semver(signals: list[dict[str, str]]) -> str:
+    required = "patch"
+    for entry in signals:
+        level = entry.get("level")
+        if isinstance(level, str) and SEMVER_RANK.get(level, -1) > SEMVER_RANK[required]:
+            required = level
+    return required
+
+
+def release_semver_error(
+    content: dict[str, Any], inventory: dict[str, Any], bundle: dict[str, Any] | None = None
+) -> str | None:
+    declared = cast("dict[str, Any]", content.get("label_intent") or {}).get("compatibility")
+    if declared not in SEMVER_RANK:
+        return None
+    signals = semver_signals(inventory, bundle)
+    required = required_semver(signals)
+    if SEMVER_RANK[cast("str", declared)] >= SEMVER_RANK[required]:
+        return None
+    evidence = ", ".join(
+        f"{entry['source']} ({entry['reason']})"
+        for entry in signals
+        if SEMVER_RANK.get(entry["level"], -1) == SEMVER_RANK[required]
+    )
+    return (
+        f"semver: {declared} is declared, but the release contains {required} evidence: "
+        f"{evidence}. Set compatibility and the release version to {required}."
+    )
+
+
 def release_content_shape_is_valid(value: object) -> bool:
     required = {
         "title",
@@ -1376,12 +1619,22 @@ def release_content_shape_is_valid(value: object) -> bool:
         "contributors",
         "reviewers",
         "illustration_style",
+        "semver_rationale",
     }
     if not isinstance(value, dict) or set(value) != required:
         return False
     style = value.get("illustration_style")
     contributors = value.get("contributors")
     reviewers = value.get("reviewers")
+    declined = illustration_is_declined(cast("dict[str, Any]", value))
+    preset = style.get("preset") if isinstance(style, dict) else None
+    if not isinstance(style, dict) or set(style) != {"preset", "reference", "custom"}:
+        return False
+    if preset == "":
+        if not declined or style.get("reference") is not None or style.get("custom") is not None:
+            return False
+    elif preset not in {"pixel_art", "literary", "neutral_abstract", "custom"}:
+        return False
     return not (
         not all(
             nonempty_string(value.get(key))
@@ -1391,6 +1644,7 @@ def release_content_shape_is_valid(value: object) -> bool:
                 "announcement",
                 "illustration_prompt",
                 "milestone_title",
+                "semver_rationale",
             )
         )
         or parse_semver(value.get("version")) is None
@@ -1404,13 +1658,10 @@ def release_content_shape_is_valid(value: object) -> bool:
             for item in reviewers
         )
         or len(reviewers) != len(set(reviewers))
-        or not isinstance(style, dict)
-        or set(style) != {"preset", "reference", "custom"}
-        or style.get("preset") not in {"pixel_art", "literary", "neutral_abstract", "custom"}
         or (style.get("reference") is not None and not nonempty_string(style["reference"]))
         or (style.get("custom") is not None and not nonempty_string(style["custom"]))
-        or (style["preset"] == "literary") != nonempty_string(style.get("reference"))
-        or (style["preset"] == "custom") != nonempty_string(style.get("custom"))
+        or (preset == "literary") != nonempty_string(style.get("reference"))
+        or (preset == "custom") != nonempty_string(style.get("custom"))
     )
 
 
@@ -1423,7 +1674,7 @@ def release_content_is_valid(value: object, inventory: dict[str, Any]) -> bool:
     version = parse_semver(content["version"])
     previous_ref = inventory.get("previous_ref")
     compatibility = cast("dict[str, object]", content["label_intent"]).get("compatibility")
-    if version is None or version[3] or version[4] or version[0] < 1:
+    if version is None or version[3] or version[4]:
         return False
     if previous_ref is None:
         if version[:3] != (1, 0, 0) or compatibility != "major":
@@ -1437,7 +1688,7 @@ def release_content_is_valid(value: object, inventory: dict[str, Any]) -> bool:
             if isinstance(previous_ref, str) and previous_ref.startswith("v")
             else None
         )
-        if previous is None or previous[3] or previous[4] or previous[0] < 1:
+        if previous is None or previous[3] or previous[4]:
             return False
         expected_versions = {
             "major": (previous[0] + 1, 0, 0),
@@ -2041,26 +2292,57 @@ def allowed_endpoint(endpoint: str) -> bool:
     )
 
 
+GLAB_RETRY_ATTEMPTS = 3
+GLAB_RETRY_DELAYS = (0.6, 1.2)
+GLAB_RETRYABLE_RE = re.compile(
+    r"(?i)(?:timed?\s*out|timeout|deadline|connection\s+(?:reset|refused|closed|aborted)|"
+    r"eof|tls|ssl|certificate|temporarily\s+unavailable|try\s+again|too\s+many\s+requests|"
+    r"\b429\b|\b5[0-9]{2}\b|bad\s+gateway|service\s+unavailable|gateway\s+timeout)"
+)
+GLAB_DEFINITIVE_RE = re.compile(r"(?i)(?:\b(?:401|403|404)\b|unauthorized|forbidden|not\s+found)")
+
+
+def _glab_retryable(message: str) -> bool:
+    if GLAB_DEFINITIVE_RE.search(message):
+        return False
+    return GLAB_RETRYABLE_RE.search(message) is not None
+
+
 def glab_json(hostname: str, endpoint: str) -> object:
     if not re.fullmatch(r"[a-z0-9.-]+", hostname) or not allowed_endpoint(endpoint):
         raise WorkflowError("GitLab endpoint is outside the collection allowlist")
     glab = shutil.which("glab")
     if glab is None:
         raise WorkflowError("glab is unavailable; install and authenticate it outside this skill")
-    try:
-        completed = subprocess.run(
-            [glab, "api", "--hostname", hostname, "--method", "GET", endpoint],
-            check=False,
-            capture_output=True,
-            text=True,
-            timeout=45,
-        )
-    except (OSError, subprocess.TimeoutExpired) as exc:
-        raise WorkflowError("GitLab GET could not be completed") from exc
-    if completed.returncode:
-        raise WorkflowError(
-            f"GitLab GET failed: {completed.stderr.strip() or completed.returncode}"
-        )
+    completed: subprocess.CompletedProcess[str] | None = None
+    for attempt in range(GLAB_RETRY_ATTEMPTS):
+        try:
+            completed = subprocess.run(
+                [glab, "api", "--hostname", hostname, "--method", "GET", endpoint],
+                check=False,
+                capture_output=True,
+                text=True,
+                timeout=45,
+            )
+        except subprocess.TimeoutExpired as exc:
+            if attempt + 1 < GLAB_RETRY_ATTEMPTS:
+                time.sleep(GLAB_RETRY_DELAYS[attempt])
+                continue
+            raise WorkflowError("GitLab GET could not be completed") from exc
+        except OSError as exc:
+            if attempt + 1 < GLAB_RETRY_ATTEMPTS:
+                time.sleep(GLAB_RETRY_DELAYS[attempt])
+                continue
+            raise WorkflowError("GitLab GET could not be completed") from exc
+        if not completed.returncode:
+            break
+        message = completed.stderr.strip() or str(completed.returncode)
+        if attempt + 1 < GLAB_RETRY_ATTEMPTS and _glab_retryable(message):
+            time.sleep(GLAB_RETRY_DELAYS[attempt])
+            continue
+        raise WorkflowError(f"GitLab GET failed: {message}")
+    if completed is None or completed.returncode:
+        raise WorkflowError("GitLab GET could not be completed")
     if len(completed.stdout.encode()) > MAX_BYTES:
         raise WorkflowError("GitLab response exceeds the size limit")
     try:
@@ -3147,6 +3429,58 @@ def release_asset(root: Path, role: str, suffix: str, content: str) -> dict[str,
     }
 
 
+ANNOUNCEMENT_MARKER_RE = re.compile(r"(?i)(состоялся\s+релиз|выпущен\s+релиз|\breleased?\b)")
+
+
+def normalized_announcement_text(value: str) -> str:
+    return " ".join(value.split())
+
+
+def announcement_matches_version(body: str, version: str) -> bool:
+    pattern = r"(?<![0-9.])" + re.escape(version) + r"(?![0-9.])"
+    return re.search(pattern, body) is not None
+
+
+def announcement_note(bundle: dict[str, Any], version: str, announcement: str) -> dict[str, Any]:
+    """Find this version's published announcement in the collected discussions."""
+    discussions = bundle.get("discussions")
+    items = discussions.get("items", []) if isinstance(discussions, dict) else []
+    matches: list[dict[str, Any]] = []
+    for discussion in cast("list[object]", items):
+        if not isinstance(discussion, dict):
+            continue
+        notes = discussion.get("notes")
+        if not isinstance(notes, list):
+            continue
+        for note in cast("list[object]", notes):
+            if not isinstance(note, dict) or note.get("system") is True:
+                continue
+            body = note.get("body")
+            if not isinstance(body, str) or not body:
+                continue
+            if not announcement_matches_version(body, version):
+                continue
+            if ANNOUNCEMENT_MARKER_RE.search(body) is None:
+                continue
+            note_identifier = note.get("id")
+            if not isinstance(note_identifier, (int, str)) or isinstance(note_identifier, bool):
+                continue
+            matches.append(note)
+    if not matches:
+        return {"state": "missing", "note_id": None}
+
+    def sort_key(note: dict[str, Any]) -> tuple[int, int | str]:
+        value = note.get("id")
+        return (0, value) if isinstance(value, int) else (1, str(value))
+
+    matches.sort(key=sort_key)
+    expected = normalized_announcement_text(announcement)
+    for note in matches:
+        if normalized_announcement_text(cast("str", note.get("body") or "")) == expected:
+            return {"state": "unchanged", "note_id": note.get("id")}
+    return {"state": "changed", "note_id": matches[0].get("id")}
+
+
 def release_request_specs(
     root: Path,
     bundle: dict[str, Any],
@@ -3155,7 +3489,7 @@ def release_request_specs(
     label_review: dict[str, Any],
     complete: bool,
 ) -> list[dict[str, Any]]:
-    """Formatting-only manual commands for one release merge request."""
+    """Formatting-only plain manual commands for one release merge request."""
     target = cast("dict[str, Any]", bundle["target"])
     object_value = cast("dict[str, Any]", bundle["object"])
     repo = f"https://{target['hostname']}/{target['project_path']}"
@@ -3173,20 +3507,7 @@ def release_request_specs(
     ) -> None:
         rendered_command = None
         if complete and command is not None:
-            rendered_command = render_mutation_command(
-                command,
-                skill="release-prepare",
-                action=f"release-prepare:{request_id}",
-                binding=digest(
-                    {
-                        "target": target,
-                        "request_id": request_id,
-                        "assets": [item["sha256"] for item in assets or []],
-                        "argv": command,
-                    }
-                ),
-                helper=Path(__file__).with_name("state_artifacts.py"),
-            )
+            rendered_command = shlex.join(command)
         requests.append(
             {
                 "id": request_id,
@@ -3262,26 +3583,52 @@ def release_request_specs(
     if changed:
         update.append("--yes")
         request("update-release-mr", "update release merge request", update, [description])
-    announcement_command = [
-        "glab",
-        "mr",
-        "note",
-        "create",
-        iid,
-        "-R",
-        repo,
-        "--resolvable=true",
-        "--message",
-        content["announcement"],
-    ]
-    if prompt is not None:
-        announcement_command.extend(("--attach", prompt["path"]))
-    request(
-        "publish-announcement",
-        "publish unresolved announcement thread"
-        + ("" if prompt is not None else " without an illustration attachment"),
-        announcement_command,
-    )
+    state = announcement_note(bundle, str(content["version"]), content["announcement"])
+    if state["state"] == "missing":
+        announcement_command = [
+            "glab",
+            "mr",
+            "note",
+            "create",
+            iid,
+            "-R",
+            repo,
+            "--resolvable=true",
+            "--message",
+            content["announcement"],
+        ]
+        if prompt is not None:
+            announcement_command.extend(("--attach", prompt["path"]))
+        request(
+            "publish-announcement",
+            "publish unresolved announcement thread"
+            + ("" if prompt is not None else " without an illustration attachment"),
+            announcement_command,
+        )
+    elif state["state"] == "changed":
+        update_body = (
+            json.dumps({"body": content["announcement"]}, ensure_ascii=False, sort_keys=True) + "\n"
+        )
+        update_asset = release_asset(root, "announcement-update", "json", update_body)
+        request(
+            "publish-announcement",
+            f"update published announcement note {state['note_id']} in place",
+            [
+                "glab",
+                "api",
+                "--hostname",
+                hostname,
+                "--method",
+                "PUT",
+                f"projects/{project_id}/merge_requests/{iid}/notes/{state['note_id']}",
+                "--silent",
+                "--header",
+                "Content-Type: application/json",
+                "--input",
+                update_asset["path"],
+            ],
+            [update_asset],
+        )
     return requests
 
 
@@ -3351,105 +3698,304 @@ def release_plan_gaps(
     return gaps
 
 
+RELEASE_RUNBOOK_TEXT = {
+    "en": {
+        "title": "# Release {project} v{version}",
+        "intro": "This runbook contains the texts and commands for manual execution. No command was executed.",
+        "version": "## Version",
+        "boundary": "Boundary",
+        "version_value": "Version",
+        "minimum": "Minimum bump from evidence",
+        "rationale": "Rationale",
+        "signals": "Signals",
+        "no_signals": "none",
+        "first_release": "first release",
+        "title_section": "## Title",
+        "proposed_title": "Proposed title",
+        "title_matches": "The MR title already matches.",
+        "title_changes": "Run the update command below to apply the title.",
+        "description": "## Description",
+        "description_matches": "The MR description already matches.",
+        "description_changes": "Run the update command below to apply the description.",
+        "announcement": "## Announcement (MR comment)",
+        "announcement_already": "The announcement is already published (note `{note_id}`). Do not post it again.",
+        "announcement_changed": "The announcement changed; update the published note `{note_id}` in place with the command below.",
+        "announcement_create": "The announcement is not published yet; create it with the command below.",
+        "announcement_declined": "The illustration was declined; the announcement command contains no attachment.",
+        "announcement_attach": "The announcement command carries the illustration prompt attachment.",
+        "announcement_note": "The announcement thread is unresolved and resolvable. Inspect the MR discussion before retrying a timed-out command.",
+        "illustration": "## Illustration",
+        "illustration_declined": "Declined: no artwork ships with this release.",
+        "illustration_prompt": "Prompt",
+        "illustration_style": "Style",
+        "milestone": "## Milestone",
+        "milestone_ready": "Milestone `{title}` exists in the project catalog.",
+        "milestone_create": "Milestone `{title}` does not exist yet; create it with the command below before moving the MR.",
+        "labels": "## Labels",
+        "labels_add": "Add",
+        "labels_remove": "Remove",
+        "labels_proposed": "Proposed",
+        "labels_none": "No label changes.",
+        "gaps": "## Gaps",
+        "gaps_none": "None.",
+        "merge_check": "## Merge check",
+        "merge_blocks": "All threads must be resolved; the unresolved announcement thread blocks merge until a human resolves it.",
+        "merge_no_block": "The all-threads-resolved check is disabled; the announcement thread stays visible but does not hard-block merge.",
+        "merge_unavailable": "The merge-thread setting is unavailable; report it as a gap and do not assume blocking.",
+        "commands": "## Commands",
+        "no_commands": "No commands.",
+        "operation_create_milestone": "Create milestone",
+        "operation_update_mr": "Update release merge request",
+        "operation_publish": "Publish announcement",
+        "operation_update_announcement": "Update announcement note {note_id}",
+        "incomplete": "Commands are withheld because the plan is incomplete.",
+    },
+    "ru": {
+        "title": "# Релиз {project} v{version}",
+        "intro": "Этот ранбук содержит тексты и команды для ручного выполнения. Ни одна команда не выполнена.",
+        "version": "## Версия",
+        "boundary": "Граница",
+        "version_value": "Версия",
+        "minimum": "Минимальный бамп по изменениям",
+        "rationale": "Обоснование",
+        "signals": "Сигналы",
+        "no_signals": "нет",
+        "first_release": "первый релиз",
+        "title_section": "## Заголовок",
+        "proposed_title": "Предлагаемый заголовок",
+        "title_matches": "Заголовок MR уже совпадает.",
+        "title_changes": "Примените заголовок командой ниже.",
+        "description": "## Описание",
+        "description_matches": "Описание MR уже совпадает.",
+        "description_changes": "Примените описание командой ниже.",
+        "announcement": "## Анонс (комментарий в MR)",
+        "announcement_already": "Анонс уже опубликован (заметка `{note_id}`). Повторять не нужно.",
+        "announcement_changed": "Анонс изменился; обновите опубликованную заметку `{note_id}` на месте командой ниже.",
+        "announcement_create": "Анонс ещё не опубликован; создайте его командой ниже.",
+        "announcement_declined": "Иллюстрация отклонена; команда анонса без вложения.",
+        "announcement_attach": "Команда анонса прикладывает файл с промптом иллюстрации.",
+        "announcement_note": "Ветка анонса не закрыта и разрешима. Перед повтором команды после таймаута проверьте обсуждения MR.",
+        "illustration": "## Иллюстрация",
+        "illustration_declined": "Отклонена: иллюстрация в релиз не входит.",
+        "illustration_prompt": "Промпт",
+        "illustration_style": "Стиль",
+        "milestone": "## Milestone",
+        "milestone_ready": "Milestone `{title}` есть в каталоге проекта.",
+        "milestone_create": "Milestone `{title}` ещё не создан; создайте его командой ниже, затем перенесите MR.",
+        "labels": "## Метки",
+        "labels_add": "Добавить",
+        "labels_remove": "Снять",
+        "labels_proposed": "Предлагается",
+        "labels_none": "Изменений меток нет.",
+        "gaps": "## Пробелы",
+        "gaps_none": "Нет.",
+        "merge_check": "## Проверка слияния",
+        "merge_blocks": "Требуется закрыть все обсуждения; незакрытая ветка анонса блокирует слияние, пока человек её не закроет.",
+        "merge_no_block": "Проверка всех обсуждений выключена; ветка анонса остаётся видимой, но не блокирует слияние.",
+        "merge_unavailable": "Настройка обсуждений недоступна; укажите её в пробелах и не предполагайте блокировку.",
+        "commands": "## Команды",
+        "no_commands": "Команд нет.",
+        "operation_create_milestone": "Создать milestone",
+        "operation_update_mr": "Обновить релизный MR",
+        "operation_publish": "Опубликовать анонс",
+        "operation_update_announcement": "Обновить анонс (заметка {note_id})",
+        "incomplete": "Команды скрыты, потому что план неполон.",
+    },
+}
+
+
+def release_runbook_name(bundle: dict[str, Any], content: dict[str, Any]) -> str:
+    target = cast("dict[str, Any]", bundle["target"])
+    raw = str(target.get("project_path") or target.get("url") or "project").rstrip("/")
+    name = raw.rsplit("/", 1)[-1] or "project"
+    slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "project"
+    return f"runbook-{slug}-v{content['version']}.md"
+
+
+def release_runbook_language(content: dict[str, Any]) -> str:
+    prose = f"{content.get('description') or ''}\n{content.get('announcement') or ''}"
+    return "ru" if re.search(r"[А-Яа-яЁё]", prose) else "en"
+
+
+def merge_check_runbook_statement(bundle: dict[str, Any], language: str) -> str:
+    labels = RELEASE_RUNBOOK_TEXT[language]
+    policy = bundle.get("merge_policy")
+    if isinstance(policy, dict) and policy.get("complete") is True:
+        if policy.get("all_threads_resolved") is True:
+            return labels["merge_blocks"]
+        return labels["merge_no_block"]
+    return labels["merge_unavailable"]
+
+
 def release_publication_markdown(
-    root: Path,
     bundle: dict[str, Any],
     inventory: dict[str, Any],
     content: dict[str, Any],
     label_review: dict[str, Any],
     requests: list[dict[str, Any]],
-    binding: str,
     complete: bool,
 ) -> str:
-    runner = Path(sys.argv[0]).resolve()
-    pointer = root / "release-publication.json"
-    finalize_command = shlex.join(
-        [
-            sys.executable,
-            str(runner),
-            "finalize",
-            "--plan",
-            str(pointer),
-            "--expected-binding",
-            binding,
-        ]
+    language = release_runbook_language(content)
+    labels = RELEASE_RUNBOOK_TEXT[language]
+    target = cast("dict[str, Any]", bundle["target"])
+    object_value = cast("dict[str, Any]", bundle["object"])
+    project_name = str(target.get("project_path") or "project").rstrip("/").rsplit("/", 1)[-1]
+    previous_ref = inventory.get("previous_ref")
+    previous_sha = inventory.get("previous_sha")
+    boundary = (
+        f"{previous_ref} ({previous_sha})"
+        if isinstance(previous_ref, str) and isinstance(previous_sha, str)
+        else previous_ref
+        if isinstance(previous_ref, str)
+        else labels["first_release"]
     )
-    merge_check = merge_policy_statement(bundle)
+    signals = semver_signals(inventory, bundle)
+    signal_text = (
+        ", ".join(f"{signal['source']} ({signal['reason']})" for signal in signals)
+        if signals
+        else labels["no_signals"]
+    )
+    state = announcement_note(bundle, str(content["version"]), content["announcement"])
     lines = [
-        "# Verified release formatting plan",
+        labels["title"].format(project=project_name, version=content["version"]),
         "",
-        f"- Target: {bundle['target']['url']}",
-        f"- Original head SHA: `{inventory['head_sha']}`",
-        f"- Release: `v{content['version']}`",
-        f"- Milestone: {content['milestone_title']}",
-        f"- Illustration preset: `{content['illustration_style']['preset']}`",
-        f"- Illustration reference: {content['illustration_style']['reference'] or 'none'}",
-        f"- Illustration custom direction: {content['illustration_style']['custom'] or 'none'}",
-        f"- Merge check: {merge_check}",
-        "- `external_mutations=false` means every shown command is manual only; this helper never executes it.",
-        (
-            "- Format: `sh` blocks are exact manual commands (none was executed); payload files"
-            " are immutable and consumed by their commands; short `!IID` refs appear only inside"
-            " content destined for GitLab."
-        ),
-        "- This runbook ends after the announcement thread; merge, GitLab Release, and work-item actions stay outside this skill.",
+        labels["intro"],
+        "",
+        labels["version"],
+        "",
+        f"- {labels['boundary']}: `{boundary}`",
+        f"- {labels['version_value']}: `v{content['version']}`",
+        f"- {labels['minimum']}: `{required_semver(signals)}`",
+        f"- {labels['rationale']}: {content['semver_rationale']}",
+        f"- {labels['signals']}: {signal_text}",
+        "",
+        labels["title_section"],
+        "",
+        content["title"],
+        "",
+        labels["title_matches"]
+        if object_value.get("title") == content["title"]
+        else labels["title_changes"],
+        "",
+        labels["description"],
+        "",
+        content["description"].rstrip(),
+        "",
+        labels["description_matches"]
+        if (object_value.get("description") or "") == content["description"]
+        else labels["description_changes"],
+        "",
+        labels["announcement"],
+        "",
+        content["announcement"].rstrip(),
+        "",
     ]
-    if content["contributors"]:
-        lines.append(f"- Contributors: {', '.join(content['contributors'])}")
-    if content["reviewers"]:
-        lines.append(f"- Reviewers: {', '.join(content['reviewers'])}")
-    lines.extend(
-        [
-            "",
-            "## Release content",
-            "",
-            f"### Title\n\n{content['title']}",
-            f"\n### Description\n\n{content['description']}",
-            f"\n### Announcement\n\n{content['announcement']}",
-            (
-                f"\n### Illustration prompt\n\n{content['illustration_prompt']}"
-                if not illustration_is_declined(content)
-                else "\n### Illustration\n\nDeclined: no artwork ships with this release."
-            ),
-            "",
-            "## Gaps",
-            "",
-        ]
-    )
-    gaps = release_plan_gaps(inventory, label_review)
-    lines.extend([f"- `{gap['field']}`: {gap['reason']}" for gap in gaps] or ["None."])
-    lines.extend(
-        [
-            "",
-            "## Finalize this runbook",
-            "",
-        ]
-    )
-    if complete:
-        lines.extend(["```sh", finalize_command, "```"])
+    if state["state"] == "unchanged":
+        lines.append(labels["announcement_already"].format(note_id=state["note_id"]))
+    elif state["state"] == "changed":
+        lines.append(labels["announcement_changed"].format(note_id=state["note_id"]))
     else:
-        lines.append("Commands are withheld because the plan is incomplete.")
-    lines.extend(["", "## Formatting commands", ""])
+        lines.append(labels["announcement_create"])
+    if illustration_is_declined(content):
+        lines.append(labels["announcement_declined"])
+    else:
+        lines.append(labels["announcement_attach"])
+    lines.extend(["", labels["announcement_note"], "", labels["illustration"], ""])
+    if illustration_is_declined(content):
+        lines.append(labels["illustration_declined"])
+    else:
+        style = content["illustration_style"]
+        style_parts = [str(style["preset"])]
+        if style.get("reference"):
+            style_parts.append(str(style["reference"]))
+        if style.get("custom"):
+            style_parts.append(str(style["custom"]))
+        lines.extend(
+            [
+                f"- {labels['illustration_style']}: {', '.join(style_parts)}",
+                "",
+                content["illustration_prompt"],
+            ]
+        )
+    milestone_exists = any(
+        isinstance(item, dict) and item.get("title") == content["milestone_title"]
+        for item in inventory["milestone_candidates"]
+    )
     lines.extend(
         [
-            "The announcement thread is unresolved and resolvable. The attachment is not deduplicated by glab; inspect the target discussion before choosing to repeat that command.",
+            "",
+            labels["milestone"],
+            "",
+            labels["milestone_ready"].format(title=content["milestone_title"])
+            if milestone_exists
+            else labels["milestone_create"].format(title=content["milestone_title"]),
+            "",
+            labels["labels"],
             "",
         ]
     )
-    for request in requests:
-        lines.append(f"### {request['operation']}")
-        if request["command"] is not None:
-            lines.extend(["", "```sh", request["command"], "```"])
-        else:
-            lines.extend(["", "No command."])
-        lines.append("")
+    if label_review.get("add"):
+        lines.append(f"- {labels['labels_add']}: {', '.join(label_review['add'])}")
+    if label_review.get("remove"):
+        lines.append(f"- {labels['labels_remove']}: {', '.join(label_review['remove'])}")
+    if label_review.get("proposed"):
+        lines.append(f"- {labels['labels_proposed']}: {', '.join(label_review['proposed'])}")
+    if not any(label_review.get(key) for key in ("add", "remove", "proposed")):
+        lines.append(labels["labels_none"])
+    gaps = release_plan_gaps(inventory, label_review)
+    lines.extend(["", labels["gaps"], ""])
+    lines.extend([f"- `{gap['field']}`: {gap['reason']}" for gap in gaps] or [labels["gaps_none"]])
+    lines.extend(
+        [
+            "",
+            labels["merge_check"],
+            "",
+            merge_check_runbook_statement(bundle, language),
+            "",
+            labels["commands"],
+            "",
+        ]
+    )
+    if not complete:
+        lines.append(labels["incomplete"])
+    else:
+        command_requests = [request for request in requests if request.get("command") is not None]
+        if not command_requests:
+            lines.append(labels["no_commands"])
+        for request in command_requests:
+            request_id = request.get("id")
+            if request_id == "create-milestone":
+                heading = labels["operation_create_milestone"]
+            elif request_id == "update-release-mr":
+                heading = labels["operation_update_mr"]
+            elif request_id == "publish-announcement":
+                if state["state"] == "changed":
+                    heading = labels["operation_update_announcement"].format(
+                        note_id=state["note_id"]
+                    )
+                else:
+                    heading = labels["operation_publish"]
+            else:
+                heading = str(request.get("operation") or request_id or "command")
+            lines.extend([f"### {heading}", "", "```sh", str(request["command"]), "```", ""])
     return "\n".join(lines).rstrip() + "\n"
 
 
 def publish_stable_release(
-    root: Path, plan_path: Path, plan_digest: str, binding: str, markdown: str
+    root: Path,
+    plan_path: Path,
+    plan_digest: str,
+    binding: str,
+    markdown: str,
+    markdown_name: str = "release-publication.md",
 ) -> tuple[Path, Path]:
-    stable_markdown = root / "release-publication.md"
+    if (
+        Path(markdown_name).name != markdown_name
+        or not markdown_name.endswith(".md")
+        or markdown_name in {"", ".", ".."}
+    ):
+        raise WorkflowError("stable release runbook name is invalid")
+    stable_markdown = root / markdown_name
     stable_plan = root / "release-publication.json"
     lock = root / ".release-publication.lock"
     try:
@@ -3462,13 +4008,17 @@ def publish_stable_release(
             raise WorkflowError("stable release publication paths must not be symlinks")
         previous = [item.read_bytes() if item.exists() else None for item in destinations]
         try:
-            write_bytes(stable_markdown, versioned_markdown(stable_markdown, markdown.encode()))
+            write_bytes(
+                stable_markdown,
+                versioned_markdown(stable_markdown, markdown.encode(), with_history=False),
+            )
             write_json(
                 stable_plan,
                 {
                     "plan_path": str(plan_path),
                     "digest": plan_digest,
                     "binding": binding,
+                    "markdown_path": str(stable_markdown),
                 },
             )
         except BaseException:
@@ -3500,6 +4050,9 @@ def write_release_plan(
     ] not in {"major", "minor", "patch"}:
         raise WorkflowError("release content requires release and compatibility label intent")
     label_review = review_labels(bundle, release_label_intent)
+    semver_error = release_semver_error(content, release_inventory, bundle)
+    if semver_error is not None:
+        raise WorkflowError(semver_error)
     complete = (
         bundle.get("retrieval_complete") is True
         and release_inventory.get("complete") is True
@@ -3517,13 +4070,11 @@ def write_release_plan(
         requests,
     )
     markdown = release_publication_markdown(
-        root,
         bundle,
         release_inventory,
         content,
         label_review,
         requests,
-        binding,
         complete,
     )
     companion_pairs: list[tuple[str, str]] = [
@@ -3574,7 +4125,7 @@ def write_release_plan(
     stable_markdown_path: Path | None = None
     if complete:
         stable_plan_path, stable_markdown_path = publish_stable_release(
-            root, path, plan_digest, binding, markdown
+            root, path, plan_digest, binding, markdown, release_runbook_name(bundle, content)
         )
     return {
         "status": "ok" if complete else "incomplete",
@@ -3685,7 +4236,45 @@ def scaffold(
     }
 
 
+RELEASE_FRESHNESS_OBJECT_FIELDS = (
+    "title",
+    "description",
+    "draft",
+    "state",
+    "labels",
+    "milestone",
+    "assignees",
+)
+
+
+def release_object_projection(value: object) -> object:
+    if not isinstance(value, dict):
+        return value
+    return {field: value.get(field) for field in RELEASE_FRESHNESS_OBJECT_FIELDS}
+
+
+def release_label_catalog_projection(bundle: dict[str, Any]) -> object:
+    catalog = bundle.get("label_catalog")
+    if isinstance(catalog, dict):
+        return catalog
+    labels = bundle.get("labels")
+    if isinstance(labels, dict):
+        return label_catalog_component(labels)
+    return catalog
+
+
 def fingerprint(bundle: dict[str, Any]) -> dict[str, object]:
+    if bundle.get("profile") == "release-prepare":
+        return {
+            "target": bundle.get("target"),
+            "head_sha": bundle.get("head_sha"),
+            "base_sha": bundle.get("base_sha"),
+            "start_sha": bundle.get("start_sha"),
+            "object": release_object_projection(bundle.get("object")),
+            "label_catalog": release_label_catalog_projection(bundle),
+            "merge_policy": bundle.get("merge_policy"),
+            "retrieval_complete": bundle.get("retrieval_complete"),
+        }
     return {
         **({"mr_project": bundle.get("project")} if bundle.get("profile") == "mr-prepare" else {}),
         "target": bundle.get("target"),
@@ -3699,6 +4288,45 @@ def fingerprint(bundle: dict[str, Any]) -> dict[str, object]:
         "commits": bundle.get("commits"),
         "pipelines": bundle.get("pipelines"),
         "retrieval_complete": bundle.get("retrieval_complete"),
+    }
+
+
+def collect_release_freshness(target: dict[str, object]) -> dict[str, object]:
+    """Re-read only the release MR fields the stable runbook consumes."""
+    iid_value = target.get("iid")
+    if not isinstance(iid_value, int):
+        raise WorkflowError("GitLab target IID is invalid")
+    hostname = str(target["hostname"])
+    project_path = str(target["project_path"])
+    kind = str(target["kind"])
+    iid = iid_value
+    project = glab_json(hostname, f"projects/{urlquote(project_path, safe='')}")
+    if not isinstance(project, dict) or not isinstance(project.get("id"), int):
+        raise WorkflowError("GitLab project identity is incomplete")
+    project_id = project["id"]
+    identity = {**target, "project_id": project_id}
+    labels = paginated(hostname, f"projects/{project_id}/labels?include_ancestor_groups=true")
+    object_value = glab_json(hostname, f"projects/{project_id}/{kind}/{iid}")
+    if not isinstance(object_value, dict) or object_value.get("iid") not in {None, iid}:
+        raise WorkflowError("GitLab target response is incomplete")
+    refs: dict[str, Any] = (
+        cast("dict[str, Any]", object_value["diff_refs"])
+        if isinstance(object_value.get("diff_refs"), dict)
+        else {}
+    )
+    return {
+        "schema_version": ARTIFACT_VERSION,
+        "profile": "release-prepare",
+        "external_mutations": False,
+        "target": identity,
+        "object": object_value,
+        "labels": labels,
+        "label_catalog": label_catalog_component(labels),
+        "merge_policy": project_merge_policy(project),
+        "head_sha": refs.get("head_sha"),
+        "base_sha": refs.get("base_sha"),
+        "start_sha": refs.get("start_sha"),
+        "retrieval_complete": labels.get("complete") is True,
     }
 
 
@@ -3799,9 +4427,13 @@ def plan_context(
         )
         if pointer.get("plan_path") != str(plan_path) or pointer.get("digest") != plan_digest:
             raise WorkflowError("release plan was superseded; prepare again")
-        stable_markdown = regular_file(
-            root / "release-publication.md", "stable release publication"
-        )
+        markdown_path_value = pointer.get("markdown_path")
+        if not isinstance(markdown_path_value, str) or not markdown_path_value:
+            raise WorkflowError("release publication pointer markdown_path is invalid")
+        stable_markdown_candidate = Path(markdown_path_value)
+        if stable_markdown_candidate.parent != root:
+            raise WorkflowError("release publication pointer escapes its collection")
+        stable_markdown = regular_file(stable_markdown_candidate, "stable release publication")
         if markdown_body(stable_markdown) != markdown.encode():
             raise WorkflowError(
                 "stable release publication does not match this plan; prepare again"
@@ -3922,12 +4554,15 @@ def finalize_plan(
             source,
             baseline,
         )
-    current = collect(
-        target,
-        str(baseline.get("profile", "task-triage")),
-        persist=False,
-        locale=baseline.get("project", {}).get("locale", "en"),
-    )
+    if baseline.get("profile") == "release-prepare":
+        current = collect_release_freshness(target)
+    else:
+        current = collect(
+            target,
+            str(baseline.get("profile", "task-triage")),
+            persist=False,
+            locale=baseline.get("project", {}).get("locale", "en"),
+        )
     before, after = fingerprint(baseline), fingerprint(current)
     changed = [name for name in before if before[name] != after[name]]
     plan_label_review = plan.get("label_review")
@@ -3937,9 +4572,16 @@ def finalize_plan(
     if release_inventory is not None:
         inventory_module = release_inventory_module()
         current_inventory = inventory_module.refresh_inventory(release_inventory, source)
+        has_contributors, has_reviewers = release_people_sections(baseline)
         if inventory_module.inventory_fingerprint(
-            release_inventory
-        ) != inventory_module.inventory_fingerprint(current_inventory):
+            release_inventory,
+            include_contributors=has_contributors,
+            include_reviewers=has_reviewers,
+        ) != inventory_module.inventory_fingerprint(
+            current_inventory,
+            include_contributors=has_contributors,
+            include_reviewers=has_reviewers,
+        ):
             changed.append("release_inventory")
         complete = complete and current_inventory.get("complete") is True
     if plan.get("profile") == "mr-prepare":

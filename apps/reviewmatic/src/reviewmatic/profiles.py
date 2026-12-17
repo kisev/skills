@@ -204,5 +204,11 @@ def validate_providers(reviewers: list[dict[str, str]]) -> dict[str, Any]:
         name = line.strip().split(" ", maxsplit=1)[0] if line.strip() else ""
         if NAME_RE.fullmatch(name) is not None and name != "name":
             providers.add(name)
-    unknown = sorted({item["provider"] for item in reviewers if item["provider"] not in providers})
+    unknown = sorted(
+        {
+            item["provider"]
+            for item in reviewers
+            if item["provider"] and item["provider"] not in providers
+        }
+    )
     return {"available": True, "providers": sorted(providers), "unknown": unknown}

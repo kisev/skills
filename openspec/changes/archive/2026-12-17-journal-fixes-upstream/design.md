@@ -80,22 +80,39 @@ reviewmatic runtime gaps.
 
 ## Risks / Trade-offs
 
-- [Plain commands lose the advisory marker] → the marker never proved
+- \[Plain commands lose the advisory marker] → the marker never proved
   execution; the runbook already says to inspect GitLab before a retry.
-- [A projection can miss an input] → the projection is listed in the
+- \[A projection can miss an input] → the projection is listed in the
   requirement and pinned by a test that changes each excluded field.
-- [Pre-1.0 has no compatibility promise] → rationale required; `1.0.0` stays
+- \[Pre-1.0 has no compatibility promise] → rationale required; `1.0.0` stays
   the only version without a boundary.
-- [`glab issue create --description-file` may not exist in pinned glab] →
+- \[`glab issue create --description-file` may not exist in pinned glab] →
   verify on the stand; otherwise the issue falls back to the GraphQL command.
 
 ## Migration Plan
 
 No data migration. An in-progress plan is re-prepared. Rollback is a revert.
 
-## Open Questions
+## Resolved questions and verification decisions
 
-- Should a milestone with open work items outside the range be reported as a
-  notice (no command)? The journal's need is real (#26); the formatting-only
-  scope says actions stay out. Not planned until the owner decides.
-- Should the illustration be opt-in (declined unless the user asks)?
+- **Milestone notice:** not added. A milestone with open work items outside
+  the range is not reported as a notice or command; milestone and work-item
+  actions stay outside the formatting-only scope. The runbook derives the
+  milestone from the release MR, component MRs, or a catalog entry named after
+  the selected version and asks only when none establishes it.
+- **Illustration opt-in:** no. The illustration stays optional and
+  prompt-driven; an empty prompt with the template's empty preset is the
+  explicit declined form and passes `scaffold` and the schema. The journal's
+  removal of the illustration was team-specific; the change keeps it optional.
+- **Plain commands vs marker-run:** plain `glab` commands are rendered in both
+  human runbooks; `marker-run`, `execution-status`, and the history footer are
+  dropped while the machine plan keeps its digest, binding, and snapshots.
+- **`glab issue create --description-file`:** the pinned glab 1.134.0 `glab
+  issue create --help` confirms `--description-file` reads the issue
+  description from a file. The local GitLab stand containers were exited during
+  implementation, so the targeted stand run could not execute; the generated
+  `glab issue create`/`update`/`close` forms are covered by unit and contract
+  tests, and the documented GraphQL fallback stays for items without a `glab`
+  subcommand.
+- **Pre-1.0 boundaries:** accepted as recorded in the decision above; the
+  rationale remains required and `1.0.0` remains the only boundary-less line.

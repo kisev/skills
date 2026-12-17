@@ -425,6 +425,52 @@ def artifact_instances() -> list[dict[str, Any]]:
             },
         },
     )
+    release_publication = envelope(
+        "publication_plan",
+        {
+            "profile": "release-prepare",
+            "target": {},
+            "external_mutations": False,
+            "evidence_digest": DIGEST,
+            "complete": True,
+            "markdown": "# Release example v1.1.0",
+            "plan_name": "release-publication.md",
+            "inventory_digest": DIGEST,
+            "release_version": "1.1.0",
+            "companions": [],
+            "label_review": contract.review_labels(
+                {"labels": {"items": [], "complete": True}, "object": {"labels": []}},
+                {
+                    **dict.fromkeys(contract.LABEL_ROLE_VALUES),
+                    "change_type": "release",
+                    "compatibility": "minor",
+                },
+            ),
+            "release_content": {
+                "title": "Release 1.1.0",
+                "description": "Release notes.",
+                "version": "1.1.0",
+                "announcement": "Выпущен релиз v1.1.0.",
+                "illustration_prompt": (
+                    "Illustration declined for this release: no artwork ships with it."
+                ),
+                "label_intent": {
+                    "change_type": "release",
+                    "workflow_state": None,
+                    "urgency": None,
+                    "impact": None,
+                    "compatibility": "minor",
+                    "origin": None,
+                },
+                "milestone_title": "Release 1.1.0",
+                "contributors": [],
+                "reviewers": [],
+                "illustration_style": {"preset": "", "reference": None, "custom": None},
+                "semver_rationale": "Minor: the release adds user-visible behavior.",
+            },
+            "requests": [],
+        },
+    )
     finalized = envelope(
         "finalize_report",
         {
@@ -442,6 +488,7 @@ def artifact_instances() -> list[dict[str, Any]]:
         evidence,
         inventory,
         publication,
+        release_publication,
         finalized,
         context_package_mr,
         context_package_local,
@@ -536,6 +583,26 @@ def validate_shared_contract_instances() -> None:
     invalid_package["payload"] = {**mr_package, "questions": [bad_question]}
     with pytest.raises(ValidationError):
         artifact_validator.validate(invalid_package)
+
+    schema_path = ROOT / "shared/references/portable_gitlab/artifact-contracts-v2.schema.json"
+    schema_text = schema_path.read_text(encoding="utf-8")
+    assert "semver_assessment" not in schema_text
+    contracts_text = (ROOT / "shared/references/portable_gitlab/contracts-v2.md").read_text(
+        encoding="utf-8"
+    )
+    assert "semver_assessment" not in contracts_text
+    release_instance = next(
+        instance
+        for instance in instances
+        if instance["kind"] == "publication_plan"
+        and instance["payload"].get("profile") == "release-prepare"
+    )
+    missing_rationale = copy.deepcopy(release_instance)
+    del missing_rationale["payload"]["release_content"]["semver_rationale"]
+    with pytest.raises(ValidationError):
+        artifact_validator.validate(missing_rationale)
+    with pytest.raises(contract.WorkflowError):
+        contract.validate_v2_artifact(missing_rationale, "publication_plan")
 
 
 def taskmatic_snapshot_instance() -> dict[str, Any]:

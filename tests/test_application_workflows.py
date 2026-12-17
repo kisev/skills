@@ -138,12 +138,12 @@ elif endpoint == "projects/19/merge_requests/7":
 elif endpoint == "projects/19/merge_requests/7/changes":
     value = {{"changes": [{{"old_path": changed_path, "new_path": changed_path}}] if changed_path else [], "diff_refs": {{"base_sha": base_sha, "start_sha": start_sha, "head_sha": head_sha}}}}
 elif endpoint.startswith("projects/19/merge_requests/7/commits"):
-    value = [{{"id": head_sha}}]
+    value = json.loads(os.environ.get("FAKE_RELEASE_COMMITS_JSON", json.dumps([{{"id": head_sha}}])))
 elif "/repository/commits/" in endpoint and "/merge_requests?" in endpoint:
     sha = endpoint.split("/repository/commits/", 1)[1].split("/", 1)[0]
-    value = [{{"id": 107, "iid": 17, "title": "Associated change", "description": os.environ.get("FAKE_COMPONENT_DESCRIPTION", "Component MR"), "labels": ["type::feature"], "author": {{"username": "developer"}}, "web_url": "https://gitlab.example/group/project/-/merge_requests/17", "source_branch": "feature", "target_branch": "dev", "merge_commit_sha": None, "squash_commit_sha": sha, "merged_at": "2026-01-02T00:00:00Z", "state": "merged"}}] if sha == os.environ.get("FAKE_ASSOCIATED_SHA") else []
+    value = [{{"id": 107, "iid": 17, "title": "Associated change", "description": os.environ.get("FAKE_COMPONENT_DESCRIPTION", "Component MR"), "labels": json.loads(os.environ.get("FAKE_COMPONENT_LABELS", '["type::feature"]')), "author": {{"username": "developer"}}, "web_url": "https://gitlab.example/group/project/-/merge_requests/17", "source_branch": "feature", "target_branch": "dev", "merge_commit_sha": None, "squash_commit_sha": sha, "merged_at": "2026-01-02T00:00:00Z", "state": "merged"}}] if sha == os.environ.get("FAKE_ASSOCIATED_SHA") else []
 elif endpoint == "projects/19/merge_requests/17":
-    value = {{"id": 107, "iid": 17, "title": "Associated change", "description": os.environ.get("FAKE_COMPONENT_DESCRIPTION", "Component MR"), "labels": ["type::feature"], "author": {{"username": "developer"}}, "web_url": "https://gitlab.example/group/project/-/merge_requests/17", "source_branch": "feature", "target_branch": "dev", "merge_commit_sha": None, "squash_commit_sha": head_sha, "merged_at": "2026-01-02T00:00:00Z", "state": "merged", "milestone": None, "diff_refs": {{"head_sha": head_sha}}}}
+    value = {{"id": 107, "iid": 17, "title": "Associated change", "description": os.environ.get("FAKE_COMPONENT_DESCRIPTION", "Component MR"), "labels": json.loads(os.environ.get("FAKE_COMPONENT_LABELS", '["type::feature"]')), "author": {{"username": "developer"}}, "web_url": "https://gitlab.example/group/project/-/merge_requests/17", "source_branch": "feature", "target_branch": "dev", "merge_commit_sha": None, "squash_commit_sha": head_sha, "merged_at": "2026-01-02T00:00:00Z", "state": "merged", "milestone": None, "diff_refs": {{"head_sha": head_sha}}}}
 elif endpoint == "projects/19/merge_requests/17/approvals":
     value = {{"approved_by": json.loads(os.environ.get("FAKE_APPROVED_BY", "[]"))}}
 elif endpoint.startswith("projects/19/issues/") and endpoint.endswith("/links?per_page=100&page=1"):
@@ -262,6 +262,81 @@ print(json.dumps(value))
             with self.assertRaises(module.WorkflowError):
                 module.write_json(target, {"safe": False})
             self.assertEqual(outside.read_text(encoding="utf-8"), '{"safe":true}\n')
+
+    def test_glab_json_retries_transient_failures_but_not_not_found(self) -> None:
+        module = load_module(
+            ROOT / "shared/references/portable_gitlab/contract.py", "canonical_gitlab_retry"
+        )
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            counter = root / "counter"
+            executable = root / "glab"
+            executable.write_text(
+                f"""#!{sys.executable}
+import sys
+from pathlib import Path
+counter = Path({str(counter)!r})
+attempt = int(counter.read_text()) + 1 if counter.exists() else 1
+counter.write_text(str(attempt))
+if "flaky" in sys.argv[-1]:
+    if attempt < 3:
+        print("HTTP 503 Service Unavailable", file=sys.stderr)
+        sys.exit(1)
+    print('{{"ok": true}}')
+    sys.exit(0)
+print("HTTP 404 Not Found", file=sys.stderr)
+sys.exit(1)
+""",
+                encoding="utf-8",
+            )
+            executable.chmod(0o755)
+            with (
+                patch.dict(os.environ, {"PATH": f"{root}:{os.environ['PATH']}"}),
+                patch.object(module.time, "sleep"),
+            ):
+                self.assertEqual(
+                    module.glab_json("gitlab.example", "projects/1/merge_requests/7?flaky=1"),
+                    {"ok": True},
+                )
+                self.assertEqual(counter.read_text(), "3")
+                counter.write_text("0")
+                with self.assertRaisesRegex(module.WorkflowError, "404"):
+                    module.glab_json("gitlab.example", "projects/1/merge_requests/7?missing=1")
+                self.assertEqual(counter.read_text(), "1")
+
+    def test_glab_json_retries_timeouts_twice_then_succeeds(self) -> None:
+        module = load_module(
+            ROOT / "shared/references/portable_gitlab/contract.py", "canonical_gitlab_timeout"
+        )
+        timeout = subprocess.TimeoutExpired(cmd=["glab"], timeout=45)
+        success = subprocess.CompletedProcess(
+            args=["glab"], returncode=0, stdout='{"ok": true}', stderr=""
+        )
+        with (
+            patch.object(module.shutil, "which", return_value="/usr/bin/glab"),
+            patch.object(module.subprocess, "run", side_effect=[timeout, timeout, success]) as run,
+            patch.object(module.time, "sleep"),
+        ):
+            self.assertEqual(
+                module.glab_json("gitlab.example", "projects/1/merge_requests/7"),
+                {"ok": True},
+            )
+        self.assertEqual(run.call_count, 3)
+
+    def test_redaction_keeps_ordinary_text_and_secret_keys(self) -> None:
+        module = load_module(
+            ROOT / "shared/references/portable_gitlab/contract.py", "canonical_gitlab_redact"
+        )
+        self.assertEqual(
+            module.redact("automountServiceAccountToken: true"),
+            "automountServiceAccountToken: true",
+        )
+        self.assertEqual(module.redact("tokenBudget: 512"), "tokenBudget: 512")
+        self.assertEqual(module.redact("password: hunter2"), "password: [REDACTED]")
+        self.assertEqual(module.redact("DB_PASSWORD=hunter2"), "DB_PASSWORD=[REDACTED]")
+        self.assertEqual(module.redact("accessToken: ghp_example"), "accessToken: [REDACTED]")
+        self.assertEqual(module.redact("password = true"), "password = true")
+        self.assertEqual(module.redact('{"password":"x"}'), '{"password":"[REDACTED]"}')
 
     def test_invalid_target_is_rejected_before_external_collection(self) -> None:
         for skill in GITLAB_RUNNERS:
@@ -761,6 +836,7 @@ print(json.dumps(value))
                 "FAKE_GLAB_STATE": str(state),
                 "FAKE_GLAB_LOG": str(root / "glab.log"),
                 "FAKE_HEAD_SHA": head_sha,
+                "FAKE_BASE_SHA": base_sha,
                 "FAKE_ASSOCIATED_SHA": head_sha,
                 "FAKE_COMPONENT_DESCRIPTION": "Closes #21, follows up #22, and documents #23.",
             }
@@ -823,7 +899,7 @@ print(json.dumps(value))
                         "announcement": "Three verified release outcomes.",
                         "illustration_prompt": "Horizontal 16:9 editorial illustration without text or logos.",
                         "milestone_title": "Release 1.1.0",
-                        "contributors": ["Example Developer"],
+                        "contributors": ["@developer"],
                         "reviewers": [],
                         "illustration_style": {
                             "preset": "literary",
@@ -838,6 +914,7 @@ print(json.dumps(value))
                             "compatibility": "minor",
                             "origin": None,
                         },
+                        "semver_rationale": "Minor: the release adds behavior.",
                     }
                 ),
                 encoding="utf-8",
@@ -859,15 +936,13 @@ print(json.dumps(value))
             self.assertTrue(all(Path(item["path"]).is_file() for item in scaffold["companions"]))
             stable_markdown = Path(scaffold["markdown_path"])
             stable_plan = Path(scaffold["plan_path"])
-            self.assertEqual(stable_markdown.name, "release-publication.md")
+            self.assertEqual(stable_markdown.name, "runbook-project-v1.1.0.md")
             self.assertEqual(stable_plan.name, "release-publication.json")
             self.assertEqual(stable_markdown.parent, stable_plan.parent)
-            self.assertEqual(
-                json.loads(stable_plan.read_text(encoding="utf-8"))["binding"],
-                scaffold["binding"],
-            )
-            plan = scaffold["artifact_path"]
             pointer_payload = json.loads(stable_plan.read_text(encoding="utf-8"))
+            self.assertEqual(pointer_payload["binding"], scaffold["binding"])
+            self.assertEqual(pointer_payload["markdown_path"], str(stable_markdown))
+            plan = scaffold["artifact_path"]
             self.assertEqual(pointer_payload["plan_path"], plan)
             plan_document = json.loads(Path(plan).read_text(encoding="utf-8"))
             self.assertEqual(plan_document["schema"], "portable-gitlab/publication_plan/v2")
@@ -875,15 +950,20 @@ print(json.dumps(value))
             self.assertTrue(
                 all(
                     request["command"] is None
-                    or request["command"].startswith("# execution-status=not_run\n")
+                    or (
+                        "state_artifacts.py" not in request["command"]
+                        and "marker-run" not in request["command"]
+                        and "execution-status" not in request["command"]
+                    )
                     for request in plan_payload["requests"]
                 )
             )
             self.assertNotIn("stage", plan_payload)
-            self.assertEqual(plan_payload["release_content"]["contributors"], ["Example Developer"])
+            self.assertEqual(plan_payload["release_content"]["contributors"], ["@developer"])
             self.assertEqual(plan_payload["label_review"]["add"], ["ship-ready", "next-compatible"])
             markdown_value = stable_markdown.read_text(encoding="utf-8")
-            self.assertIn("external_mutations=false", markdown_value)
+            self.assertIn("## Commands", markdown_value)
+            self.assertIn("Minimum bump from evidence: `minor`", markdown_value)
             self.assertIn(
                 "glab mr update 7 -R https://gitlab.example/group/project", markdown_value
             )
@@ -898,7 +978,11 @@ print(json.dumps(value))
             self.assertIn("--attach", announcement["command"])
             self.assertIn("--resolvable=true", announcement["command"])
             self.assertNotIn("--unique", announcement["command"])
-            self.assertIn("not deduplicated by glab", markdown_value)
+            self.assertNotIn("state_artifacts.py", markdown_value)
+            self.assertNotIn("marker-run", markdown_value)
+            self.assertNotIn("execution-status", markdown_value)
+            self.assertNotIn("## History", markdown_value)
+            self.assertIn("Inspect the MR discussion before retrying", markdown_value)
             self.assertNotIn("glab mr merge", markdown_value)
             self.assertNotIn("glab release create", markdown_value)
             request_assets = [
@@ -975,7 +1059,7 @@ print(json.dumps(value))
             scaffold = replacement
             plan = replacement["artifact_path"]
 
-            subprocess.run(["git", "tag", "v1.1.0"], cwd=repository, check=True)
+            subprocess.run(["git", "tag", "-d", "v1.0.0"], cwd=repository, check=True)
             stale = self.run_runner(
                 "release-prepare",
                 "finalize",
@@ -987,7 +1071,7 @@ print(json.dumps(value))
             )
             self.assertEqual(stale.returncode, 2, stale.stderr)
             self.assertIn("release_inventory", json.loads(stale.stdout)["result"]["changed"])
-            subprocess.run(["git", "tag", "-d", "v1.1.0"], cwd=repository, check=True)
+            subprocess.run(["git", "tag", "v1.0.0", base_sha], cwd=repository, check=True)
 
             companion = Path(scaffold["companions"][0]["path"])
             companion.write_text("modified", encoding="utf-8")
@@ -1010,7 +1094,7 @@ print(json.dumps(value))
                 if companion.name.endswith(item["name"])
             )
             companion.write_text(companion_value, encoding="utf-8")
-            participant_stale = self.run_runner(
+            participant_ok = self.run_runner(
                 "release-prepare",
                 "finalize",
                 "--plan",
@@ -1024,17 +1108,15 @@ print(json.dumps(value))
                     ),
                 },
             )
-            self.assertEqual(participant_stale.returncode, 2)
-            self.assertIn(
-                "release_inventory", json.loads(participant_stale.stdout)["result"]["changed"]
-            )
+            self.assertEqual(participant_ok.returncode, 0, participant_ok.stdout)
+            self.assertEqual(json.loads(participant_ok.stdout)["status"], "ok")
 
     def test_release_stable_publication_rolls_back_pointer_failure(self) -> None:
         from shared.references.portable_gitlab import contract
 
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            stable_markdown = root / "release-publication.md"
+            stable_markdown = root / "runbook-project-v1.1.0.md"
             stable_plan = root / "release-publication.json"
             stable_markdown.write_text("previous markdown", encoding="utf-8")
             stable_plan.write_text('{"previous":true}', encoding="utf-8")
@@ -1050,6 +1132,7 @@ print(json.dumps(value))
                     "a" * 64,
                     "b" * 64,
                     "replacement markdown",
+                    "runbook-project-v1.1.0.md",
                 )
 
             self.assertEqual((stable_markdown.read_bytes(), stable_plan.read_bytes()), previous)
@@ -1288,6 +1371,7 @@ print(json.dumps(value))
                 "reference": "Technical editorial",
                 "custom": None,
             },
+            "semver_rationale": "Minor: the release adds observable behavior.",
         }
         self.assertTrue(contract.release_content_is_valid(content, inventory))
 
