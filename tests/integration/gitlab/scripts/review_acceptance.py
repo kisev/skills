@@ -531,6 +531,8 @@ def run(stand: Any, fixture: dict[str, Any], directory: Path) -> dict[str, Any]:
     for key in (*live.KEYS, "EVAL_OCR_REVIEWERS"):
         if key in os.environ:
             environment[key] = os.environ[key]
+    environment["GIT_ASKPASS"] = str(_askpass(isolated))
+    environment["GIT_TERMINAL_PROMPT"] = "0"
     checkout(stand, fixture, workspace, environment)
     _stage_skill(workspace)
     _prepare_ocr(isolated, environment)
