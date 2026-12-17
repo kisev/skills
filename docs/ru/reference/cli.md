@@ -1,6 +1,6 @@
 ---
 audience: user
-review: {"components": ["skillmate", "memomatic", "taskmatic"], "sources": ["apps/skillmate/src/skillmate/cli.py", "apps/memomatic/src/cli.ts", "apps/taskmatic/src/cli.ts"], "contracts": ["specs/requirements/interfaces/README.md"]}
+review: {"components": ["skillmate", "memomatic", "taskmatic"], "sources": ["apps/skillmate/src/skillmate/cli.py", "apps/memomatic/src/cli.ts", "apps/taskmatic/src/cli.ts"], "contracts": ["openspec/specs/skillmate/spec.md"]}
 ---
 
 # Соглашения командной строки

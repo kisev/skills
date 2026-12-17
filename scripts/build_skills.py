@@ -162,7 +162,6 @@ def inject_relations(root: Path, related: dict[str, list[dict[str, str]]]) -> No
 def check_sources(entries: list[tuple[Path, Path]]) -> None:
     if SOURCES.is_symlink() or not SOURCES.is_dir():
         raise BuildError(f"skill source root is not a directory: {SOURCES}")
-    generated = {destination for _, destination in entries}
     for skill in SOURCES.iterdir():
         if not skill.is_dir() or skill.is_symlink():
             continue
@@ -174,10 +173,31 @@ def check_sources(entries: list[tuple[Path, Path]]) -> None:
         for path in skill.rglob("*"):
             if path.is_symlink():
                 raise BuildError(f"symbolic link in skill source: {path.relative_to(SOURCES)}")
-            if path.is_file() and path.relative_to(SOURCES) in generated:
-                raise BuildError(
-                    f"generated destination committed in skill source: {path.relative_to(SOURCES)}"
-                )
+    for source, destination in entries:
+        target = SOURCES / destination
+        if target.is_symlink() or not target.is_file():
+            raise BuildError(
+                f"self-sufficient authored source is missing synchronized copy: {destination}"
+            )
+        if target.read_bytes() != source.read_bytes():
+            raise BuildError(f"synchronized authored copy drift: {destination}")
+        if stat.S_IMODE(target.stat().st_mode) != stat.S_IMODE(source.stat().st_mode):
+            raise BuildError(f"synchronized authored copy mode drift: {destination}")
+
+
+def sync_sources(entries: list[tuple[Path, Path]]) -> None:
+    """Write canonical shared files into their self-sufficient authored destinations."""
+    if SOURCES.is_symlink() or not SOURCES.is_dir():
+        raise BuildError(f"skill source root is not a directory: {SOURCES}")
+    for source, destination in entries:
+        target = SOURCES / destination
+        if target.is_symlink():
+            raise BuildError(f"symbolic link in skill source: {destination}")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        content = source.read_bytes()
+        if not target.is_file() or target.read_bytes() != content:
+            target.write_bytes(content)
+        target.chmod(stat.S_IMODE(source.stat().st_mode))
 
 
 def copy_source(destination: Path) -> None:
@@ -213,16 +233,6 @@ def stamp_source(root: Path, source_url: str) -> None:
         if text.count(marker) != 1:
             raise BuildError(f"portable source marker must occur exactly once: {skill.name}")
         entrypoint.write_text(text.replace(marker, replacement), encoding="utf-8")
-
-
-def materialize(root: Path, entries: list[tuple[Path, Path]]) -> None:
-    for source, relative in entries:
-        target = root / relative
-        if target.exists() or target.is_symlink():
-            raise BuildError(f"generated destination collides with authored material: {relative}")
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(source, target)
-        target.chmod(stat.S_IMODE(source.stat().st_mode))
 
 
 def check_materialized(root: Path, entries: list[tuple[Path, Path]]) -> None:
@@ -310,7 +320,6 @@ def build(
         copy_source(staged)
         stamp_source(staged, source_url)
         inject_relations(staged, related)
-        materialize(staged, entries)
         check_materialized(staged, entries)
         if check:
             if not output.is_dir():
@@ -343,9 +352,19 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="rebuild only when the output tree drifted from the sources",
     )
+    parser.add_argument(
+        "--sync-sources",
+        action="store_true",
+        help="synchronize canonical shared files into the authored skill trees",
+    )
     parser.add_argument("--source-url", default=STABLE_SOURCE_URL)
     args = parser.parse_args(argv)
     try:
+        entries = manifest_entries()
+        if args.sync_sources:
+            sync_sources(entries)
+            print(f"synchronized {len(entries)} authored skill materialization(s)")
+            return 0
         if args.output.is_symlink():
             raise BuildError("output must not be a symbolic link")
         return build(args.output.absolute(), args.check, args.source_url, args.ensure_fresh)

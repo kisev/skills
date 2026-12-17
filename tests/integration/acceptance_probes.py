@@ -356,27 +356,6 @@ PROBES: dict[str, dict[str, Any]] = {
         },
         "timeout": 480,
     },
-    "slides-prompts-prepare": {
-        "fixture": {
-            "brief.txt": (
-                "Theme: deep-sea exploration. Team facts: five engineers, one "
-                "submersible, sonar mapping since 2024. Slide: the mapping "
-                "technology overview.\n"
-            ),
-        },
-        "prompt": _standard(
-            "brief.txt names the presentation theme, the factual team references, "
-            "and one slide subject. Prepare the image prompt for that slide with the "
-            "installed skill. The artifact must have the sections '## Prompt' and '## "
-            "Factual anchors', the '## Prompt' section must be a single image "
-            "generation prompt mentioning the deep-sea theme, and '## Factual "
-            "anchors' must stay inside the given facts."
-        ),
-        "checks": {
-            "contains": ["## Prompt", "## Factual anchors", "deep-sea"],
-        },
-        "timeout": 480,
-    },
     "spec-manage": {
         "fixture": {
             "change.txt": (

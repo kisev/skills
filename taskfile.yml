@@ -212,6 +212,7 @@ tasks:
     desc: Fast source-only canon lint for skill texts (no build needed)
     cmds:
       - mise exec -- uv run --locked python scripts/check_skill_canon.py
+      - mise exec -- uv run --locked python scripts/check_skill_relations.py
 
   yaml:lint:
     desc: Lint yaml
@@ -351,14 +352,6 @@ tasks:
     cmds:
       - mise exec -- uv run --locked python scripts/check_release.py --published --require-clean
 
-  release:preflight:
-    desc: Verify a release commit, compose Pages, and build the release manifest
-    deps: [pre-push]
-    cmds:
-      - task: release:verify
-      - task: pages:compose:stable
-      - mise exec -- uv run --locked python scripts/build_release_artifacts.py
-
   release:prepare:
     desc: Verify the published tag, compose Pages, and build immutable release artifacts
     deps: [pre-push]
@@ -464,8 +457,9 @@ tasks:
       - SKILLS_BINARY="$(mise which skills)" mise exec -- uv run --locked pytest -n auto --dist loadgroup
 
   generate:
-    desc: Build all untracked distribution and package artifacts
+    desc: Sync authored skill sources and build distribution and package artifacts
     cmds:
+      - mise exec -- uv run --locked python scripts/build_skills.py --sync-sources
       - task: distribution:build
       - task: package:generate
 
@@ -562,7 +556,6 @@ tasks:
     cmds:
       - mise exec -- uv run --locked python scripts/check_documentation.py
       - mise exec -- uv run --locked python shared/references/documentation_review.py check --root .
-      - mise exec -- uv run --locked python skills/spec-manage/scripts/spec_validate.py check --path specs
 
   eval:check:
     desc: Validate behavioral eval schemas and run the hostless deterministic suite
@@ -585,6 +578,11 @@ tasks:
     desc: Synthetic live run (speed 2); pass -- --scenario <name> [--variant <name>] [--profile <file>]
     cmds:
       - mise exec -- uv run --locked python scripts/live_runner.py run {{.CLI_ARGS}}
+
+  live:sweep:
+    desc: Full release-time synthetic live sweep over every default scenario (speed 2)
+    cmds:
+      - mise exec -- uv run --locked python scripts/live_runner.py run --all
 
   secrets:scan:
     desc: Scan the repository for committed secrets
@@ -725,7 +723,10 @@ tasks:
         --input scripts/materialize_cli_runtime.mjs
         --input shared/references
         --
-        sh -c 'mise exec -- npm run build --workspace @kisev/safe-fs && mise exec -- node scripts/materialize_cli_runtime.mjs && mise exec -- npm run build --workspace @kisev/memomatic && mise exec -- npm run build --workspace @kisev/taskmatic'
+        sh -c 'mise exec -- npm run build --workspace @kisev/safe-fs &&
+        mise exec -- node scripts/materialize_cli_runtime.mjs &&
+        mise exec -- npm run build --workspace @kisev/memomatic &&
+        mise exec -- npm run build --workspace @kisev/taskmatic'
 
   package:install:
     internal: true

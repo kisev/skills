@@ -3,6 +3,8 @@ from __future__ import annotations
 import json
 import re
 
+import pytest
+
 from scripts.build_skills import (
     ROOT,
     SOURCE_ENTRYPOINT,
@@ -10,10 +12,36 @@ from scripts.build_skills import (
     load_relations,
     render_related_section,
 )
+from scripts.check_skill_relations import RelationContractError, validate_contract
 
 BUILT_SKILLS = ROOT / ".build" / "skills"
 RELATIONS = ROOT / "shared" / "skill-relations.json"
 CYRILLIC = re.compile(r"[А-Яа-яЁё]")
+
+
+def test_relation_contract_declares_families_and_hubs() -> None:
+    payload = json.loads(RELATIONS.read_text(encoding="utf-8"))
+    assert set(payload["families"]) == {"work-item", "team", "mattermost"}
+    assert set(payload["hubs"]) == {"humanize", "team-people", "team-retro", "mattermost"}
+    validate_contract(payload, {path.parent.name for path in SOURCES.glob("*/SKILL.source.md")})
+
+
+def test_relation_contract_rejects_a_planted_cross_family_dependency() -> None:
+    payload = json.loads(RELATIONS.read_text(encoding="utf-8"))
+    names = {path.parent.name for path in SOURCES.glob("*/SKILL.source.md")}
+    validate_contract(payload, names)
+    planted = json.loads(json.dumps(payload))
+    planted["relations"].append(
+        {"from": "eli5", "to": "verification", "type": "uses", "reason": "planted"}
+    )
+    with pytest.raises(RelationContractError, match="cross-family uses dependency"):
+        validate_contract(planted, names)
+    planted = json.loads(json.dumps(payload))
+    planted["relations"].append(
+        {"from": "eli5", "to": "verification", "type": "requires", "reason": "planted"}
+    )
+    with pytest.raises(RelationContractError, match="cross-family requires dependency"):
+        validate_contract(planted, names)
 
 
 def test_relations_graph_is_well_formed() -> None:
@@ -56,7 +84,6 @@ def test_curated_edges_are_present() -> None:
         "team-roadmap",
         "team-sprint-start",
         "team-sprint-close",
-        "slides-prompts-prepare",
         "asd-ste100",
         "eli5",
     ):
@@ -69,8 +96,8 @@ def test_curated_edges_are_present() -> None:
         ("task-triage", "task-review", "uses"),
         ("task-triage", "mr-review", "uses"),
         ("mr-prepare", "askme", "uses"),
-        ("docs-prepare", "spec-manage", "uses"),
-        ("docs-review", "spec-manage", "uses"),
+        ("docs-prepare", "spec-manage", "recommends"),
+        ("docs-review", "spec-manage", "recommends"),
         ("mr-review", "release-review", "recommends"),
         ("code-explain", "mr-review", "recommends"),
         ("goal", "task-prepare", "recommends"),

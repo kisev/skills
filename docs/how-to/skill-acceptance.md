@@ -26,7 +26,7 @@ The umbrella is user-run and explicitly optional, the same class as
    `OPENCODE_CONFIG_CONTENT` (or a provider API key). Credentials are never
    copied from your global OpenCode profile into the isolated hosts by the
    repository; you pass them explicitly.
-3. Run `task acceptance` for all 44 skills, or `task acceptance SKILL=eli5`
+3. Run `task acceptance` for all 43 skills, or `task acceptance SKILL=eli5`
    for one entry. `task acceptance:plan` prints the coverage plan without
    running anything.
 
@@ -51,7 +51,7 @@ pass `--yes` or export `ACCEPT_EXPENSIVE=1`.
   exercise `ocr session compare`, then executes the draft block (draft notes only,
   never a publish) and deletes the fixture. The family is skipped with the
   exact reason when the stand, `ocr`, or the two reviewer aliases are absent.
-- `behavior-probe` (34 skills): a minimal live run per skill — the probe
+- `behavior-probe` (33 skills): a minimal live run per skill — the probe
   installs only that skill into an isolated host sandbox, seeds small
   fixture files, and machine-checks the produced artifact (demanded section
   headers, grounded fixture facts, answer contract). Transport-level

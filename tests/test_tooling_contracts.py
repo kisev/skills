@@ -349,12 +349,12 @@ def test_task_graph_builds_skills_once_before_consumers() -> None:
     assert "      - task: skills:build\n      - task: version:check" in taskfile
     assert "deps: [check]" in taskfile
     assert "deps: [check, dependency:audit]" not in taskfile
-    assert "  release:preflight:" in taskfile
+    assert "  release:preflight:" not in taskfile
     # The release path keeps exactly one full check per invocation and shares
     # the built distribution between the release verification and the gate.
     assert "  release:verify:\n    internal: true" in taskfile
     assert "  release:verify:published:\n    internal: true" in taskfile
-    assert taskfile.count("deps: [pre-push]") == 2
+    assert taskfile.count("deps: [pre-push]") == 1
     assert "scripts/check_release.py --published --require-clean" in taskfile
     assert "scripts/check_release.py --require-clean" in taskfile
     assert "task release:check --" not in taskfile

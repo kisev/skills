@@ -41,8 +41,11 @@ version or start this workflow without an explicit user request.
    `CHANGELOG.md` and `CHANGELOG.ru.md`, moving the entries that ship into the
    `X.Y.Z` section. Do not invent changes.
 3. Run `task format`, `task generate:check`, and `task pre-push`.
-4. Show the exact diff, checks, commit message, and the intended push.
-5. Request explicit confirmation before committing and pushing the release
+4. Run the release-time synthetic live sweep `task live:sweep` with the pinned
+   host profile before tagging; record its verdict, or stop and report the
+   exact blocker instead of tagging past it.
+5. Show the exact diff, checks, commit message, and the intended push.
+6. Request explicit confirmation before committing and pushing the release
    branch.
 
 ## Promote To Main

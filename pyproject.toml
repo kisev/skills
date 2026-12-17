@@ -25,7 +25,33 @@
   disallow_any_unimported = true
   explicit_package_bases = true
   mypy_path = ["apps/reviewmatic/src"]
-  files = ["scripts", "dev", "shared/references", "tests", "skills/*/scripts/*.py"]
+  files = [
+    "scripts",
+    "dev",
+    "shared/references",
+    "tests",
+    "skills/ast-grep/scripts/ast_grep.py",
+    "skills/code-explain/scripts/walkthrough.py",
+    "skills/handoff/scripts/handoff.py",
+    "skills/mattermost/scripts/mattermost.py",
+    "skills/mattermost/scripts/mattermost_cards.py",
+    "skills/mattermost/scripts/mattermost_publication.py",
+    "skills/mattermost-triage/scripts/mattermost_triage.py",
+    "skills/mattermost-triage/scripts/mattermost_triage_publication.py",
+    "skills/mr-prepare/scripts/prepare_mr.py",
+    "skills/release-prepare/scripts/prepare_release.py",
+    "skills/release-review/scripts/review_release.py",
+    "skills/rtk/scripts/rtk.py",
+    "skills/skill-doctor/scripts/skill_doctor.py",
+    "skills/spec-manage/scripts/spec_validate.py",
+    "skills/task-prepare/scripts/prepare_publication.py",
+    "skills/task-prepare/scripts/prepare_task.py",
+    "skills/task-review/scripts/review_task.py",
+    "skills/task-triage/scripts/triage_task.py",
+  ]
+  # Synchronized copies of shared/references runtimes are byte-identical to
+  # their canon, which is typechecked under shared/references; only authored
+  # skill scripts are listed here so duplicate module names never collide.
 
 [tool.pytest.ini_options]
   addopts = [
@@ -43,8 +69,24 @@
   target-version = "py312"
   line-length = 100
   # Live-run fixtures are frozen scenario data staged verbatim into isolated
-  # workdirs; they are inputs, not maintained source.
-  extend-exclude = ["evals/live/*/fixture"]
+  # workdirs; they are inputs, not maintained source. Synchronized copies of
+  # shared/references runtimes are linted once at their canon source and kept
+  # byte-identical by task generate:check.
+  extend-exclude = [
+    "evals/live/*/fixture",
+    "skills/*/scripts/check_environment.py",
+    "skills/*/scripts/documentation_review.py",
+    "skills/*/scripts/evidence_store.py",
+    "skills/*/scripts/gitlab_period_metrics.py",
+    "skills/*/scripts/goal_authorization.py",
+    "skills/*/scripts/memomatic_inbox.py",
+    "skills/*/scripts/people_journal.py",
+    "skills/*/scripts/portable_runtime",
+    "skills/*/scripts/release_plan.py",
+    "skills/*/scripts/state_artifacts.py",
+    "skills/*/scripts/team_workflow.py",
+    "skills/*/scripts/work_item.py",
+  ]
 
   [tool.ruff.lint]
     select = ["E4", "E7", "E9", "F"]

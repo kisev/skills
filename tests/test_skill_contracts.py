@@ -398,7 +398,7 @@ def test_workflow_references_retain_non_abbreviated_safety_contracts() -> None:
             "Separate steps may share one change authorization",
         ),
         "docs-review": (
-            "spec-manage` in `spec-review` mode",
+            "OpenSpec (`openspec/`) and the companion `spec-manage` layer",
             "only confirmed findings",
             "never publish them",
         ),
@@ -516,13 +516,6 @@ def test_team_workflows_retain_evidence_and_artifact_quality_contracts() -> None
             "artifact-record",
             "--resume-profile PROFILE",
         ),
-        "slides-prompts-prepare": (
-            "Theme and technical content are complementary layers",
-            "research it through current web sources",
-            "order of slides",
-            "team_reference_policy",
-            "Do not modify files matching `image_pattern`",
-        ),
     }
     for name, markers in expected_markers.items():
         workflow = (ROOT / "skills" / name / "references" / "workflow.md").read_text(
@@ -562,7 +555,6 @@ def test_team_profile_contract_is_distributed_without_private_values() -> None:
         "team-sprint-close",
         "team-retro",
         "team-roadmap",
-        "slides-prompts-prepare",
     ):
         references = BUILT_SKILLS / name / "references"
         assert (references / "team-context.schema.json").read_bytes() == schema.read_bytes()
@@ -728,7 +720,7 @@ def test_humanize_punctuation_rule_and_check_cover_forbidden_code_points() -> No
 def test_humanize_relations_carry_explicit_workflow_invocations() -> None:
     relations = json.loads((ROOT / "shared/skill-relations.json").read_text(encoding="utf-8"))
     sources = sorted(entry["from"] for entry in relations["relations"] if entry["to"] == "humanize")
-    assert len(sources) == 23
+    assert len(sources) == 22
     for source in sources:
         workflow = (ROOT / "skills" / source / "references/workflow.md").read_text(encoding="utf-8")
         assert "humanize" in workflow, source
@@ -837,7 +829,7 @@ def test_humanize_dependent_workflows_invoke_at_a_concrete_artifact() -> None:
     consumers = sorted(
         entry["from"] for entry in relations["relations"] if entry["to"] == "humanize"
     )
-    assert len(consumers) == 23
+    assert len(consumers) == 22
     for source in consumers:
         workflow = (ROOT / "skills" / source / "references/workflow.md").read_text(encoding="utf-8")
         assert "humanize" in workflow, source

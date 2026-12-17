@@ -172,10 +172,6 @@
     },
     {
       "source": "references/interaction-contract.md",
-      "destination": "slides-prompts-prepare/references/interaction-contract.md"
-    },
-    {
-      "source": "references/interaction-contract.md",
       "destination": "spec-manage/references/interaction-contract.md"
     },
     {
@@ -341,10 +337,6 @@
     {
       "source": "references/language-policy.md",
       "destination": "skill-doctor/references/language-policy.md"
-    },
-    {
-      "source": "references/language-policy.md",
-      "destination": "slides-prompts-prepare/references/language-policy.md"
     },
     {
       "source": "references/language-policy.md",
@@ -575,10 +567,6 @@
       "destination": "team-sprint-start/references/people-context.example.json"
     },
     {
-      "source": "references/people_runtime/people-context.example.json",
-      "destination": "slides-prompts-prepare/references/people-context.example.json"
-    },
-    {
       "source": "references/people_runtime/people-context.schema.json",
       "destination": "team-1on1/references/people-context.schema.json"
     },
@@ -629,10 +617,6 @@
     {
       "source": "references/people_runtime/people-context.schema.json",
       "destination": "team-sprint-start/references/people-context.schema.json"
-    },
-    {
-      "source": "references/people_runtime/people-context.schema.json",
-      "destination": "slides-prompts-prepare/references/people-context.schema.json"
     },
     {
       "source": "references/people_runtime/people-workflow.md",
@@ -904,10 +888,6 @@
     },
     {
       "source": "references/question-guidelines.md",
-      "destination": "slides-prompts-prepare/references/question-guidelines.md"
-    },
-    {
-      "source": "references/question-guidelines.md",
       "destination": "spec-manage/references/question-guidelines.md"
     },
     {
@@ -1017,10 +997,6 @@
     {
       "source": "references/state_artifacts.py",
       "destination": "skill-doctor/scripts/state_artifacts.py"
-    },
-    {
-      "source": "references/state_artifacts.py",
-      "destination": "slides-prompts-prepare/scripts/state_artifacts.py"
     },
     {
       "source": "references/state_artifacts.py",
@@ -1136,10 +1112,6 @@
     },
     {
       "source": "references/team_runtime/team-context.example.json",
-      "destination": "slides-prompts-prepare/references/team-context.example.json"
-    },
-    {
-      "source": "references/team_runtime/team-context.example.json",
       "destination": "team-health/references/team-context.example.json"
     },
     {
@@ -1177,10 +1149,6 @@
     {
       "source": "references/team_runtime/team-context.example.json",
       "destination": "team-sprint-start/references/team-context.example.json"
-    },
-    {
-      "source": "references/team_runtime/team-context.schema.json",
-      "destination": "slides-prompts-prepare/references/team-context.schema.json"
     },
     {
       "source": "references/team_runtime/team-context.schema.json",
@@ -1224,10 +1192,6 @@
     },
     {
       "source": "references/team_runtime/team-profile-workflow.md",
-      "destination": "slides-prompts-prepare/references/team-profile-workflow.md"
-    },
-    {
-      "source": "references/team_runtime/team-profile-workflow.md",
       "destination": "team-health/references/team-profile-workflow.md"
     },
     {
@@ -1261,10 +1225,6 @@
     {
       "source": "references/team_runtime/team-profile-workflow.md",
       "destination": "team-sprint-start/references/team-profile-workflow.md"
-    },
-    {
-      "source": "references/team_runtime/team_workflow.py",
-      "destination": "slides-prompts-prepare/scripts/team_workflow.py"
     },
     {
       "source": "references/team_runtime/team_workflow.py",

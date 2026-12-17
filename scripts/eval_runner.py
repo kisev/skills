@@ -472,16 +472,16 @@ def validate_public_surface_inventory(root: Path, scenarios: list[dict[str, Any]
             raise EvalError(
                 "surface_coverage_drift", f"{surface} coverage does not match inventory"
             )
-    if len(expected.get("skill", ())) != 44:
+    if len(expected.get("skill", ())) != 43:
         raise EvalError("stale_package_inventory", "public surface counts do not match stage 20")
     skill_scenarios = [
         item
         for item in scenarios
         if item["surface"] == "skill" and item["kind"] in {"trigger", "near-miss"}
     ]
-    if len(skill_scenarios) < 176:
+    if len(skill_scenarios) < 172:
         raise EvalError(
-            "skill_corpus_incomplete", "skill trigger/near-miss corpus is below 176 scenarios"
+            "skill_corpus_incomplete", "skill trigger/near-miss corpus is below 172 scenarios"
         )
     for name in expected["skill"]:
         items = [

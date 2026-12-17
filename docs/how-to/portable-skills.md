@@ -160,40 +160,15 @@ For project scope, omit `--global`. If a newly installed skill is not visible,
 check `~/.agents/skills` or `.agents/skills` and restart the host. After a release
 renames a skill, repeat `add` for additions and remove retired names explicitly.
 
-## Check Skill-Text Changes Under Pressure
+## Verification Speeds
 
-Static checks and pins cannot prove that a skill text changes agent behavior.
-Before relying on a skill-text edit, run the pressure method:
+Skill-text and contract changes follow the three-speed verification model.
 
-1. Write a scenario in which the edited rule should change what the agent does.
-2. Run that scenario as a subagent without the new wording; this no-guidance
-   baseline shows the uncontrolled behavior.
-3. Run the same scenario with the edited text, at least five times per side.
-4. Read the matches manually; a grep hit is not evidence of the behavior.
-5. Keep a micro-test — a committed static pin or eval scenario — that
-   distinguishes the guided behavior from the no-guidance control.
+1. Speed 1 is the automatic programmatic suite (`task check`, `task skills:lint`, contract tests) and runs on every change.
+2. Speed 2 is one synthetic live run (`task live:run -- --scenario <name>`) for a material behavior or routing change, never for a prose-only edit; a full catalog sweep (`task live:sweep`) runs before a release.
+3. Speed 3 is organic usage on real tasks without obligations; reproducible pain becomes a fix and a speed-1 regression where possible.
 
-Two standing rules follow from the method: refining one skill always includes
-its full pressure run for the edited rules, and a pressure run over the whole
-skill corpus happens only on an explicit user request; it is never part of
-future work by default.
-
-### Standing evidence rules
-
-- Run the no-guidance control in a clean environment without the repository
-  checkout: a checkout leaks the edited wording into the baseline subagent
-  through the `skills/` tree or project instructions.
-- Put full absolute paths in subagent prompts. A relative path lets the
-  subagent rationalize a wrong location (the `skills/skills/` antipattern)
-  instead of failing on the missing file.
-- Plan rate-limit capacity for at least two retries per side of a comparison;
-  a run that cannot retry stops producing evidence exactly when it matters.
-- Never accept a single "honest stop" as the verdict. In measured waves the
-  protocol decided better than a one-shot stop (3-7% lost matches against
-  8-15%); escalate through more iterations instead of trusting one refusal.
-- Read npm and node:test results only from a written file. Piping the live
-  output through another command shows false failures from the parallel
-  reporter interleaving streams.
+A reproducible failure first becomes a speed-1 regression, then the affected live scenario reruns green. No fixed repeat count is required for a wording edit.
 
 ## Boundaries
 

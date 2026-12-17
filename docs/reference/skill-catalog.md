@@ -2,7 +2,7 @@
 
 [Русский](../ru/reference/skill-catalog.md)
 
-The maintained catalog contains 44 portable Agent Skills. Its release
+The maintained catalog contains 43 portable Agent Skills. Its release
 metadata and archive digests identify the distribution; individual skills carry
 no version. Their workflows are self-contained and install with `skillmate` or
 the compatible `skills` CLI.
@@ -58,7 +58,6 @@ are not included.
 | `release-review` | Review one release MR for formatting readiness and report findings, gaps, and the outcome token in chat. |
 | `rtk` | Use RTK selectively to compress verbose command output. |
 | `skill-doctor` | Diagnose current-session skill usage into private incremental notes and prepare confirmed public bug reports. |
-| `slides-prompts-prepare` | Combine a chosen presentation theme with factual team and technology references. |
 | `spec-manage` | Create greenfield specs, describe an existing project, change canonical target state, or audit specs read-only; mode tokens are optional. |
 | `handoff` | Write a sanitized handoff for the next session. |
 | `briefing` | Turn transcripts, notes, or research into a structured factual summary in chat that keeps all substantive content. |

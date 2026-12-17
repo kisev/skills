@@ -4,14 +4,13 @@
     "max_tokens": 3000,
     "timeout_seconds": 20
   },
-  "digest": "03f1d021c92573aae138be13bd3c2120cf861dedb758276ed3dd55f3be3ebb85",
+  "digest": "30c93760964000ad5575b96ebdb656dc611133611bbe53474a7cc812ccf12b30",
   "expected": {
     "selected": [
       "skill:team-sprint-start",
       "skill:team-sprint-close",
       "skill:team-retro",
-      "skill:team-roadmap",
-      "skill:slides-prompts-prepare"
+      "skill:team-roadmap"
     ]
   },
   "host": "any",
@@ -22,8 +21,7 @@
         "skill:team-sprint-start",
         "skill:team-sprint-close",
         "skill:team-retro",
-        "skill:team-roadmap",
-        "skill:slides-prompts-prepare"
+        "skill:team-roadmap"
       ]
     },
     "prompt": "Run one fixed team workflow action."

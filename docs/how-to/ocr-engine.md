@@ -1,6 +1,6 @@
 ---
 audience: user
-review: {"components": ["reviewmatic"], "sources": ["apps/reviewmatic/src/reviewmatic/ocr.py", "apps/reviewmatic/src/reviewmatic/background.py", "apps/reviewmatic/src/reviewmatic/profiles.py", "apps/reviewmatic/src/reviewmatic/cli.py", "apps/reviewmatic/tests/test_ocr.py", "apps/reviewmatic/tests/test_profiles.py"], "contracts": ["specs/capabilities/skills/mr-review.md", "skills/mr-review/references/run-path.md"]}
+review: {"components": ["reviewmatic"], "sources": ["apps/reviewmatic/src/reviewmatic/ocr.py", "apps/reviewmatic/src/reviewmatic/background.py", "apps/reviewmatic/src/reviewmatic/profiles.py", "apps/reviewmatic/src/reviewmatic/cli.py", "apps/reviewmatic/tests/test_ocr.py", "apps/reviewmatic/tests/test_profiles.py"], "contracts": ["openspec/specs/mr-review/spec.md", "skills/mr-review/references/run-path.md"]}
 ---
 
 # Run the OpenCodeReview Engine

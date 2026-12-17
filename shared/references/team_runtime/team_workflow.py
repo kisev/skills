@@ -71,7 +71,6 @@ SKILL_ACTIONS = {
     "team-sprint-close": "sprint-close",
     "team-retro": "retro",
     "team-roadmap": "roadmap",
-    "slides-prompts-prepare": "slides-prompts",
 }
 SKILL_NAME = Path(__file__).resolve().parents[1].name
 if SKILL_NAME not in SKILL_ACTIONS:

@@ -74,7 +74,7 @@ layer: CI and pre-push run it when `apps/reviewmatic/**` changes, and the full
 
 The shopmatic application in `apps/shopmatic` is an MCP stdio server for
 marketplace shopping research through the pinned `agent-browser` CLI
-([ADR-0020](../specs/architecture/09-architecture-decisions/0020-drive-marketplace-storefronts-through-agent-browser.md)).
+([shopmatic guide](../apps/shopmatic/README.md)).
 Its automated gate is fully offline: a scripted fake `agent-browser`
 executable backs the browser driver, so no test or gate talks to a
 marketplace:

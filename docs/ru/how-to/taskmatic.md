@@ -1,6 +1,6 @@
 ---
 audience: user
-review: {"components": ["taskmatic"], "sources": ["skills/taskmatic/references/*", "apps/taskmatic/src/*", "apps/taskmatic/test/*"], "contracts": ["specs/capabilities/skills/taskmatic.md"]}
+review: {"components": ["taskmatic"], "sources": ["skills/taskmatic/references/*", "apps/taskmatic/src/*", "apps/taskmatic/test/*"], "contracts": ["docs/architecture.md"]}
 ---
 
 # Создание и использование доски Taskmatic

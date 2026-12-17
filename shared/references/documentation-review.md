@@ -25,7 +25,7 @@ JSON mapping (valid YAML) so installed runners need only Python's standard libra
 
 ```yaml
 ---
-review: {"components": ["example"], "sources": ["src/example/**", "tests/test_example.py"], "contracts": ["specs/requirements/interfaces/README.md"]}
+review: {"components": ["example"], "sources": ["src/example/**", "tests/test_example.py"], "contracts": ["openspec/specs/skillmate/spec.md"]}
 ---
 ```
 

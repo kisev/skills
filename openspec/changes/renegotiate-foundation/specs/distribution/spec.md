@@ -10,7 +10,7 @@ host-adapter architecture and a preserved safety model.
 
 ### Requirement: Single entry point for installation and configuration
 
-`agentomatic` SHALL be the single tool that installs skills, lays out
+`skillmate` SHALL be the single tool that installs skills, lays out
 commands, and configures host settings for Codex, Claude, and OpenCode, in
 both project and global scopes.
 

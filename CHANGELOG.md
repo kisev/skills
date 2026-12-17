@@ -1178,9 +1178,6 @@ All notable changes to this project are documented in this file. Entries follow
 - `team-retro` and `team-roadmap` include complete evidence workflows and a
   bounded GitLab period collector with strict `[since, until)` semantics,
   pagination, deduplication, timestamp provenance, and explicit partial results.
-- `slides-prompts-prepare` combines a user-selected theme with concise factual
-  team, project, technology, and delivery references while preserving one prompt
-  per slide and existing images.
 - Mattermost reading now includes origin- and user-isolated SQLite caching,
   exact-scope access revalidation, reaction and membership collection, bounded
   periods, and confirmed cache cleanup.
@@ -1292,7 +1289,7 @@ All notable changes to this project are documented in this file. Entries follow
 - `project-spec`, `skill-improver`, and `walkthrough` are renamed to `spec-manage`,
   `skill-improve`, and `code-explain`, respectively.
 - `team-workflow` is replaced by five fixed skills: `team-sprint-start`,
-  `team-sprint-close`, `team-retro`, `team-roadmap`, and `slides-prompts-prepare`.
+  `team-sprint-close`, `team-retro`, `team-roadmap`.
 - Legacy skill, command, and plugin surfaces are removed, including the `/route` slash
   command; the `route` package tool remains available without a slash command.
 - Action and mode aliases are removed: the public surface uses only exact names from

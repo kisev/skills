@@ -3,7 +3,7 @@
 This skill produces the stakeholder-facing periodic roll-up: a quarterly
 report for leadership or the theses for a quarterly demo. The team's own
 retrospective, monthly delivery review, and Marp presentation flow select
-`team-retro`; slide imagery selects `slides-prompts-prepare`.
+`team-retro`.
 
 ## 1. Establish Scope
 

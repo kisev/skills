@@ -2884,7 +2884,7 @@ class MattermostAndTeamTests(unittest.TestCase):
             self.assertEqual(stat_mode(profile_root), 0o700)
             self.assertEqual(stat_mode(saved), 0o600)
             self.assertEqual(stat_mode(settings), 0o600)
-            for skill in ("team-retro", "team-roadmap", "slides-prompts-prepare"):
+            for skill in ("team-retro", "team-roadmap"):
                 resolved = self.run_script(
                     skill,
                     "team_workflow.py",
@@ -3879,7 +3879,6 @@ class MattermostAndTeamTests(unittest.TestCase):
             "team-sprint-close": "sprint-close",
             "team-retro": "retro",
             "team-roadmap": "roadmap",
-            "slides-prompts-prepare": "slides-prompts",
         }
         source = ROOT / "shared/references/team_runtime/team_workflow.py"
         for skill, action in actions.items():

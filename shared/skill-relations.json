@@ -1,5 +1,33 @@
 {
   "version": 1,
+  "families": {
+    "work-item": [
+      "askme",
+      "goal",
+      "mr-prepare",
+      "mr-review",
+      "task-prepare",
+      "task-review",
+      "task-triage"
+    ],
+    "team": [
+      "team-1on1",
+      "team-agreements",
+      "team-feedback",
+      "team-health",
+      "team-incident",
+      "team-onboarding",
+      "team-people",
+      "team-performance",
+      "team-report",
+      "team-retro",
+      "team-roadmap",
+      "team-sprint-close",
+      "team-sprint-start"
+    ],
+    "mattermost": ["mattermost", "mattermost-triage"]
+  },
+  "hubs": ["humanize", "team-people", "team-retro", "mattermost"],
   "relations": [
     {
       "from": "mattermost-triage",
@@ -82,14 +110,14 @@
     {
       "from": "docs-prepare",
       "to": "spec-manage",
-      "type": "uses",
-      "reason": "specification mismatches route to its audit or update mode"
+      "type": "recommends",
+      "reason": "spec-level drift routes to OpenSpec and the companion layer"
     },
     {
       "from": "docs-review",
       "to": "spec-manage",
-      "type": "uses",
-      "reason": "specs/ content routes to its spec-review mode"
+      "type": "recommends",
+      "reason": "spec-level drift routes to OpenSpec and the companion layer"
     },
     {
       "from": "commit-msg",
@@ -138,12 +166,6 @@
       "to": "humanize",
       "type": "uses",
       "reason": "applied to closing report prose"
-    },
-    {
-      "from": "slides-prompts-prepare",
-      "to": "humanize",
-      "type": "uses",
-      "reason": "applied to slide prompt prose"
     },
     {
       "from": "mr-review",

@@ -23,7 +23,7 @@ def test_registry_partitions_the_skill_inventory() -> None:
     entries = acceptance.plan(None, INVENTORY)
     covered = [name for entry in entries for name in entry["skills"]]
     assert sorted(covered) == INVENTORY
-    assert len(covered) == len(set(covered)) == 44
+    assert len(covered) == len(set(covered)) == 43
     families = {entry["family"] for entry in entries}
     assert families == set(acceptance.HARNESS_SKILLS) | {"behavior-probe", "skip"}
     assert not set(probes.PROBES) & set(probes.SKIPS)
@@ -66,7 +66,7 @@ def test_plan_only_prints_the_registry(capsys: pytest.CaptureFixture[str]) -> No
     assert acceptance.main(["--plan-only"]) == 0
     output = capsys.readouterr().out
     assert "mr-review" in output and "behavior-probe" in output
-    assert "total: 44 entries over 44 skills" in output
+    assert "total: 43 entries over 43 skills" in output
 
 
 def test_plan_filter_and_unknown_skill() -> None:

@@ -4,14 +4,13 @@
     "max_tokens": 3000,
     "timeout_seconds": 20
   },
-  "digest": "92b383999b3c40c0781fdd9c8d6b43270fb98f02b5e6483e1796fbbcfefcc083",
+  "digest": "19f0a4bc0d387638dfddb11729f1e8f2ed603c9d8864430639292705ec477dd7",
   "expected": {
     "selected": [
       "skill:team-sprint-start",
       "skill:team-sprint-close",
       "skill:team-retro",
-      "skill:team-roadmap",
-      "skill:slides-prompts-prepare"
+      "skill:team-roadmap"
     ]
   },
   "host": "any",
@@ -22,11 +21,10 @@
         "skill:team-sprint-start",
         "skill:team-sprint-close",
         "skill:team-retro",
-        "skill:team-roadmap",
-        "skill:slides-prompts-prepare"
+        "skill:team-roadmap"
       ]
     },
-    "prompt": "\u0412\u044b\u043f\u043e\u043b\u043d\u0438 \u043e\u0434\u043d\u043e \u0444\u0438\u043a\u0441\u0438\u0440\u043e\u0432\u0430\u043d\u043d\u043e\u0435 \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u0435 team workflow."
+    "prompt": "Выполни одно фиксированное действие team workflow."
   },
   "invariants": [
     {

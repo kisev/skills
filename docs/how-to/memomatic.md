@@ -1,6 +1,6 @@
 ---
 audience: user
-review: {"components": ["memomatic"], "sources": ["apps/memomatic/src/*", "apps/memomatic/test/*", "apps/memomatic/assets/systemd/*"], "contracts": ["specs/capabilities/applications/memomatic.md"]}
+review: {"components": ["memomatic"], "sources": ["apps/memomatic/src/*", "apps/memomatic/test/*", "apps/memomatic/assets/systemd/*"], "contracts": ["docs/architecture.md"]}
 ---
 
 # Set Up and Use Memomatic

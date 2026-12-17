@@ -37,8 +37,8 @@ project rules, the agent's global rules, then English by default. Produce one
 single-language set or mirrored multilingual sets in any languages. Translate
 prose per mirror while machine tokens (commands, paths, flags, IDs, JSON
 fields) stay byte-identical across mirrors. The set is independent of the
-canonical specification language: never mirror `specs/` and never change its
-single canonical language from documentation work.
+canonical specification language: never mirror OpenSpec specs (`openspec/`) and
+never change its canonical language from documentation work.
 
 ## Agent annotations
 
@@ -72,9 +72,9 @@ write it directly with atomic replacement. Do not create a private preview artif
 pause for confirmation before ordinary project-file edits.
 
 Report the resulting path, diff summary, verified sources, checks, and limitations.
-Do not modify `specs/`. If documentation reveals a specification mismatch,
-use the specification step of the already-authorized change through `spec-manage`
-or report a conflict requiring a decision. Do not silently rewrite a guarantee to
+Do not modify `specs/` or `openspec/`. If documentation reveals a specification
+mismatch, route spec-level drift to OpenSpec (`openspec/`) and the companion
+`spec-manage` layer, or report a conflict requiring a decision. Do not silently rewrite a guarantee to
 match code. Separate steps may share one change authorization; discovery of a
 new product decision does not authorize it.
 

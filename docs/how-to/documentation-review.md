@@ -1,6 +1,6 @@
 ---
 audience: maintainer
-review: {"components": ["documentation-review"], "sources": ["shared/references/documentation*", "scripts/check_locales.py", "taskfile.yml", "skills/docs-prepare/references/workflow.md", "skills/docs-review/references/workflow.md", "skills/spec-manage/references/*"], "contracts": ["specs/requirements/functional/README.md"]}
+review: {"components": ["documentation-review"], "sources": ["shared/references/documentation*", "scripts/check_locales.py", "taskfile.yml", "skills/docs-prepare/references/workflow.md", "skills/docs-review/references/workflow.md", "skills/spec-manage/references/*"], "contracts": ["docs/architecture.md"]}
 ---
 
 # Keep Documentation in Step with Changes
@@ -30,7 +30,7 @@ Add a short `review` mapping to maintained documents when it helps select eviden
 
 ```yaml
 ---
-review: {"components": ["example"], "sources": ["src/example/**", "tests/test_example.py"], "contracts": ["specs/requirements/interfaces/README.md"]}
+review: {"components": ["example"], "sources": ["src/example/**", "tests/test_example.py"], "contracts": ["openspec/specs/skillmate/spec.md"]}
 ---
 ```
 

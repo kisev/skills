@@ -76,6 +76,21 @@ pre-commit:
               - ".agents/skills/openspec*/**"
               - "apps/**"
               - "evals/live/**"
+              # Synchronized shared runtime copies are typechecked once at
+              # shared/references; explicit file arguments would bypass the
+              # mypy exclude list and collide on duplicate module names.
+              - "skills/*/scripts/check_environment.py"
+              - "skills/*/scripts/documentation_review.py"
+              - "skills/*/scripts/evidence_store.py"
+              - "skills/*/scripts/gitlab_period_metrics.py"
+              - "skills/*/scripts/goal_authorization.py"
+              - "skills/*/scripts/memomatic_inbox.py"
+              - "skills/*/scripts/people_journal.py"
+              - "skills/*/scripts/portable_runtime/**"
+              - "skills/*/scripts/release_plan.py"
+              - "skills/*/scripts/state_artifacts.py"
+              - "skills/*/scripts/team_workflow.py"
+              - "skills/*/scripts/work_item.py"
             run: mise exec -- uv run --locked mypy {files}
 
           - name: safe-fs

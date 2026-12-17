@@ -68,10 +68,10 @@ HOME, not a leak.
 
 Run the text scenarios guided once per host plus one no-guidance control per
 host, read the outputs manually, and record the host matrix in the reports.
-The full five-repeat pressure stays on the default ccr host; the cross-host
-pass is parity evidence, not a second pressure run. A host whose CLI or
-host-side profile is missing is reported blocked with the exact name; never
-simulate a pass or substitute another host.
+The cross-host pass is parity evidence, not a second run requirement; no fixed
+repeat count is imposed. A host whose CLI or host-side profile is missing is
+reported blocked with the exact name; never simulate a pass or substitute
+another host.
 
 ## When to run
 

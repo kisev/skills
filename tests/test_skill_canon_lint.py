@@ -71,3 +71,13 @@ def test_byte_caps_flag_oversized_references(tmp_path: Path) -> None:
     assert violations == [
         "skills/spec-manage/references/openspec.md: 16385 bytes exceeds the 16384 cap"
     ]
+
+
+def test_bytecode_cache_scan_finds_artifacts_in_authored_skills(tmp_path: Path) -> None:
+    cache = tmp_path / "skills/demo/tests/__pycache__"
+    cache.mkdir(parents=True)
+    (cache / "test_demo.cpython-312.pyc").write_bytes(b"cache")
+    (tmp_path / "skills/demo/orphan.pyc").write_bytes(b"cache")
+    violations = check_skill_canon.artifact_violations(tmp_path)
+    assert "skills/demo/tests/__pycache__: build artifact directory in authored tree" in violations
+    assert "skills/demo/orphan.pyc: build artifact file in authored tree" in violations

@@ -127,15 +127,35 @@ def shared_canon_violations(root: Path) -> list[str]:
     return violations
 
 
+def _synchronized_destinations(root: Path) -> set[str]:
+    manifest = root / "shared" / "manifest.json"
+    if not manifest.is_file():
+        return set()
+    payload = json.loads(manifest.read_text(encoding="utf-8"))
+    files = payload.get("files") if isinstance(payload, dict) else None
+    if not isinstance(files, list):
+        return set()
+    return {
+        f"skills/{entry['destination']}"
+        for entry in files
+        if isinstance(entry, dict) and isinstance(entry.get("destination"), str)
+    }
+
+
 def tracked_skill_material_violations(root: Path) -> list[str]:
     """Cyrillic-free EN canon over every tracked skills/ file, AST-scoped."""
     tracked = subprocess.run(
         ["git", "ls-files", "skills"], cwd=root, capture_output=True, text=True, check=True
     ).stdout.splitlines()
+    synchronized = _synchronized_destinations(root)
     violations: list[str] = []
     for relative in tracked:
         path = root / relative
         if not path.is_file():
+            continue
+        if relative in synchronized:
+            # Synchronized copies are byte-identical to shared/references canon;
+            # canon prose is checked there and duplicate copies are not re-linted.
             continue
         if "skills/spec-manage/templates/ru/" in relative:
             continue
@@ -163,12 +183,28 @@ def cap_violations(root: Path) -> list[str]:
     return violations
 
 
+def artifact_violations(root: Path) -> list[str]:
+    """No build artifacts or caches belong in the authored skills tree."""
+    violations: list[str] = []
+    skills = root / "skills"
+    if not skills.is_dir():
+        return violations
+    for path in sorted(skills.rglob("*")):
+        relative = path.relative_to(root).as_posix()
+        if path.is_dir() and path.name in {"__pycache__", ".pytest_cache", ".build"}:
+            violations.append(f"{relative}: build artifact directory in authored tree")
+        elif path.is_file() and (path.suffix in {".pyc", ".pyo"} or path.name == ".DS_Store"):
+            violations.append(f"{relative}: build artifact file in authored tree")
+    return violations
+
+
 def collect(root: Path) -> list[str]:
     return [
         *skill_source_violations(root / "skills"),
         *shared_canon_violations(root),
         *tracked_skill_material_violations(root),
         *cap_violations(root),
+        *artifact_violations(root),
     ]
 
 

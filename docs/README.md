@@ -58,5 +58,5 @@ explicit.
 
 - [Architecture](architecture.md) - source-of-truth boundaries, build and
   distribution, host integration, runtime behavior, and invariants.
-- [Canonical specification](../specs/README.md) - normative requirements,
-  architecture decisions, and capability contracts for maintainers.
+- [OpenSpec specifications](../openspec/specs/) - capability specs and the
+  foundation change history for maintainers.

@@ -273,3 +273,37 @@ is stale history and survives only in Git history.
 
 The legacy tree is removed only after this inventory, its links in docs are
 repointed to OpenSpec, and `docs:check` no longer validates `specs/`.
+
+### D16. Verification mechanisms audit (80/20)
+
+| Mechanism | Cost evidence | Verdict |
+| - | - | - |
+| `skills:lint` (canon + relation contract) | seconds; source-only | Keep; now also checks families/dependency boundary |
+| `version:check` | sub-second | Keep |
+| `lint` (yaml/toml/markdown/shell/editorconfig/github/lefthook/json/jsts/python) | fast; pre-commit subset already runs | Keep |
+| `typecheck` (tsc + mypy) | fast | Keep |
+| `secrets:scan` | fast | Keep |
+| `docs:check` | fast; legacy `spec_validate --path specs` was a duplicate of OpenSpec validation | Simplify: drop the `specs/` validator call with the legacy tree |
+| `site:build` / `site:test` | fast; site is part of Pages | Keep |
+| `dependency:audit` | fast | Keep |
+| `distribution:build` / `distribution:check` | fast; byte reproducibility | Keep |
+| `locale:check` | fast | Keep |
+| `skills:check` | seconds; frontmatter/description/agentskills validators | Keep |
+| `eval:check` | fast; hostless corpus contract | Keep |
+| `python:test` | scoped; main contract suite | Keep |
+| `package:check`, `reviewmatic:*`, `shopmatic:check`, `skillmate:check` | scoped per stack | Keep |
+| `gates:check` | fast drift check + OpenSpec validation | Keep |
+| Pre-push scoped hook + `task check:core` | mirrors CI; no duplicate full suite | Keep |
+| `release:preflight` | no caller; duplicates `release:prepare` minus published pin | Remove |
+| `release:verify` / `release:verify:published` / `release:prepare` | one full gate per tag publication | Keep |
+| Live pressure rule (>= 5 repeats per wording edit) | expensive, triggered on prose | Remove; replace with trigger-based one-run speed 2 and release sweep |
+| `live:run` and new `live:sweep` | opt-in, isolated, no credentials in gates | Keep / add release sweep task |
+| `task acceptance` umbrella | opt-in outside every gate | Keep as optional speed-2/3 harness |
+| `gates:bench` | manual measurement, not a gate | Keep |
+| Missed-defect registry and contract tests | speed-1 regressions | Keep |
+
+Applied in this change: removed the per-edit pressure rule from `AGENTS.md`
+and its docs, removed the duplicate `release:preflight` task, removed the
+legacy `spec_validate` call from `docs:check`, added `task live:sweep` for the
+release-time catalog sweep, and added the relation-family check to
+`skills:lint`.

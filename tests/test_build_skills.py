@@ -150,25 +150,31 @@ def test_generated_destinations_are_bounded_to_existing_skill_directories(
             build_skills.manifest_entries()
 
 
-def test_source_check_rejects_generated_copy_entrypoint_and_symlink(
+def test_source_check_requires_synchronized_copies_and_rejects_drift(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     sources = isolated_manifest(tmp_path, monkeypatch)
     entries = build_skills.manifest_entries()
     target = sources / "foo/references/canonical.md"
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_bytes(entries[0][0].read_bytes())
-    with pytest.raises(build_skills.BuildError, match="generated destination committed"):
+    with pytest.raises(build_skills.BuildError, match="missing synchronized copy"):
         build_skills.check_sources(entries)
+
+    build_skills.sync_sources(entries)
+    build_skills.check_sources(entries)
+    target.write_bytes(b"drift\n")
+    with pytest.raises(build_skills.BuildError, match="synchronized authored copy drift"):
+        build_skills.check_sources(entries)
+    target.write_bytes(entries[0][0].read_bytes())
 
     target.unlink()
-    (sources / "foo/SKILL.md").write_text("generated\n", encoding="utf-8")
-    with pytest.raises(build_skills.BuildError, match=r"generated SKILL\.md"):
-        build_skills.check_sources(entries)
-    (sources / "foo/SKILL.md").unlink()
-
     target.symlink_to(entries[0][0])
     with pytest.raises(build_skills.BuildError, match="symbolic link"):
+        build_skills.check_sources(entries)
+    target.unlink()
+    build_skills.sync_sources(entries)
+
+    (sources / "foo/SKILL.md").write_text("generated\n", encoding="utf-8")
+    with pytest.raises(build_skills.BuildError, match=r"generated SKILL\.md"):
         build_skills.check_sources(entries)
 
 
@@ -177,9 +183,9 @@ def test_built_check_rejects_symlink_content_mode_and_undeclared_copy(
 ) -> None:
     isolated_manifest(tmp_path, monkeypatch)
     entries = build_skills.manifest_entries()
+    build_skills.sync_sources(entries)
     built = tmp_path / "built"
     build_skills.copy_source(built)
-    build_skills.materialize(built, entries)
     target = built / "foo/references/canonical.md"
 
     target.unlink()
@@ -207,6 +213,7 @@ def test_check_does_not_create_output_or_change_source(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     sources = isolated_manifest(tmp_path, monkeypatch)
+    build_skills.sync_sources(build_skills.manifest_entries())
     output = tmp_path / "missing-output"
     before = {
         path.relative_to(sources): path.read_bytes()
@@ -222,8 +229,11 @@ def test_check_does_not_create_output_or_change_source(
     } == before
 
 
-def test_build_materializes_only_in_output(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_authored_sources_are_self_sufficient_and_build_only_renames_entrypoint(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     sources = isolated_manifest(tmp_path, monkeypatch)
+    build_skills.sync_sources(build_skills.manifest_entries())
     output = tmp_path / "built"
 
     assert build_skills.build(output, False) == 0
@@ -231,8 +241,8 @@ def test_build_materializes_only_in_output(tmp_path: Path, monkeypatch: pytest.M
     assert (output / "foo/SKILL.md").is_file()
     assert not (output / "foo/SKILL.source.md").exists()
     assert (output / "foo/references/canonical.md").read_text(encoding="utf-8") == "canonical\n"
+    assert (sources / "foo/references/canonical.md").read_text(encoding="utf-8") == "canonical\n"
     assert not (sources / "foo/SKILL.md").exists()
-    assert not (sources / "foo/references/canonical.md").exists()
 
 
 def test_portable_file_inventory_ignores_python_bytecode(tmp_path: Path) -> None:
@@ -259,12 +269,7 @@ def test_spec_manage_portable_inventory_matches_all_authored_and_materialized_fi
     built = build_skills.ROOT / ".build/skills/spec-manage"
     authored = portable_file_inventory(source, excluded_parts=frozenset({"ru", "en"}))
     authored[Path("SKILL.md")] = authored.pop(Path("SKILL.source.md"))
-    generated = {
-        destination.relative_to("spec-manage"): shared.read_bytes()
-        for shared, destination in build_skills.manifest_entries()
-        if destination.parts[0] == "spec-manage"
-    }
-    expected = authored | generated
+    expected = authored
     actual = portable_file_inventory(built)
 
     assert actual == expected

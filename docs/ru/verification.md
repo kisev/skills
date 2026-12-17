@@ -74,7 +74,7 @@ Git-ref и оба собранных дистрибутива вне checkout б
 
 Приложение shopmatic в `apps/shopmatic` — MCP stdio-сервер покупательского
 поиска по маркетплейсам через закреплённый CLI `agent-browser`
-([ADR-0020](../../specs/architecture/09-architecture-decisions/0020-drive-marketplace-storefronts-through-agent-browser.md)).
+([руководство shopmatic](../../apps/shopmatic/README.md)).
 Его автоматический гейт полностью офлайновый: скриптованный фейковый
 исполняемый файл `agent-browser` подменяет драйвер браузера, поэтому ни
 тесты, ни гейт не обращаются к маркетплейсам:

@@ -7,9 +7,12 @@
 Portable definitions and skill-specific resources live in `skills/<name>/`; the
 authored entrypoint is `SKILL.source.md`. `shared/references/` is the canonical
 source for reused contracts and runtimes, and `shared/manifest.json` maps each
-shared file to an exact build destination. `scripts/build_skills.py` stages
-self-contained skills under `.build/skills` without writing generated copies
-into the authored tree. Authored and built skill metadata has no version field.
+shared file to its exact authored destination in a skill tree. `task generate`
+synchronizes those copies into `skills/` so every authored skill tree is
+self-sufficient and contains no build artifacts; `scripts/build_skills.py`
+stages the self-contained skills under `.build/skills` by renaming the entrypoint
+and adding the generated related-skills section. Authored and built skill
+metadata has no version field.
 
 The work-item family illustrates this materialization boundary.
 `work-item-contract.md` and `work_item.py` are copied into `askme`, `goal`,
@@ -79,9 +82,9 @@ byte-identical when repeated, and conflicts are reported, never merged.
 
 ## Build Invariants
 
-- The JSON manifest maps canonical shared inputs only to declared build paths.
-- Authored skill trees contain `SKILL.source.md`, no generated `SKILL.md`, and no
-  committed manifest destinations.
+- The JSON manifest maps canonical shared inputs only to declared authored paths.
+- Authored skill trees contain `SKILL.source.md`, no generated `SKILL.md`, every
+  synchronized canonical copy, and no build artifacts or bytecode caches.
 - Authored and built skill frontmatter has no version field.
 - `--check` validates isolated staging and reports artifact drift without
   changing authored files.

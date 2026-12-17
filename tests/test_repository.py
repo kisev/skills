@@ -37,7 +37,6 @@ PORTABLE_SKILLS = (
     "release-review",
     "rtk",
     "skill-doctor",
-    "slides-prompts-prepare",
     "spec-manage",
     "handoff",
     "briefing",
@@ -347,7 +346,6 @@ RUNNERS = {
     "team-sprint-close": "scripts/team_workflow.py",
     "team-retro": "scripts/team_workflow.py",
     "team-roadmap": "scripts/team_workflow.py",
-    "slides-prompts-prepare": "scripts/team_workflow.py",
 }
 
 
