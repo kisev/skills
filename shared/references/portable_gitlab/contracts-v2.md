@@ -66,9 +66,9 @@ The displayed freshness command binds the expected evidence, draft and requests
 so an older open document cannot accidentally validate a replacement plan.
 
 Release preparation splits immutable evidence from a stable user-facing result.
-A complete scaffold atomically replaces the target-scoped
-`release-publication.md` and writes `release-publication.json` last as the
-pointer to the exact immutable plan. Finalization binds that pointer to the
+A complete scaffold atomically replaces the target-scoped human runbook
+`runbook-<project>-v<version>.md` (recorded as `markdown_path` in the pointer) and writes
+`release-publication.json` last as the pointer to the exact immutable plan. Finalization binds that pointer to the
 scaffold binding and rejects superseded or modified plans. Incomplete scaffolds
 do not replace the previous stable result. The release inventory also binds
 component-MR approvals and conversations, contributor and reviewer candidates,
@@ -82,10 +82,14 @@ discussion thread. It ends after that thread and never contains merge, GitLab
 Release, post-merge, work-item, or pipeline commands. Contributors and reviewers
 are prefilled only when the current description or local template already has
 their sections. Unsupported label intents become gaps, never new labels or near
-matches. The announcement thread retains its illustration attachment without
-`--unique`, which glab forbids with `--attach`; it does not promise remote
-deduplication, so the runbook requires checking the target discussion before
-repetition.
+matches. The announcement thread is idempotent: an unchanged note emits no
+command and states that the announcement is already published, a changed note
+emits exactly one `glab api --method PUT .../notes/<id>` command that updates it
+in place, and a missing note creates one unresolved resolvable thread. The
+thread retains its illustration attachment without `--unique`, which glab
+forbids with `--attach`. Every generated manual `glab` command carries the host
+explicitly (`-R https://<host>/<project>`, `GITLAB_HOST=<host>`, or
+`--hostname <host>`) so it runs from any directory.
 
 `finalize_report` contains exact evidence digest and fingerprint. MR preparation
 also binds it to the exact publication plan digest. Release review is chat-only:

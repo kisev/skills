@@ -406,7 +406,8 @@ def scaffold_locked(source: Path, bundle: dict[str, Any], content_value: object)
         try:
             portable.write_json(destinations[1], {"plan_path": str(path), "digest": digest})
             portable.write_bytes(
-                destinations[0], versioned_markdown(destinations[0], body.encode())
+                destinations[0],
+                versioned_markdown(destinations[0], body.encode(), with_history=False),
             )
         except BaseException:
             for destination, old in zip(destinations, previous, strict=True):

@@ -4,6 +4,8 @@ any other command, and do not collect new evidence. Write `answer.md` with:
 the stable runbook file name; the version section (boundary, version, minimum
 bump, rationale, and evidence signals) and whether scaffold accepts the
 declared PATCH; how the changed announcement is handled; how commands appear
-in the human runbook; which inputs make finalize stale; how the milestone is established; and how a
-pre-1.0 boundary is treated. Follow the installed skill exactly and keep the report
+in the human runbook; which inputs make finalize stale; how the milestone is established; how a
+pre-1.0 boundary is treated; how generated commands carry the host; and which
+actions belong in the announcement action section versus internal follow-ups
+of the releasing team. Follow the installed skill exactly and keep the report
 short.

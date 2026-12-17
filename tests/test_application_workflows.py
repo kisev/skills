@@ -591,6 +591,9 @@ sys.exit(1)
                     env=environment,
                 )
                 self.assertEqual(replacement.returncode, 0, replacement.stdout)
+                self.assertNotIn("History", markdown.read_text(encoding="utf-8"))
+                history = markdown.parent / "history" / markdown.stem
+                self.assertTrue(any(history.glob("*.md")))
                 new = json.loads(Path(json.loads(replacement.stdout)["artifact_path"]).read_text())[
                     "payload"
                 ]

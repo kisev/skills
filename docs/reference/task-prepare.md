@@ -36,14 +36,17 @@ usernames fall back to `glab api --hostname <host> --method POST graphql --input
 contains no JSON metadata block, no full check list, no history footer, and no
 `marker-run` or `execution-status` text.
 
-## Compact default task format
+## Default task format
 
 Every task and issue description follows `references/task-format.md` with
-section names in the request language: an action-with-result title of about
-60–80 characters, about 80–160 words with the problem and why, two to five
-concrete actions, and two to four independent observable done criteria, plus
-optional scope, dependency, or blocker lines. A separate verification section
-is omitted when the criteria already carry the evidence; internal risks,
-assumptions, and review notes stay in the work item. After the user reviews
-the runbook, the skill expands only the requested task and regenerates the
-same runbook in the same slot.
+section names in the request language: a short action-with-result title of
+about 40-80 characters, `Context` of 2-4 sentences with facts and a source link,
+`What to do` with the expected result and main steps, optional `Done criteria`
+and `Scope and constraints`, and `Links` with full project paths. Umbrella
+epics use `Context and problem`, `Why this and what changes`, `Included`,
+`Out of scope and constraints`, and `Links`. The description is a statement of
+the work, never status or history, with no deadlines, statuses or assignees; a
+separate verification section is omitted when the criteria already carry the
+evidence, and internal risks, assumptions, and review notes stay in the work
+item. After the user reviews the runbook, the skill expands only the requested
+task and regenerates the same runbook in the same slot.

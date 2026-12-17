@@ -36,16 +36,31 @@ default shape for the tasks it prepares.
 - **WHEN** the saved input is edited and the generator runs again in the same slot
 - **THEN** the same runbook file is replaced atomically and the previous body is kept under history
 
-### Requirement: Compact default task format
+### Requirement: Default task format
 
-`task-prepare` SHALL carry `references/task-format.md` and SHALL write every task and issue description in it by default: an action-with-result title of about 60–80 characters, a body of about 80–160 words with the problem and why, two to five concrete actions, and two to four independent observable done criteria; optional scope, dependency, and blocker lines; no separate verification section when the criteria already carry the evidence.
+`task-prepare` SHALL carry `references/task-format.md` and write every task and
+issue description in it by default: a 40-80 character action-with-result title,
+`Context`, `What to do`, optional `Done criteria` and `Scope and constraints`,
+and `Links`. Section names follow the request language, and the description
+states the work rather than status or history.
 
 #### Scenario: Default description
 
 - **WHEN** a task is prepared without a length request
-- **THEN** its description has the default sections and no internal risk, assumption, or review notes
+- **THEN** its description has the default sections, no word-limit compaction, no status/history sections, and no internal risk, assumption, or review notes
 
 #### Scenario: Expansion on request
 
 - **WHEN** the user asks after reviewing the runbook to expand one task
-- **THEN** only that task gains the requested detail and the runbook is regenerated in the same slot
+- **THEN** only that task gains the requested detail and the runbook is regenerated from the saved `task-publication.json` in the same slot
+
+### Requirement: Umbrella epic format
+
+Umbrella epics SHALL use `Context and problem`, `Why this and what changes`,
+`Included`, `Out of scope and constraints`, and `Links` headings in the request
+language, with full project paths in links.
+
+#### Scenario: Umbrella epic
+
+- **WHEN** the prepared item is an umbrella epic
+- **THEN** its description uses the epic section set with full project paths in links

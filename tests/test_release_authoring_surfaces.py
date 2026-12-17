@@ -621,6 +621,46 @@ class ReleaseAuthoringSurfaceTests(unittest.TestCase):
             "runbook-common-statefulset-v5.1.0.md",
         )
 
+    def test_generated_commands_carry_explicit_host(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            environment, evidence, inventory_path = self._prepared(root)
+            content_path = root / "release-content.json"
+            content = {
+                **RELEASE_CONTENT_INLINE,
+                "title": "Prepared release title",
+                "description": "### Compatibility and migration\n\n- Migration: none\n",
+            }
+            content_path.write_text(json.dumps(content), encoding="utf-8")
+            scaffolded = HELPERS.run_runner(
+                "release-prepare",
+                "scaffold",
+                "--bundle",
+                evidence,
+                "--inventory",
+                inventory_path,
+                "--content",
+                str(content_path),
+                env=environment,
+            )
+            self.assertEqual(scaffolded.returncode, 0, scaffolded.stderr)
+            answer = json.loads(scaffolded.stdout)
+            commands = [request["command"] for request in answer["requests"] if request["command"]]
+            self.assertTrue(commands)
+            for command in commands:
+                arguments = shlex.split(command)
+                self.assertEqual(arguments[0], "glab")
+                if arguments[1] == "api":
+                    self.assertIn("--hostname", arguments)
+                    self.assertEqual(arguments[arguments.index("--hostname") + 1], "gitlab.example")
+                if "-R" in arguments:
+                    self.assertEqual(
+                        arguments[arguments.index("-R") + 1],
+                        "https://gitlab.example/group/project",
+                    )
+                if arguments[1] in {"mr", "issue"}:
+                    self.assertIn("-R", arguments)
+
     def test_announcement_states_are_idempotent_and_never_duplicate(self) -> None:
         from shared.references.portable_gitlab import contract
 

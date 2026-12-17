@@ -28,8 +28,8 @@ Apply `references/publication-input.md` as the linking reference directs.
 
 Apply `references/clarity-rules.md` for the rewrite-preservation rules.
 
-Apply `references/task-format.md` for the compact default task and issue
-description format.
+Apply `references/task-format.md` for the default task and issue description
+format.
 
 Apply `references/work-item-contract.md` for the work-item contract.
 

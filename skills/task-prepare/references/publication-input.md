@@ -14,7 +14,7 @@ listed here.
     {
       "key": "parent-issue",
       "title": "Bedrock umbrella",
-      "description": "Compact task text in the format of references/task-format.md with observable done criteria.",
+      "description": "Task text in the format of references/task-format.md with observable done criteria.",
       "target": {
         "kind": "project",
         "id": 29128,
@@ -73,15 +73,18 @@ listed here.
   milestone status `none` decision. Epics support only labels and
   confidentiality in this renderer. Explain unsupported requested fields
   instead of silently dropping them.
-- `description`: write every task and issue description in the compact default
-  format of `references/task-format.md`, with section names in the request
-  language: an action-with-result title of about 60–80 characters, about
-  80–160 words with the problem and why, two to five concrete actions, and two
-  to four independent observable done criteria, plus optional scope,
-  dependency, or blocker lines. Keep internal risks, assumptions, and review
-  notes out of the published text. The generator saves the exact input as
-  `task-publication.json` next to the stable `runbook-<project>-<task>.md` so
-  the same runbook can be regenerated in place after an edit or a requested
+- `description`: write every task and issue description in the default format
+  of `references/task-format.md`, with section names in the request language:
+  a short action-with-result title of about 40-80 characters, `Context` of 2-4
+  sentences with facts and a source link, `What to do` with two to five
+  concrete actions, optional `Done criteria` and `Scope and constraints`, and
+  `Links`; umbrella epics use `Context and problem`, `Why this and what
+  changes`, `Included`, `Out of scope and constraints`, and `Links`. The
+  description is a statement of the work, never status or history, with no
+  deadlines, statuses, or assignees. Keep internal risks, assumptions, and
+  review notes out of the published text. The generator saves the exact input
+  as `task-publication.json` next to the stable `runbook-<project>-<task>.md`
+  so the same runbook can be regenerated in place after an edit or a requested
   expansion of one task.
 - `existing_iid`: observed IID for a reused or already created object, else
   `null`; with an IID the renderer omits creation and emits only the required

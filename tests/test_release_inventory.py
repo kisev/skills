@@ -284,6 +284,45 @@ def test_participants_apply_human_approval_comment_and_author_rules(inventory: A
     ]
 
 
+def test_component_merge_request_collects_commits_for_squash_authors(
+    inventory: Any,
+) -> None:
+    calls: list[str] = []
+
+    def paginated(_hostname: str, path: str) -> dict[str, object]:
+        calls.append(path)
+        if path.endswith("/merge_requests/10/commits"):
+            return {
+                "items": [
+                    {
+                        "id": "c1",
+                        "author_name": "Kirill Sevriugin",
+                        "author_email": "sevryugin.kirill3@example.test",
+                        "message": "feat: change\n\nCo-authored-by: Gleb <gleb@example.test>",
+                    }
+                ],
+                "errors": [],
+                "complete": True,
+            }
+        return {"items": [], "errors": [], "complete": True}
+
+    def glab_json(_hostname: str, path: str) -> dict[str, object]:
+        if path.endswith("/approvals"):
+            return {"approved_by": []}
+        return {"iid": 10, "title": "Change", "author": {"username": "author"}}
+
+    inventory.portable.paginated = paginated
+    inventory.portable.glab_json = glab_json
+    iid, details, errors, _ = inventory.collect_component_merge_request(
+        "gitlab.example", 19, {"iid": 10}
+    )
+    assert iid == 10
+    assert errors == []
+    assert details["collection_complete"] is True
+    assert [commit["id"] for commit in details["commits"]] == ["c1"]
+    assert "projects/19/merge_requests/10/commits" in calls
+
+
 def test_pre_one_stable_boundary_is_accepted(inventory: Any, tmp_path: Path) -> None:
     inventory.portable.git_read = lambda *_args: "a" * 40
     assert inventory.explicit_previous_commit(tmp_path, "v0.5.3") == "a" * 40
@@ -431,6 +470,58 @@ def test_contributors_deduplicate_by_email_and_use_local_part_handle(
     assert contributors[0]["username_evidence"] == "gitlab_user_email"
 
 
+def test_contributors_include_squash_mr_commits_and_coauthors(inventory: Any) -> None:
+    merge_requests = [
+        {
+            "iid": 10,
+            "author": {"username": "pushkin.maksim2", "name": "Max Pushkin"},
+            "approved_by": [
+                {"username": "korolev.gleb2", "name": "Gleb Korolev"},
+            ],
+            "notes": [],
+            "commits": [
+                {
+                    "id": "c1",
+                    "parent_ids": ["p1"],
+                    "author_name": "Kirill Sevriugin",
+                    "author_email": "sevryugin.kirill3@example.test",
+                    "message": "feat: change\n\nCo-authored-by: Gleb <korolev.gleb2@example.test>",
+                },
+                {
+                    "id": "c2",
+                    "parent_ids": ["p1", "p2"],
+                    "author_name": "Merge Bot",
+                    "author_email": "bot@example.test",
+                    "message": "merge",
+                },
+                {
+                    "id": "squash",
+                    "parent_ids": ["p1"],
+                    "author_name": "Max Pushkin",
+                    "author_email": "pushkin.maksim2@example.test",
+                    "message": "feat: squash",
+                },
+            ],
+        }
+    ]
+    commits = [
+        {
+            "sha": "squash",
+            "parent_count": 1,
+            "author": {"name": "Max Pushkin", "email": "pushkin.maksim2@example.test"},
+        }
+    ]
+    contributors = inventory.contributor_candidates(commits, merge_requests)
+    assert [(item["display"], item["commit_shas"]) for item in contributors] == [
+        ("@korolev.gleb2", ["c1"]),
+        ("@pushkin.maksim2", ["squash"]),
+        ("Kirill Sevriugin", ["c1"]),
+    ]
+    all_shas = [sha for item in contributors for sha in item["commit_shas"]]
+    assert all_shas.count("squash") == 1
+    assert sorted(all_shas) == ["c1", "c1", "squash"]
+
+
 def test_notes_are_deduplicated_by_stable_id(inventory: Any) -> None:
     first = {"id": 3, "body": "discussion copy"}
     second = {"id": 3, "body": "standalone copy"}
@@ -500,6 +591,109 @@ def test_work_items_stay_same_project_and_expand_only_one_link_level(inventory: 
             "depth": 1,
         }
     ]
+
+
+def test_tracker_key_candidates_search_issues_and_skip_external_links(
+    inventory: Any,
+) -> None:
+    calls: list[str] = []
+
+    def paginated(_hostname: str, path: str) -> dict[str, object]:
+        calls.append(path)
+        if path.startswith("search?scope=issues&search=CCRD-875"):
+            return {
+                "items": [
+                    {
+                        "iid": 51,
+                        "project_id": 50,
+                        "title": "[CCRD-875] Multi-environments",
+                        "description": "Tracks the key in its own text.",
+                    },
+                    {
+                        "iid": 9,
+                        "project_id": 19,
+                        "title": "Unrelated issue",
+                        "description": "Mentions the key only in a note.",
+                    },
+                ],
+                "errors": [],
+                "complete": True,
+            }
+        if path.endswith("issues/3/links"):
+            return {"items": [], "errors": [], "complete": True}
+        raise AssertionError(f"unexpected pagination call: {path}")
+
+    def glab_json(_hostname: str, path: str) -> dict[str, object]:
+        if "/projects/50/issues/51" in path or path == "projects/50/issues/51":
+            return {"iid": 51, "title": "[CCRD-875] Multi-environments"}
+        iid = int(path.rsplit("/", 1)[1])
+        return {"iid": iid, "title": f"Issue {iid}"}
+
+    inventory.portable.paginated = paginated
+    inventory.portable.glab_json = glab_json
+    candidates, errors, complete = inventory.collect_work_items(
+        "gitlab.example",
+        19,
+        "group/project",
+        {
+            "iid": 7,
+            "title": "[CCRD-875] Release",
+            "description": "Also mentions #3",
+            "closes_issues": [],
+        },
+        [],
+        [
+            {
+                "sha": "a",
+                "subject": "feat: [CCRD-875] change",
+                "body": "",
+                "parent_count": 1,
+                "author": {"name": "Author", "email": "author@example.test"},
+            }
+        ],
+        2,
+    )
+    assert complete is True
+    assert errors == []
+    assert [(item["project_id"], item["iid"]) for item in candidates] == [(19, 3), (50, 51)]
+    assert calls == [
+        "search?scope=issues&search=CCRD-875",
+        "projects/19/issues/3/links",
+    ]
+    tracker = next(item for item in candidates if item["iid"] == 51)
+    assert {source["source"] for source in tracker["provenance"]} == {"tracker_key"}
+    assert {source["key"] for source in tracker["provenance"]} == {"CCRD-875"}
+
+
+def test_tracker_key_search_failure_is_a_work_item_gap(inventory: Any) -> None:
+    def paginated(_hostname: str, path: str) -> dict[str, object]:
+        if path.startswith("search?"):
+            return {"items": [], "errors": ["search failed"], "complete": False}
+        raise AssertionError(f"unexpected pagination call: {path}")
+
+    inventory.portable.paginated = paginated
+    inventory.portable.glab_json = lambda *_args: {"iid": 1}
+    candidates, errors, complete = inventory.collect_work_items(
+        "gitlab.example",
+        19,
+        "group/project",
+        {"iid": 7, "title": "[CCRD-875] Release", "description": "", "closes_issues": []},
+        [],
+        [],
+        1,
+    )
+    assert candidates == []
+    assert complete is False
+    assert errors == [
+        {
+            "scope": "tracker_key_search_api",
+            "key": "CCRD-875",
+            "message": "search failed",
+        }
+    ]
+    assert inventory.gap_field("tracker_key_search_api") == "work_item_candidates"
+    assert portable_contract.allowed_endpoint("search?scope=issues&search=CCRD-875")
+    assert not portable_contract.allowed_endpoint("search?scope=projects&search=CCRD-875")
 
 
 def test_failed_required_collection_is_redacted_and_incomplete(inventory: Any) -> None:

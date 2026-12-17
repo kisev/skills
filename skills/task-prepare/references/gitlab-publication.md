@@ -63,8 +63,8 @@ executed.
 
 Prepare one UTF-8 JSON input with the exact fields
 `references/publication-input.md` specifies. Text is in the user's language
-and follows the compact default shape in `references/task-format.md`, with
-section names in that language. The generator localizes its fixed headings for
+and follows the default shape in `references/task-format.md`, with section
+names in that language. The generator localizes its fixed headings for
 `en` and `ru`; other languages use English fixed headings with the authored
 prose preserved.
 

@@ -17,18 +17,18 @@ Release v2.3.0 adds dependency caching and fix-branch support and adjusts the de
 
 ### Added
 
-- **Dependency caching.** Change: a shared job caches dependencies between repeated builds. Impact: repeated pipelines finish faster. Team action: none. !101, [PLAT-101](https://tracker.example/issue/PLAT-101)
+- **Dependency caching.** Change: a shared job caches dependencies between repeated builds. Impact: repeated pipelines finish faster. Required action: none. !101, [PLAT-101](https://tracker.example/issue/PLAT-101)
 
-- **Fix-branch support.** Change: fix branches use the same verified path as feature branches. Impact: fixes can be validated before merge without separate configuration. Team action: none. !102, [PLAT-102](https://tracker.example/issue/PLAT-102)
+- **Fix-branch support.** Change: fix branches use the same verified path as feature branches. Impact: fixes can be validated before merge without separate configuration. Required action: none. !102, [PLAT-102](https://tracker.example/issue/PLAT-102)
 
 ### Changed
 
-- **Build timeout.** Change: the default `BUILD_TIMEOUT` increases from 20 to 30 minutes. Impact: large projects time out less often. Team action: check project overrides. !103
+- **Build timeout.** Change: the default `BUILD_TIMEOUT` increases from 20 to 30 minutes. Impact: large projects time out less often. Required action: check project overrides. !103
 
 ### Links
 
 - MRs: !101, !102, !103
-- Issues: [PLAT-101](https://tracker.example/issue/PLAT-101), [PLAT-102](https://tracker.example/issue/PLAT-102)
+- Work items: [PLAT-101](https://tracker.example/issue/PLAT-101), [PLAT-102](https://tracker.example/issue/PLAT-102)
 
 ```
 
@@ -47,12 +47,12 @@ Release v2.3.1 fixes environment cleanup after a canceled deployment.
 
 ### Fixed
 
-- **Environment cleanup.** Previous behavior: after a canceled deployment, the cleanup job did not receive the environment name and exited before deleting temporary resources. Change: the environment name is passed to every cleanup path. Impact: temporary resources are removed after canceled deployments. Team action: none. !104, [PLAT-103](https://tracker.example/issue/PLAT-103)
+- **Environment cleanup.** Previous behavior: after a canceled deployment, the cleanup job did not receive the environment name and exited before deleting temporary resources. Change: the environment name is passed to every cleanup path. Impact: temporary resources are removed after canceled deployments. Required action: none. !104, [PLAT-103](https://tracker.example/issue/PLAT-103)
 
 ### Links
 
 - MRs: !104
-- Issues: [PLAT-103](https://tracker.example/issue/PLAT-103)
+- Work items: [PLAT-103](https://tracker.example/issue/PLAT-103)
 
 ```
 
@@ -75,7 +75,7 @@ Release v2.4.0 adds cache-policy selection and fixes a configuration example.
 
 ### Added
 
-- **Cache-policy selection.** Change: `CACHE_POLICY` accepts `pull`, `push`, and `pull-push`. Impact: projects can select a mode without copying the job. Team action: none. !105
+- **Cache-policy selection.** Change: `CACHE_POLICY` accepts `pull`, `push`, and `pull-push`. Impact: projects can select a mode without copying the job. Required action: none. !105
 
 ### Fixed
 
@@ -94,7 +94,7 @@ For a direct commit, resolve a GitLab username only from an exact verified email
 
 - Apply `references/changelog-register.md` to every item: one user-visible behavior change at or below about 200 characters, no "X, not Y" contrast framing, follow-up commits folded into their component MR item, per-artifact reachability, and a 2-6 word bold heading.
 - Begin every item with a bold summary followed by a period.
-- State the verified change, impact, team action, and source.
+- State the verified change, impact, required action (if any), and source. A required action is something the consumer team does in its own project or configuration; internal follow-ups of the releasing team (bumping a default variable or pin in a template repository, removing a workaround, running internal checks) are not required actions: put them in the runbook or a follow-up task, not in the release notes or the announcement.
 - For a fix, state the previous behavior, correction, and user-visible effect.
 - Remove empty changelog sections.
 - Always include compatibility and migration, even when no action is required.
@@ -127,7 +127,7 @@ For a direct commit, resolve a GitLab username only from an exact verified email
 [Issues](https://gitlab.example/platform/ci/example-templates/-/issues)
 ```
 
-An announcement is a short explanation of release outcomes, not a copy of the full changelog. Keep 3-5 important points and only necessary actions.
+An announcement is a short explanation of release outcomes, not a copy of the full changelog. Keep 3-5 important points and only necessary actions. `Who should act` lists only actions the audience (consumers of the released artifact) performs in its own projects or configuration; internal follow-ups of the releasing team (updating defaults or pins in a template repository, removing a temporary workaround, bumping a default image variable in the templates, running internal scenario jobs) stay out because consumers cannot do them. When the release needs no consumer action, the section holds only the no-action line.
 
 ## Illustration prompt
 

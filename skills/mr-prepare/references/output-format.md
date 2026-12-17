@@ -39,6 +39,6 @@ older open document cannot validate a newer replacement plan by mistake.
 Successful generation replaces the stable document and its pointer under a
 target-scoped lock with rollback. Old immutable plans and request files remain
 bound to their own content. A failed generation must not advertise an older plan
-as its result. Changed stable Markdown retains body-only content-addressed history
-and ends with only paths to earlier versions. Superseded plans require fresh
+as its result. Changed stable Markdown retains body-only content-addressed history in the
+state directory; the displayed runbook carries no history footer. Superseded plans require fresh
 preparation before publication.

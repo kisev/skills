@@ -1099,6 +1099,10 @@ def test_release_prepare_human_runbook_version_floor_and_milestone_contract() ->
         "Changes to discussions, changed files, commit lists, or pipelines do not make the plan stale",
         "release MR milestone, else the unique milestone on component MRs, else a complete project catalog entry named after the selected version",
         "ask the user only when none of those establishes it",
+        "external tracker key in square brackets",
+        "Co-authored-by of the component MR commits",
+        "internal follow-ups of the releasing team",
+        "carries the host explicitly",
     ):
         assert marker in workflow, marker
 
@@ -1110,17 +1114,22 @@ def test_task_prepare_compact_format_and_plain_runbook_contract() -> None:
         encoding="utf-8"
     )
     for marker in (
-        "about 60–80 characters",
-        "about 80–160 words",
-        "two to five concrete actions",
-        "two to four independent, observable",
-        "Omit a separate `Verification`",
-        "internal risks, assumptions",
+        "about 40-80 characters",
+        "2-4 sentences with facts",
+        "2-5 bullets or numbered",
+        "2-4 independent, objectively checkable outcomes",
+        "Do not add a separate `## Verification`",
+        "Never use the description as status or history",
+        "No deadlines, statuses or assignees",
+        "## Context and problem",
+        "Keep assumptions, risk registers",
         "section names in the language of the latest user request",
         "task-publication.json",
         "expand one specific task",
     ):
         assert marker in task_format, marker
+    assert "about 80–160 words" not in task_format
+    assert "Compact task format" not in task_format
     workflow = " ".join(
         (ROOT / "skills/task-prepare/references/workflow.md").read_text(encoding="utf-8").split()
     )
@@ -1128,9 +1137,13 @@ def test_task_prepare_compact_format_and_plain_runbook_contract() -> None:
         "runbook-<project>-<task>.md",
         "task-publication.json",
         "references/task-format.md",
-        "compact default format",
+        "Context",
+        "What to do",
+        "Done criteria",
+        "Scope and constraints",
     ):
         assert marker in workflow, marker
+    assert "compact default format" not in workflow
     publication = " ".join(
         (ROOT / "skills/task-prepare/references/gitlab-publication.md")
         .read_text(encoding="utf-8")
@@ -1158,6 +1171,9 @@ def test_task_prepare_compact_format_and_plain_runbook_contract() -> None:
     assert "no runtime wrapper, no `marker-run`, and no `execution-status` annotation" in manual
     assert "plain copy-ready `glab`" in manual
     assert "Advisory markers" not in manual
+    assert "self-sufficient outside the repository" in manual
+    assert "-R https://<host>/<group>/<repo>" in manual
+    assert "--hostname <host>" in manual
 
 
 def test_release_prepare_contract_is_formatting_only() -> None:
@@ -1185,8 +1201,29 @@ def test_release_prepare_contract_is_formatting_only() -> None:
     for marker in (
         "announcement is idempotent",
         "no merge, GitLab Release, post-merge, or work-item command",
+        "internal follow-ups of the releasing team",
+        "consumers of the released artifact",
+        "Work items:",
+        "Required action:",
     ):
         assert marker in examples, marker
+    output = " ".join(
+        (ROOT / "skills/mr-prepare/references/output-format.md").read_text(encoding="utf-8").split()
+    )
+    assert "displayed runbook carries no history footer" in output
+    assert "ends with only paths to earlier versions" not in output
+    contracts_doc = " ".join(
+        (ROOT / "shared/references/portable_gitlab/contracts-v2.md")
+        .read_text(encoding="utf-8")
+        .split()
+    )
+    for marker in (
+        "runbook-<project>-v<version>.md",
+        "announcement thread is idempotent",
+        "glab api --method PUT .../notes/<id>",
+        "carries the host explicitly",
+    ):
+        assert marker in contracts_doc, marker
     for forbidden in (
         "After merge, the read-only helper",
         "approved work-item commands",

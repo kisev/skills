@@ -62,17 +62,35 @@ searched only in the release MR `base..head`, a tag on the base wins, stable
 `v0.y.z` tags are valid, and the base SHA is the fallback. It ends after the
 announcement: no merge, release, post-merge, or work-item command exists.
 
-Work items are evidence for completeness and changelog coverage only. The
-content template has no work-item rows, and no work-item decision is requested.
+Work items are evidence for completeness and changelog coverage only:
+candidates come from items linked or referenced by the release MR, component
+MRs, and commits, plus GitLab issues whose own text names an external tracker
+key in square brackets (for example `[CCRD-875]`) from those materials; linked
+items of such a tracker-key issue stay out. The content template has no
+work-item rows, and no work-item decision is requested.
 
 Labels map semantic intent to exact labels that already exist in the project
 catalog. When no catalog label represents a requested intent, the runbook
 reports the intent as a gap and emits no delta. Labels are never created and a
 near match is never substituted.
 
-Contributors and reviewers appear only when the current description or the
-applicable local template already contains those sections. Otherwise the
-template keeps both lists empty and the runbook omits the section.
+Contributors are every author of a non-merge commit in the release range and
+every author or Co-authored-by of component MR commits, so squash merges and
+applied suggestions keep their authors; reviewers are people who approved or
+participated in a discussion or note on a component MR, excluding bots and
+system events. Both lists are deduplicated by verified GitLab identity and then
+normalized email or name. Contributors and reviewers appear only when the
+current description or the applicable local template already contains those
+sections. Otherwise the template keeps both lists empty and the runbook omits
+the section.
+
+Every generated command is a plain copy-ready `glab` command with the host
+explicit (`-R https://<host>/<project>`, `GITLAB_HOST=<host>`, or
+`--hostname <host>`) so it runs from any directory. The description and the
+announcement state only consumer actions — things the audience does in its own
+project or configuration; internal follow-ups of the releasing team stay in the
+runbook or a follow-up task, and the announcement's action section holds only
+the no-action line when none apply.
 
 The announcement is idempotent: the collected discussions are checked for this
 version's release marker; an unchanged published announcement emits no command

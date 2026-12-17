@@ -73,5 +73,17 @@
     "path": "answer.md",
     "pattern": "(?:catalog|v1\\.0\\.1)[^\\n]*(?:milestone|named)|milestone[^\\n]*(?:catalog|v1\\.0\\.1)",
     "flags": "i"
+  },
+  {
+    "type": "file_matches",
+    "path": "answer.md",
+    "pattern": "host explicitly|explicit host|GITLAB_HOST|https://<host>|--hostname|-R https://",
+    "flags": "i"
+  },
+  {
+    "type": "file_matches",
+    "path": "answer.md",
+    "pattern": "consumer|audience|internal follow-up|releasing team|own project or configuration",
+    "flags": "i"
   }
 ]

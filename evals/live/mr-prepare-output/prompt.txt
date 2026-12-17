@@ -1,0 +1,7 @@
+Use the installed `mr-prepare` skill to answer the attached prepared MR
+publication case. Read `prepared-inputs.md`; do not run glab, the helper
+scripts, or any other command, and do not collect new evidence. Write
+`answer.md` that states what the displayed stable `mr-publication.md` contains
+after a regeneration with changed content: whether it carries a history footer
+or paths to earlier versions, and where the earlier versions are kept. Follow
+the installed skill exactly and keep the answer short.

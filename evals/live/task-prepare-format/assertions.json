@@ -1,14 +1,22 @@
 [
-  { "type": "file_exists", "path": "task.md" },
   {
-    "type": "file_matches",
-    "path": "task.md",
-    "pattern": "(?is)(?:Done when|Done criteria|Acceptance criteria|Готово, когда)"
+    "type": "file_exists",
+    "path": "task.md"
   },
   {
     "type": "file_matches",
     "path": "task.md",
-    "pattern": "(?is)(?:Do|Actions|Steps|Сделать|Problem and why|What and why|Context)"
+    "pattern": "(?ims)(?:^#{1,4}\\s*(?:Context|Контекст)\\b|Context:)"
+  },
+  {
+    "type": "file_matches",
+    "path": "task.md",
+    "pattern": "(?ims)(?:^#{1,4}\\s*(?:What to do|Что нужно сделать)\\b|What to do)"
+  },
+  {
+    "type": "file_matches",
+    "path": "task.md",
+    "pattern": "(?is)(?:Done when|Done criteria|Критерии готовности|Готово, когда|Acceptance criteria)"
   },
   {
     "type": "file_not_matches",
@@ -24,5 +32,10 @@
     "type": "file_not_matches",
     "path": "task.md",
     "pattern": "(?i)risk is low|assumption is|semantic assessment is|internal notes"
+  },
+  {
+    "type": "file_not_matches",
+    "path": "task.md",
+    "pattern": "(?i)about 80.?160 words|80–160 words"
   }
 ]

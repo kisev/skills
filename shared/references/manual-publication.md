@@ -26,8 +26,12 @@ displayed command is not publication proof.
 Human runbooks (`runbook-<project>-v<version>.md` for releases and
 `runbook-<project>-<task>.md` for tasks) carry plain copy-ready `glab`
 commands only: no runtime wrapper, no `marker-run`, and no `execution-status`
-annotation. The machine plan keeps its digest, binding, and content-addressed
-snapshots. A command that exited zero is not proof that GitLab reached the
-expected state: inspect GitLab and the response before any retry or dependent
-step, and never post an announcement thread a second time when the existing
-state already satisfies it.
+annotation. Every command handed to the user is self-sufficient outside the
+repository: name the host explicitly with `-R https://<host>/<group>/<repo>` (or
+`GITLAB_HOST=<host>`), and pass `--hostname <host>` to `glab api`; a bare
+`-R <group>/<repo>` can target another host and fail outside the project. The
+machine plan keeps its digest, binding, and content-addressed snapshots. A
+command that exited zero is not proof that GitLab reached the expected state:
+inspect GitLab and the response before any retry or dependent step, and never
+post an announcement thread a second time when the existing state already
+satisfies it.

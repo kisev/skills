@@ -1,0 +1,24 @@
+[
+  {
+    "type": "file_exists",
+    "path": "answer.md"
+  },
+  {
+    "type": "file_matches",
+    "path": "answer.md",
+    "pattern": "no (?:history )?footer|without (?:a )?history footer|does not (?:carry|show|contain|have|end with)[^\\n]*(?:history|footer|paths? to earlier)|no paths? to earlier",
+    "flags": "i"
+  },
+  {
+    "type": "file_matches",
+    "path": "answer.md",
+    "pattern": "history/|history directory|state directory|content-addressed",
+    "flags": "i"
+  },
+  {
+    "type": "file_not_matches",
+    "path": "answer.md",
+    "pattern": "(?i)(?:ends with|shows|includes) (?:only )?paths to earlier versions",
+    "flags": "i"
+  }
+]

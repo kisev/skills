@@ -411,19 +411,46 @@ def collect_component_merge_request(
         closes_issues.append(item)
     closes_issues.sort(key=lambda item: valid_iid(item.get("iid")) or 0)
 
+    mr_commits, commit_errors, commits_complete = paginated_items(
+        hostname, f"{base}/commits", "component_mr_commits_api", iid=iid
+    )
+    errors.extend(commit_errors)
+    commit_items: list[dict[str, Any]] = []
+    for index, item in enumerate(mr_commits):
+        if (
+            not isinstance(item, dict)
+            or not isinstance(item.get("id"), str)
+            or not item.get("id")
+            or not isinstance(item.get("author_email"), str)
+            or not isinstance(item.get("author_name"), str)
+        ):
+            errors.append(
+                collection_error(
+                    "component_mr_commits_format",
+                    "commit entry has no stable identity",
+                    iid=iid,
+                    entry_index=index,
+                )
+            )
+            commits_complete = False
+            continue
+        commit_items.append(item)
+
     details.update(
         {
             "approved_by": approved_by,
             "discussions": discussions,
             "notes": notes,
             "closes_issues": closes_issues,
+            "commits": commit_items,
             "pipelines": [],
             "pipeline_head_sha": None,
             "pipelines_applicable": False,
             "collection_complete": not errors
             and discussions_complete
             and notes_complete
-            and closes_complete,
+            and closes_complete
+            and commits_complete,
         }
     )
     return iid, details, errors, not errors
@@ -453,6 +480,11 @@ def verified_users(merge_requests: list[dict[str, Any]]) -> list[dict[str, Any]]
     return [users[key] for key in sorted(users)]
 
 
+COAUTHOR_RE = re.compile(
+    r"^co-authored-by:\s*(.+?)\s*<([^<>\s]+)>\s*$", re.IGNORECASE | re.MULTILINE
+)
+
+
 def contributor_candidates(
     commits: list[dict[str, Any]], merge_requests: list[dict[str, Any]]
 ) -> list[dict[str, Any]]:
@@ -466,28 +498,29 @@ def contributor_candidates(
             if isinstance(email, str) and email:
                 by_email[email.casefold()] = user
     candidates: dict[str, dict[str, Any]] = {}
-    for commit in commits:
-        if commit["parent_count"] > 1:
-            continue
-        author = cast("dict[str, str]", commit["author"])
-        email = author["email"]
-        matched_user = by_email.get(email.casefold())
+
+    def record(name: str, email: str, sha: str) -> None:
+        author_name = name.strip()
+        address = email.strip()
+        if not address:
+            return
+        matched_user = by_email.get(address.casefold())
         if matched_user is None:
-            local = email.partition("@")[0].casefold()
+            local = address.partition("@")[0].casefold()
             if local:
                 matched_user = by_login.get(local)
         username = cast(
             "str | None",
-            matched_user.get("username") if matched_user else noreply_username(email),
+            matched_user.get("username") if matched_user else noreply_username(address),
         )
-        key = f"email:{email.casefold()}"
+        key = f"email:{address.casefold()}"
         candidate = candidates.get(key)
         if candidate is None:
             candidate = {
-                "display": f"@{username}" if username else author["name"],
+                "display": f"@{username}" if username else author_name,
                 "username": username,
-                "name": author["name"],
-                "email": email,
+                "name": author_name,
+                "email": address,
                 "commit_shas": [],
                 "username_evidence": "gitlab_user_email"
                 if matched_user
@@ -502,7 +535,36 @@ def contributor_candidates(
             candidate["username_evidence"] = (
                 "gitlab_user_email" if matched_user else "gitlab_noreply"
             )
-        cast("list[str]", candidate["commit_shas"]).append(cast("str", commit["sha"]))
+        shas = cast("list[str]", candidate["commit_shas"])
+        if sha and sha not in shas:
+            shas.append(sha)
+
+    for commit in commits:
+        if commit["parent_count"] > 1:
+            continue
+        author = cast("dict[str, str]", commit["author"])
+        record(author["name"], author["email"], cast("str", commit["sha"]))
+    for merge_request in merge_requests:
+        # A squash merge leaves only the squash commit in the release range:
+        # the MR's own commits are not in the range anymore, but their authors
+        # remain contributors. An applied suggestion credits its author in a
+        # Co-authored-by trailer on the commit.
+        for commit in cast("list[dict[str, Any]]", merge_request.get("commits") or []):
+            if not isinstance(commit, dict):
+                continue
+            parent_ids = commit.get("parent_ids")
+            if isinstance(parent_ids, list) and len(parent_ids) > 1:
+                continue
+            sha = str(commit.get("id") or commit.get("sha") or "")
+            record(
+                str(commit.get("author_name") or ""),
+                str(commit.get("author_email") or ""),
+                sha,
+            )
+            message = commit.get("message")
+            if isinstance(message, str):
+                for name, email in COAUTHOR_RE.findall(message):
+                    record(name, email, sha)
     return [candidates[key] for key in sorted(candidates)]
 
 
@@ -636,6 +698,13 @@ def linked_issue_iids(text: str, hostname: str, project_path: str) -> list[int]:
     return sorted(values)
 
 
+BRACKETED_TRACKER_KEY_RE = re.compile(r"\[([A-Z][A-Z0-9]{1,9}-[0-9]{1,6})\]")
+
+
+def bracketed_tracker_keys(text: str) -> list[str]:
+    return sorted({match.group(1) for match in BRACKETED_TRACKER_KEY_RE.finditer(text)})
+
+
 def collect_work_items(
     hostname: str,
     project_id: int,
@@ -690,7 +759,66 @@ def collect_work_items(
         for iid in linked_issue_iids(text, hostname, project_path):
             add(project_id, iid, {"source": "commit_message", "commit_sha": commit["sha"]})
 
+    tracker_sources: dict[str, list[dict[str, Any]]] = {}
+
+    def add_tracker_key(text: str, source: dict[str, Any]) -> None:
+        for key in bracketed_tracker_keys(text):
+            entries = tracker_sources.setdefault(key, [])
+            if source not in entries:
+                entries.append(source)
+
+    # A GitLab issue in another project can be named by an external tracker key
+    # in square brackets, for example [CCRD-875] in an MR title or commit.
+    add_tracker_key(
+        f"{release_merge_request.get('title') or ''}\n{release_merge_request.get('description') or ''}",
+        {"source": "release_merge_request"},
+    )
+    for merge_request in merge_requests:
+        add_tracker_key(
+            f"{merge_request.get('title') or ''}\n{merge_request.get('description') or ''}",
+            {
+                "source": "component_merge_request",
+                "merge_request_iid": cast("int", merge_request["iid"]),
+            },
+        )
+    for commit in commits:
+        add_tracker_key(
+            f"{commit['subject']}\n{commit['body']}",
+            {"source": "commit", "commit_sha": commit["sha"]},
+        )
+
     errors: list[dict[str, Any]] = []
+    tracker_key_items: set[tuple[int, int]] = set()
+    tracker_search_complete = True
+    for tracker_key in sorted(tracker_sources):
+        endpoint = f"search?scope=issues&search={urlquote(tracker_key, safe='')}"
+        results, key_errors, key_complete = paginated_items(
+            hostname, endpoint, "tracker_key_search_api", key=tracker_key
+        )
+        errors.extend(key_errors)
+        tracker_search_complete = tracker_search_complete and key_complete
+        key_pattern = re.compile(
+            r"(?<![A-Za-z0-9_])" + re.escape(tracker_key) + r"(?![A-Za-z0-9_])"
+        )
+        for result in results:
+            if not isinstance(result, dict):
+                continue
+            tracker_iid = valid_iid(result.get("iid"))
+            tracker_project_id = valid_iid(result.get("project_id"))
+            if tracker_iid is None or tracker_project_id is None:
+                continue
+            # GitLab search also matches notes; keep items whose own text names the key.
+            own_text = f"{result.get('title') or ''}\n{result.get('description') or ''}"
+            if key_pattern.search(own_text) is None:
+                continue
+            for source in tracker_sources[tracker_key]:
+                add(
+                    tracker_project_id,
+                    tracker_iid,
+                    {**source, "source": "tracker_key", "key": tracker_key},
+                )
+            tracker_key_items.add((tracker_project_id, tracker_iid))
+
     seed_keys = sorted(provenance)
     if len(seed_keys) > MAX_WORK_ITEMS:
         errors.append(
@@ -714,11 +842,19 @@ def collect_work_items(
         )
         return key, items, item_errors, complete
 
+    # Tracker-key items are external references: their own linked items are
+    # outside the release materials and stay out of the candidate set.
+    tracker_only_keys = {
+        key
+        for key in tracker_key_items
+        if all(source.get("source") == "tracker_key" for source in provenance.get(key, []))
+    }
+    link_seed_keys = [key for key in seed_keys if key not in tracker_only_keys]
     with ThreadPoolExecutor(
-        max_workers=min(workers, len(seed_keys)) if seed_keys else 1,
+        max_workers=min(workers, len(link_seed_keys)) if link_seed_keys else 1,
         thread_name_prefix="release-work-item-links",
     ) as executor:
-        link_results = list(executor.map(links, seed_keys))
+        link_results = list(executor.map(links, link_seed_keys))
     links_complete = True
     for source_key, values, item_errors, complete in link_results:
         source_project_id, source_iid = source_key
@@ -802,7 +938,7 @@ def collect_work_items(
                 "provenance": sources,
             }
         )
-    return candidates, errors, links_complete and not errors
+    return candidates, errors, links_complete and tracker_search_complete and not errors
 
 
 def normalized_merge_requests(
@@ -1194,7 +1330,7 @@ def gap_field(scope: str) -> str:
         return "component_merge_requests"
     if scope.startswith(("project_milestones", "milestone")):
         return "milestone_candidates"
-    if scope.startswith(("work_item", "release_mr_closes_issues")):
+    if scope.startswith(("work_item", "tracker_key_search", "release_mr_closes_issues")):
         return "work_item_candidates"
     if scope == "release_mr_evidence":
         return "release_mr_evidence"
