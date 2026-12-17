@@ -45,6 +45,14 @@ verdict (core, rework, deferred, deleted) is recorded there.
 - **WHEN** a change that adds or removes a capability is archived
 - **THEN** the charter's capability map reflects it afterwards
 
+#### Scenario: Reading the capability map
+
+- **WHEN** a reader asks what capabilities this project publishes
+- **THEN** the charter lists the foundation capabilities (project-charter,
+  skill-model, verification-model, distribution, spec-driven-development,
+  stack) and indexes the per-component capability specs under
+  `openspec/specs/`
+
 #### Scenario: Asking what is core
 
 - **WHEN** someone asks which components form the current core set

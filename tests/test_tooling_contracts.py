@@ -449,3 +449,20 @@ def test_gate_registry_layers_stay_composed_into_every_surface() -> None:
             # false-negative class behind the pinned distribution check fix.
             for trigger in registry["meta_triggers"]:
                 assert f'"{trigger}"' in glob_block
+
+
+def test_verification_rules_follow_the_three_speed_model() -> None:
+    agents = (ROOT / "AGENTS.md").read_text(encoding="utf-8").lower()
+    assert "three-speed" in agents
+    assert "at least five repeats" not in agents
+    assert "five repeats per side" not in agents
+    assert "task live:run" in agents
+    assert "task live:sweep" in agents
+    portable = (ROOT / "docs/how-to/portable-skills.md").read_text(encoding="utf-8")
+    assert "## Verification Speeds" in portable
+    assert "at least five" not in portable.lower()
+    taskfile = (ROOT / "taskfile.yml").read_text(encoding="utf-8")
+    sweep = taskfile.split("  live:sweep:\n", 1)[1].split("\n  secrets:scan:", 1)[0]
+    assert "live_runner.py run --all" in sweep
+    release = (ROOT / ".agents/skills/project-release/SKILL.md").read_text(encoding="utf-8")
+    assert "task live:sweep" in release
