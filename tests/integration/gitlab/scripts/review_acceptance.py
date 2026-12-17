@@ -433,17 +433,6 @@ def _section(runbook: str, heading: str) -> str:
     return rest[: following.start()] if following else rest
 
 
-def _finding_titles(runbook: str) -> set[str]:
-    section = _section(runbook, "Finding list|Findings")
-    return {
-        re.sub(
-            r"^(?:critical|high|medium|low):\s*", "", line.removeprefix("### ").strip(), flags=re.I
-        )
-        for line in section.splitlines()
-        if line.startswith("### ")
-    }
-
-
 def _compare_groups(runbook: str) -> None:
     section = _section(runbook, "Previous findings")
     if not section:
@@ -452,6 +441,80 @@ def _compare_groups(runbook: str) -> None:
     missing = [group for group in COMPARE_GROUPS if group not in lowered]
     if missing:
         raise RuntimeError("the runbook lacks previous-finding groups: " + ", ".join(missing))
+
+
+def _discover_ocr(workspace: Path) -> dict[str, dict[str, Any]]:
+    """Newest raw OCR output per reviewer alias under the review state."""
+    found: dict[str, tuple[float, dict[str, Any]]] = {}
+    for path in workspace.glob(".reviewmatic/**/ocr-*.json"):
+        try:
+            value = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if not isinstance(value, dict) or not isinstance(value.get("session_id"), str):
+            continue
+        alias = path.stem.removeprefix("ocr-")
+        comments = value.get("comments")
+        record = {
+            "session_id": value["session_id"],
+            "comments_count": len(comments) if isinstance(comments, list) else 0,
+        }
+        modified = path.stat().st_mtime
+        if alias not in found or modified >= found[alias][0]:
+            found[alias] = (modified, record)
+    return {alias: record for alias, (_, record) in found.items()}
+
+
+def _verify_compare(
+    workspace: Path,
+    environment: dict[str, str],
+    first_sessions: dict[str, dict[str, Any]],
+) -> None:
+    """Compare each reviewer's prior and current session; account for every prior finding."""
+    if not first_sessions:
+        raise RuntimeError("the first run produced no OCR sessions to compare")
+    current = _discover_ocr(workspace)
+    for alias, before in sorted(first_sessions.items()):
+        after = current.get(alias)
+        if after is None or after["session_id"] == before["session_id"]:
+            raise RuntimeError(f"the second run produced no new OCR session for {alias}")
+        completed = subprocess.run(
+            [
+                "ocr",
+                "session",
+                "compare",
+                "--json",
+                before["session_id"],
+                after["session_id"],
+                "--repo",
+                str(workspace),
+            ],
+            env=environment,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=120,
+        )
+        if completed.returncode:
+            raise RuntimeError(
+                f"ocr session compare failed for {alias}: "
+                + (completed.stderr or completed.stdout).strip()[-500:]
+            )
+        value = json.loads(completed.stdout)
+        if not isinstance(value, dict):
+            raise RuntimeError(f"ocr session compare returned no groups for {alias}")
+        groups = {
+            "new": len(value.get("new") or []),
+            "persisting": len(value.get("persisting") or []),
+            "resolved": len(value.get("resolved") or []),
+            "not_reviewed": len(value.get("not_reviewed") or value.get("not reviewed") or []),
+        }
+        accounted = groups["persisting"] + groups["resolved"] + groups["not_reviewed"]
+        if accounted != before["comments_count"]:
+            raise RuntimeError(
+                f"the comparison dropped findings for {alias}: {accounted} of "
+                f"{before['comments_count']} prior findings accounted for"
+            )
 
 
 def move_head(stand: Any, fixture: dict[str, Any]) -> dict[str, Any]:
@@ -555,8 +618,9 @@ def run(stand: Any, fixture: dict[str, Any], directory: Path) -> dict[str, Any]:
             directory,
             "first",
         )
-        first_runbook = _verify_runbook(workspace / "runbook.md")
+        _verify_runbook(workspace / "runbook.md")
         _verify_drafts(workspace / "drafts.sh")
+        first_sessions = _discover_ocr(workspace)
         second_fixture = move_head(stand, first_fixture)
         subprocess.run(
             ["git", "-C", str(workspace), "fetch", "--quiet", "origin", second_fixture["head"]],
@@ -594,9 +658,7 @@ def run(stand: Any, fixture: dict[str, Any], directory: Path) -> dict[str, Any]:
         second_runbook = _verify_runbook(workspace / "runbook.md")
         _verify_drafts(workspace / "drafts.sh")
         _compare_groups(second_runbook)
-        dropped = sorted(_finding_titles(first_runbook) - _finding_titles(second_runbook))
-        if dropped:
-            raise RuntimeError("the comparison dropped findings: " + ", ".join(dropped))
+        _verify_compare(workspace, environment, first_sessions)
         for name in REVIEW_FILES:
             shutil.copy2(workspace / name, directory / name)
         execute_drafts(stand, second_fixture, workspace, environment)

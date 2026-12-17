@@ -149,19 +149,13 @@ def test_review_runbook_checks_read_finding_list_and_previous_groups() -> None:
     from tests.integration.gitlab.scripts import review_acceptance
 
     runbook = (
-        "# mr-review\n\n## Target and verdict\n\n## Findings\n"
-        "### High: Unsafe SQL query\n\n### Low: Open file leak\n\n"
-        "## Previous findings\n"
+        "# mr-review\n\n## Target and verdict\n\n## Previous findings\n"
         "- new: unsafe shell call\n"
         "- persisting: unsafe SQL query\n"
         "- resolved: open file leak\n"
         "- not reviewed: none\n\n"
         "## Draft notes\n"
     )
-    assert review_acceptance._finding_titles(runbook) == {
-        "Unsafe SQL query",
-        "Open file leak",
-    }
     review_acceptance._compare_groups(runbook)
     with pytest.raises(RuntimeError, match="lacks previous-finding groups"):
         review_acceptance._compare_groups(
@@ -204,6 +198,48 @@ def test_review_execute_drafts_reads_the_reviewer_draft_notes(
         FakeStand(), {"mr": {"iid": 2}}, tmp_path, {"HOME": str(tmp_path)}
     )
     assert ("GET", "/projects/1/merge_requests/2/draft_notes", "reviewer") in calls
+
+
+def test_review_verify_compare_accounts_for_every_prior_finding(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import subprocess
+
+    from tests.integration.gitlab.scripts import review_acceptance
+
+    state = tmp_path / ".reviewmatic" / "ocr"
+    state.mkdir(parents=True)
+    (state / "ocr-alpha.json").write_text(
+        json.dumps({"session_id": "after-alpha", "comments": [{"id": 1}]}),
+        encoding="utf-8",
+    )
+
+    def fake_run(*args: Any, **kwargs: Any) -> Any:
+        return subprocess.CompletedProcess(
+            args[0],
+            0,
+            stdout=json.dumps(
+                {
+                    "new": [{"id": 2}],
+                    "persisting": [],
+                    "resolved": [{"id": 1}],
+                    "not_reviewed": [],
+                }
+            ),
+        )
+
+    monkeypatch.setattr("subprocess.run", fake_run)
+    review_acceptance._verify_compare(
+        tmp_path,
+        {"OCR_HOME": str(tmp_path)},
+        {"alpha": {"session_id": "before-alpha", "comments_count": 1}},
+    )
+    with pytest.raises(RuntimeError, match="dropped findings"):
+        review_acceptance._verify_compare(
+            tmp_path,
+            {"OCR_HOME": str(tmp_path)},
+            {"alpha": {"session_id": "before-alpha", "comments_count": 2}},
+        )
 
 
 def test_review_runtime_manifest_pins_local_head_and_dependencies() -> None:
