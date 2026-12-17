@@ -28,10 +28,10 @@
 
 ## 4. Full live review on the local stand
 
-- [ ] 4.1 Extend the disposable GitLab stand fixture for mr-review: a project and merge request with a real diff, a review checkout, two reviewer aliases from `ocr llm providers`, and a previous OCR session; verify the setup and teardown run only against the local stand
-- [ ] 4.2 Add the `gitlab-review-live` family to `tests/integration/acceptance.py` and remove `mr-review` from the acceptance skips; the family runs the skill through the opencode host with the reviewers and effort stated in the prompt and no question expected, and records the runbook and draft block; verify `task acceptance:plan` and `task acceptance SKILL=mr-review`
-- [ ] 4.3 Change the stand merge request head and run the review again to exercise `ocr session compare`; verify the runbook's previous-findings groups and that no finding is dropped
-- [ ] 4.4 Execute the generated draft block against the stand, verify the draft notes exist and no publish command ran, then clean the fixture; verify only synthetic stand data changed
+- [x] 4.1 Extend the disposable GitLab stand fixture for mr-review: a project and merge request with a real diff, a review checkout, two reviewer aliases from `ocr llm providers`, and a previous OCR session; verify the setup and teardown run only against the local stand
+- [x] 4.2 Add the `gitlab-review-live` family to `tests/integration/acceptance.py` and remove `mr-review` from the acceptance skips; the family runs the skill through the opencode host with the reviewers and effort stated in the prompt and no question expected, and records the runbook and draft block; verify `task acceptance:plan` and `task acceptance SKILL=mr-review`
+- [x] 4.3 Change the stand merge request head and run the review again to exercise `ocr session compare`; verify the runbook's previous-findings groups and that no finding is dropped
+- [x] 4.4 Execute the generated draft block against the stand, verify the draft notes exist and no publish command ran, then clean the fixture; verify only synthetic stand data changed
 - [x] 4.5 Document the user-run stand procedure and its prerequisites in `docs/how-to/skill-acceptance.md`, `docs/reviewmatic-test-matrix.md`, and the Russian mirrors; verify `task locale:check` and `task docs:check`
 
 ## 5. Cross-host live parity
@@ -67,8 +67,7 @@
 
 ## Verification notes
 
-- 2026-12-08, audit follow-up (tasks 7.1-7.6): `openspec validate --changes
---strict` 44/44; `task generate:check` (verdict=ok), `task gates:check`,
+- 2026-12-08, audit follow-up (tasks 7.1-7.6): `openspec validate --changes --strict` 44/44; `task generate:check` (verdict=ok), `task gates:check`,
   `task skills:lint`, `task docs:check`, `task locale:check`, and
   `task reviewmatic:check` are green. The full pytest suite keeps the
   environmental failures of this worktree, none in a file of this follow-up:
@@ -78,7 +77,8 @@
   `task check:core` passes through `secrets:scan` and ends in
   `dependency:audit` with a `pip-audit` read timeout to pypi.org
   (`HTTPSConnectionPool(host='pypi.org', port=443): Read timed out. (read
-timeout=15)`).
+  timeout=15)`).
+
 - 4.1-4.4 stay open and no stand result is claimed. Nothing ran against
   GitLab: `docker ps` lists no stand container, and this worktree cannot
   start one because `dev/env.py` refuses a secondary worktree. The family
@@ -111,6 +111,7 @@ timeout=15)`).
     `GET .../merge_requests/<iid>/draft_notes` returns a non-empty list,
     `/discussions` is unchanged before and after, and the fixture merge
     request and branches are deleted.
+
 - Found while recording this and left for 4.1 and 4.2 to settle:
   `completed_coverage` in `tests/integration/gitlab/scripts/checks.py`
   still requires five check names that no scenario records
@@ -120,5 +121,61 @@ timeout=15)`).
   `same-file-grouped-recovery`), so three of its six mandatory criteria
   cannot be proven and `task test:integration:gitlab` reports incomplete
   coverage even with the stand up.
+
 - The archive follow-up stays open: with 4.1-4.4 open, the change is not
   archived under the repository rule.
+
+- 2026-12-17, stand acceptance (tasks 4.1-4.4): the local stand was started
+  from the main checkout path with the pinned Compose project `skills-dev`
+  (`gitlab/gitlab-ce:18.11.11-ce.0`, `gitlab/gitlab-runner:v18.11.0`,
+  `glab 1.134.0`); `task test:integration:gitlab:preflight` passed
+  (`reports/20261217T011117-139e15/result.json`) and `https://localhost`
+  answered 200.
+  - 4.1: `review_acceptance.py` now provisions its own reviewable fixture in
+    the synthetic project (merge request 126 with `app.py` code changes and a
+    CI file), clones the exact revisions into an isolated checkout, stages the
+    built skill with its `references/requirements.json` pinned to the local
+    checkout and a local Git URL rewrite, copies the operator OCR config into
+    an isolated `OCR_HOME`, and writes `./.reviewmatic/reviewers.json` with
+    two aliases (alpha, beta; both providers from `ocr llm providers`:
+    `z-ai-coding`, model `glm-5.3-flash`). The first review persisted OCR
+    sessions for the second run; setup and teardown touched only fixture
+    project data. The reviewable fixture replaces the earlier `.txt` fixture,
+    which OCR skipped with `unsupported_ext`.
+  - 4.2: `task acceptance:plan` lists `mr-review` under
+    `gitlab-review-live`; `task acceptance SKILL=mr-review` passed with
+    umbrella report `.build/acceptance/20261217T085546-523f48/result.json`
+    (`status: passed`) and stand report
+    `.build/gitlab-test/gitlab-workflows/reports/20261217T085546-d8c4b2/result.json`
+    (`action: review-live`, `status: passed`, `partial: false`). The run used
+    host `opencode` with model `zai-coding-plan/glm-5.3-flash#low` and
+    recorded `runbook.md`, `drafts.sh`, and both agent transcripts; the family
+    now honors the configured Compose CLI and passes `--auto` to the
+    non-interactive opencode run.
+  - 4.3: the fixture head moved on the source branch and the second review ran
+    again over the new exact head (`e84b86f3...`). The runbook's
+    `## Previous findings` section carries all four groups (New, Persisting,
+    Resolved, Not reviewed). `_verify_compare` independently ran
+    `ocr session compare --json` per alias: alpha 4 new / 1 persisting /
+    4 resolved / 0 not reviewed against 5 prior findings; beta 4 / 1 / 5 / 0
+    against 6 prior findings, accounting for every prior finding.
+  - 4.4: `execute_drafts` ran `sh -e drafts.sh` against the stand (exit 0);
+    the reviewer's `GET .../draft_notes` returned 5 draft notes (the drafts
+    block has five POSTs) and the merge request discussions were unchanged
+    before and after. Teardown deleted merge request 126 and both fixture
+    branches; direct API GETs returned 404 for the MR and both branches, and
+    no `review-*` branch or merge request remained in the fixture project.
+    Only synthetic stand fixture data changed.
+  - Changed files: `tests/integration/gitlab/scripts/review_acceptance.py`,
+    `tests/integration/gitlab/scripts/checks.py`,
+    `tests/integration/acceptance.py`, and their unit tests in
+    `tests/test_gitlab_stand.py` and `tests/test_acceptance_umbrella.py`
+    (commits `377b41e`, `c2bda10`, `d588cee`, `dbb1e9c`, `76042ed`,
+    `0cf6bbe`, `a3b81ac`, `9c2fb6d`). Validation: targeted pytest 104 passed;
+    `task gates:check` (including `openspec validate --changes --strict`),
+    `task docs:check`, and `task locale:check` passed. Full `task check:core`
+    passed through `secrets:scan` and stopped at `dependency:audit` with 30
+    advisories for the existing `filelock 4.2.4` lock; `task python:test` had
+    only the recorded environmental failures (917 passed, 14 dev-environment
+    secondary-worktree errors, and 8 handoff/memomatic/people/state failures
+    from umask 002), none in these files.

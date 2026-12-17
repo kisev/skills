@@ -256,10 +256,14 @@ Recorded 2026-11-09; reports stay under the ignored `.build/live-runs/`.
   edits and reads inside the workdir.
 - codex is blocked: the host-side profile `~/.codex/live-runs.config.toml` is
   absent; preflight names the exact file and no other host stands in.
-- The full stand acceptance (tasks 4.1-4.4) was not executed in this
-  workspace: the local GitLab stack is down and provider credentials are not
-  present. The family, fixture, and procedure are implemented and documented;
-  the family reports an honest skip with its missing prerequisite.
+- The full stand acceptance (tasks 4.1-4.4) ran 2026-12-17 against the local
+  stand: `task acceptance SKILL=mr-review` passed with host `opencode`,
+  reviewable code fixture, two `z-ai-coding` reviewer aliases, a second
+  review over a moved head whose runbook carries all four previous-findings
+  groups, and draft-note execution (five draft notes, no publication) with
+  fixture cleanup verified by 404s on the merge request and branches.
+  Reports: `.build/acceptance/20261217T085546-523f48/result.json` and
+  `.build/gitlab-test/gitlab-workflows/reports/20261217T085546-d8c4b2/result.json`.
 
 ## Open Questions
 
