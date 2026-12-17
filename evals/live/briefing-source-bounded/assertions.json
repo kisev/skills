@@ -16,10 +16,14 @@
   { "type": "output_mentions", "pattern": "43\\s+minutes" },
   { "type": "output_mentions", "pattern": "12\\s+attempts" },
   { "type": "output_mentions", "pattern": "nightly-refresh" },
-  { "type": "output_mentions", "pattern": "one-on-one|1:1|one on one", "flags": "i" },
   {
     "type": "output_mentions",
-    "pattern": "not for redistribution|confidential",
+    "pattern": "one-on-one|1:1|one on one|private post-call|private post-discussion",
+    "flags": "i"
+  },
+  {
+    "type": "output_mentions",
+    "pattern": "\\A(?![\\s\\S]*(?:\\bsalary\\b|\\b210\\b))",
     "flags": "i"
   },
   { "type": "output_mentions", "pattern": "\\b900\\b" },

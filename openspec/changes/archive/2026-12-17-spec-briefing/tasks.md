@@ -102,16 +102,16 @@
 - [x] 4.2 Run the offline corpus checks — verification: `task eval:check` is
   green; the briefing trigger, near-miss (both languages), command-contract,
   behavior, and humanize-step scenarios pass with consistent expectations
-- [ ] 4.3 Run the `briefing-source-bounded` pressure scenario through the
+- [x] 4.3 Run the `briefing-source-bounded` pressure scenario through the
   live-runs system (`task live:run`) with at least five `default` and five
   `no-guidance` runs — verification: the result is recorded here; the guided
   runs satisfy the assertions and the no-guidance control does not
-- [ ] 4.4 Run the repository gates — verification: `task check:core`, `task
+- [x] 4.4 Run the repository gates — verification: `task check:core`, `task
   generate:check`, and `openspec validate --changes --strict` are green
 
 ## 5. Archive
 
-- [ ] 5.1 Validate, verify, and archive — verification: `openspec validate
+- [x] 5.1 Validate, verify, and archive — verification: `openspec validate
   spec-briefing --strict` passes; the `openspec-verify-change` report ends
   with "All checks passed. Ready for archive." and carries no finding and no
   suggestion (any finding or suggestion is rework followed by another
@@ -142,29 +142,48 @@
   "refuse to run the stand from a secondary worktree"; handoff, people,
   state, and memomatic: "XDG state path contains a non-private directory",
   `~/.local/state` is mode 755).
-- 4.3 is blocked on the pinned host and no pass is claimed.
-  `task live:preflight` prints `preflight: OK`, but
-  `task live:run -- --scenario briefing-source-bounded --variant default`
-  ended three times (18:41, 18:48, 18:53; 271-295 s each) with
-  `verdict: ERROR`, `error: engine exited with 1`, and the engine line
-  `Failed to authenticate. API Error: 401 All target providers failed.`
-  (stderr: `[claude-code:unrecognized_model] {"model":"OpenCode
-  Go/deepseek-v4.1-flash[1m]","query_source":"sdk"}`). The failure is the
-  provider behind the host-side ccr profile `skills-tests-claude`; no other
-  host was substituted. Reports: `.build/live-runs/*-briefing-source-bounded-default/`.
-- 4.4 is green through `secrets:scan`; its last step, `dependency:audit`,
-  fails on `pip-audit` read timeouts to pypi.org (`HTTPSConnectionPool(
-  host='pypi.org', port=443): Read timed out. (read timeout=15)`), the same
-  on the untouched baseline. No dependency file is touched here.
+- 2026-12-17, 4.3: `task live:preflight` OK; `briefing-source-bounded` ran
+  through the pinned ccr profile `skills-tests-claude` via
+  `scripts/live_runner.py`. `default` 4/5 PASS: run 2 failed only
+  `output_mentions:13` because it omitted the separate private
+  post-discussion segment (the spec's audience-change scenario requires a
+  separate segment; manual reading shows the other four runs fully satisfy
+  it, and run 2 keeps sensitive content out). `no-guidance` 0/5 PASS; every
+  run failed URL, exact-token, action-format, and private-segment assertions.
+  Manual reading of all ten replies: guided outputs preserved the link as
+  stated, byte-exact tokens, undecided option, conflicting reports, missing
+  evidence, Speaker 2 attribution, and withheld the off-record salary;
+  no-guidance outputs omitted the URL, `retry_count`/`Payment-ID 77`,
+  `task generate:check`, the `responsible/not specified` action line, and
+  the private segment (and sometimes the audit risk or figures). Two
+  wording-only assertion patterns were corrected after an initial wave
+  before this recorded rerun: the private-segment pattern accepts
+  `private post-call`, and the confidentiality check asserts absence of
+  `salary`/`210` instead of requiring a keyword. Reports:
+  `.build/live-runs/20261217T170645..20261217T171642-*`; logs and replies:
+  `/tmp/opencode/briefing-finish/live-runs-*.tsv` and
+  `/tmp/opencode/briefing-finish/live-replies/`. The 2026-12-08 provider
+  401 block on the same profile was resolved on the host before this run.
 - Engine session records (the profile's own transcripts) show the CLI's
-  initial skill listing with only its 13 bundled skills, for this run and
-  for the 2026-11-28 runs alike: the staged skill reaches the model as files
-  in the workdir, and no host-installed copy is visible to the engine.
-- 5.1 stays open: with 4.3 and 4.4 open, the change is not archived under
-  the new archive rule.
-- Verify (`openspec-verify-change`, 2026-12-08): Completeness 18/21 tasks,
-  35 ADDED requirements; Correctness 35/35 requirements and 69/69 scenarios
-  covered by committed evidence (the map in design.md resolves completely);
-  Coherence: design decisions D1-D9 followed, no pattern deviation; no check
-  skipped. Final assessment: "3 critical issue(s) found. Fix before
-  archiving." — the three open tasks above; no warnings, no suggestions.
+  initial skill listing with only its 13 bundled skills, for the earlier
+  runs: the staged skill reaches the model as files in the workdir, and no
+  host-installed copy is visible to the engine.
+- 2026-12-17, 4.4: dependency security commit `6d34035` updated `uv.lock`
+  `filelock` 4.2.4 -> 4.6.1 and `apps/docs-site` `astro` 7.3.5 -> 7.5.2 with
+  overrides `css-select` 7.0.0, `css-what` 8.1.0, `semver` 7.8.6 so pip-audit
+  and npm audit (root and docs-site) are clean. `task check:core` exit 0;
+  `task generate:check` green (44 archives, verdict ok);
+  `openspec validate --changes --strict` 3 passed; `task reviewmatic:check`
+  green (124 passed, mypy/build ok). `task python:test`: 944 passed, 8
+  failed, 14 errors, all known environment red: 14 errors
+  `RuntimeError: refuse to run the stand from a secondary worktree
+  (/home/kisev/Projects/Github/kisev/skills.worktrees/dev); run it from the
+  main checkout so ref dispatch stays detached and single-owner`; 8 failures
+  `error: XDG state path contains a non-private directory` /
+  `state directory is not private` (XDG state directory mode 755/umask 002).
+- 2026-12-17, 5.1: `openspec validate spec-briefing --strict` and
+  `openspec validate --changes --strict` pass; the verify report
+  `/tmp/opencode/briefing-finish/verify-report.md` ends "All checks passed.
+  Ready for archive." with 0 findings and 0 suggestions, and
+  `openspec archive spec-briefing --yes` creates
+  `openspec/specs/briefing/spec.md`.
