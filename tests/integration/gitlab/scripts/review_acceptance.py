@@ -572,6 +572,7 @@ def run(stand: Any, fixture: dict[str, Any], directory: Path) -> dict[str, Any]:
                 "--detach",
                 second_fixture["head"],
             ],
+            env={**environment, "GIT_SSL_CAINFO": str(stand.ca)},
             capture_output=True,
             text=True,
             check=True,
