@@ -607,12 +607,12 @@ tasks:
       - task: skills:check
       - task: eval:check
       - task: secrets:scan
-      - task: dependency:audit
 
   check:
     desc: Run the complete local and CI quality gate
     cmds:
       - task: check:core
+      - task: dependency:audit
       - task: python:test
       - task: package:check
       - task: reviewmatic:check

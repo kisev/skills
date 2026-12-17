@@ -2,6 +2,16 @@
 
 [Русская версия](ru/verification.md)
 
+## Verification Speeds
+
+Verification uses three speeds.
+
+1. Speed 1 is the fast programmatic suite (`task check`, `task skills:lint`, contract tests) that runs on every change.
+2. Speed 2 is one trigger-based synthetic live run (`task live:run -- --scenario <name>`) on a material behavior or routing change, never on prose edits; `task live:sweep` runs the full catalog before a release.
+3. Speed 3 is obligation-free organic usage on real tasks; reported pain becomes a fix and a speed-1 regression where reproducible.
+
+No repository rule requires a fixed number of repeated model runs for a wording edit.
+
 ## Current Release
 
 The supported portable source is the GitHub Pages stable channel at

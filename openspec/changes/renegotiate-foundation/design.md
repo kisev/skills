@@ -285,7 +285,7 @@ repointed to OpenSpec, and `docs:check` no longer validates `specs/`.
 | `secrets:scan` | fast | Keep |
 | `docs:check` | fast; legacy `spec_validate --path specs` was a duplicate of OpenSpec validation | Simplify: drop the `specs/` validator call with the legacy tree |
 | `site:build` / `site:test` | fast; site is part of Pages | Keep |
-| `dependency:audit` | fast | Keep |
+| `dependency:audit` | fast, but only dependency inputs can change its result | Simplify: move from core to a scoped layer (`pyproject.toml`, lockfiles, npm manifests, audit script); CI still runs it on every revision |
 | `distribution:build` / `distribution:check` | fast; byte reproducibility | Keep |
 | `locale:check` | fast | Keep |
 | `skills:check` | seconds; frontmatter/description/agentskills validators | Keep |
@@ -305,5 +305,5 @@ repointed to OpenSpec, and `docs:check` no longer validates `specs/`.
 Applied in this change: removed the per-edit pressure rule from `AGENTS.md`
 and its docs, removed the duplicate `release:preflight` task, removed the
 legacy `spec_validate` call from `docs:check`, added `task live:sweep` for the
-release-time catalog sweep, and added the relation-family check to
-`skills:lint`.
+release-time catalog sweep, added the relation-family check to
+`skills:lint`, and rescoped `dependency:audit` from core to dependency inputs.

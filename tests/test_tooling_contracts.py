@@ -52,7 +52,10 @@ def test_hooks_keep_precommit_fast_and_prepush_scoped() -> None:
     assert "git diff --name-only @{upstream} HEAD 2>/dev/null || git ls-files" in pre_push
     for job in ("task check:core", "task python:test", "task package:check"):
         assert job in pre_push
-    assert "task dependency:audit" not in pre_push
+    # dependency:audit is scoped to dependency inputs instead of running in
+    # check:core on every push; CI still runs it on every revision.
+    assert "task dependency:audit" in pre_push
+    assert "task dependency:audit" not in pre_commit
     assert "task gates:check" in pre_commit
     assert "task pre-push" not in hooks
 

@@ -1473,6 +1473,18 @@
     {
       "source": "references/humanize-patterns.md",
       "destination": "release-prepare/references/humanize-patterns.md"
+    },
+    {
+      "source": "references/team_runtime/evidence_store.py",
+      "destination": "team-incident/scripts/evidence_store.py"
+    },
+    {
+      "source": "references/team_runtime/evidence_store.py",
+      "destination": "team-people/scripts/evidence_store.py"
+    },
+    {
+      "source": "references/team_runtime/evidence_store.py",
+      "destination": "team-onboarding/scripts/evidence_store.py"
     }
   ]
 }

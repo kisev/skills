@@ -274,3 +274,23 @@ def test_spec_manage_portable_inventory_matches_all_authored_and_materialized_fi
 
     assert actual == expected
     assert not any("ru" in path.parts for path in actual)
+
+
+def test_authored_skill_runners_run_from_a_plain_checkout(tmp_path: Path) -> None:
+    import subprocess
+    import sys
+
+    root = build_skills.ROOT
+    for relative in (
+        "skills/ast-grep/scripts/ast_grep.py",
+        "skills/code-explain/scripts/walkthrough.py",
+    ):
+        completed = subprocess.run(
+            [sys.executable, "-I", "-S", "-B", str(root / relative), "--capabilities"],
+            cwd=tmp_path,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert completed.returncode == 0, completed.stderr
+        assert '"schema_version": 1' in completed.stdout

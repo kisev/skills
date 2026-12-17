@@ -56,7 +56,16 @@
       "name": "dependency-audit",
       "title": "Dependency audit",
       "task": "dependency:audit",
-      "core": true
+      "core": false,
+      "paths": [
+        "pyproject.toml",
+        "uv.lock",
+        "package.json",
+        "package-lock.json",
+        "apps/docs-site/package.json",
+        "apps/docs-site/package-lock.json",
+        "scripts/check_npm_audit.py"
+      ]
     },
     {
       "name": "distribution-build",
