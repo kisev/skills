@@ -11,9 +11,14 @@
     "test": "node --test test/"
   },
   "dependencies": {
-    "astro": "7.3.5",
+    "astro": "7.5.2",
     "pagefind": "1.5.2",
     "yaml": "2.9.1"
+  },
+  "overrides": {
+    "css-select": "7.0.0",
+    "css-what": "8.1.0",
+    "semver": "7.8.6"
   },
   "engines": {
     "node": ">=22.13"
