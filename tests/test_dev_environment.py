@@ -40,6 +40,16 @@ def configuration(environment: Any, service: str = "gitlab") -> dict[str, Any]:
     return value
 
 
+def test_secondary_worktree_checkout_root_is_rejected(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    secondary = tmp_path / "repo.worktrees" / "reviewmatic" / "abc123"
+    secondary.mkdir(parents=True)
+    monkeypatch.setattr(DEV, "ROOT", secondary)
+    with pytest.raises(RuntimeError, match="secondary worktree"):
+        DEV.Environment()
+
+
 def test_all_grouped_operations_use_service_dependencies() -> None:
     tasks = yaml.safe_load((ROOT / "taskfile.yml").read_text())["tasks"]
     for action in ("up", "stop", "down", "restart", "recreate", "clean", "status", "logs"):

@@ -61,7 +61,7 @@ def require_main_checkout(directory: Path | None = None) -> None:
 
 class Environment:
     def __init__(self, compose: str = "docker-compose"):
-        require_main_checkout()
+        require_main_checkout(ROOT)
         self.owner = hashlib.sha256(str(ROOT).encode()).hexdigest()
         self.home = common.private_directory(ROOT / ".build/env")
         self.record = self.home / "volumes.json"
