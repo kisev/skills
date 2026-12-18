@@ -15,6 +15,7 @@ from shared.references.state_artifacts import (
     content_digest,
     ensure_private_directory,
     execution_status,
+    inspect_private_directory,
     mutation_digest,
     record_success,
     versioned_markdown,
@@ -78,7 +79,10 @@ def test_versioned_markdown_with_history_enabled_writes_footer(tmp_path: Path) -
 
 def test_versioned_markdown_rejects_forged_history_path(tmp_path: Path) -> None:
     stable = tmp_path / "publication.md"
-    (tmp_path / "history" / "publication").mkdir(parents=True)
+    publication = tmp_path / "history" / "publication"
+    publication.mkdir(parents=True)
+    (tmp_path / "history").chmod(0o700)
+    publication.chmod(0o700)
     forged = tmp_path / "history" / "publication" / ".." / f"{'a' * 64}.md"
     stable.write_text(f"current\n\n## History\n\n- `{forged}`\n")
 
@@ -88,7 +92,10 @@ def test_versioned_markdown_rejects_forged_history_path(tmp_path: Path) -> None:
 
 def test_versioned_markdown_rejects_malformed_owned_footer(tmp_path: Path) -> None:
     stable = tmp_path / "publication.md"
-    (tmp_path / "history" / "publication").mkdir(parents=True)
+    publication = tmp_path / "history" / "publication"
+    publication.mkdir(parents=True)
+    (tmp_path / "history").chmod(0o700)
+    publication.chmod(0o700)
     stable.write_text("current\n\n## History\n\nnot a snapshot path\n")
 
     with pytest.raises(StateArtifactError, match="footer is malformed"):
@@ -144,6 +151,22 @@ def test_legacy_safe_directory_modes_are_migrated(
     assert target.is_dir()
     assert boundary.stat().st_mode & 0o077 == 0
     assert legacy.stat().st_mode & 0o077 == 0
+
+
+def test_owned_writable_directories_are_tightened_only_when_creating(tmp_path: Path) -> None:
+    boundary = tmp_path / "state"
+    target = boundary / "agent-skills" / "skill"
+    target.mkdir(parents=True)
+    for directory in (boundary, boundary / "agent-skills", target):
+        directory.chmod(0o775)
+
+    with pytest.raises(StateArtifactError, match="state directory is not private"):
+        inspect_private_directory(target, boundary)
+
+    ensure_private_directory(target, boundary)
+
+    for directory in (boundary, boundary / "agent-skills", target):
+        assert directory.stat().st_mode & 0o077 == 0
 
 
 def test_uncommitted_markdown_candidate_is_not_archived(tmp_path: Path) -> None:

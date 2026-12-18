@@ -157,7 +157,10 @@ def test_legacy_team_profile_resolves_and_migrates(tmp_path: Path, xdg: dict[str
         )
     )
     example["profile"] = "legacy-demo"
-    legacy_root = Path(xdg["XDG_CONFIG_HOME"]) / "opencode/team-contexts"
+    config_root = Path(xdg["XDG_CONFIG_HOME"])
+    legacy_root = config_root / "opencode/team-contexts"
+    for directory in (config_root, config_root / "opencode", legacy_root):
+        directory.mkdir(mode=0o700)
     legacy = write_private(legacy_root / "legacy-demo.json", example)
     legacy_root.joinpath("settings.json").write_text(
         json.dumps({"schema_version": 1, "default_profile": "legacy-demo"})
@@ -265,13 +268,28 @@ def test_evidence_store_legacy_fallback_and_migration(
     for key, value in xdg.items():
         monkeypatch.setenv(key, value)
     store = load_module("evidence_store_test", EVIDENCE_STORE)
-    legacy_root = Path(xdg["XDG_STATE_HOME"]) / "agent-skills/team-evidence/demo"
-    legacy_root.mkdir(parents=True, mode=0o700)
-    current_root = Path(xdg["XDG_STATE_HOME"]) / "agent-skills/team/demo/evidence"
+    state_root = Path(xdg["XDG_STATE_HOME"])
+    legacy_root = state_root / "agent-skills/team-evidence/demo"
+    for directory in (
+        state_root,
+        state_root / "agent-skills",
+        state_root / "agent-skills/team-evidence",
+        legacy_root,
+    ):
+        directory.mkdir(mode=0o700)
+    current_parent = state_root / "agent-skills/team/demo"
+    for directory in (
+        state_root / "agent-skills/team",
+        current_parent,
+    ):
+        directory.mkdir(mode=0o700)
+    current_parent.chmod(0o775)
+    current_root = current_parent / "evidence"
     assert not current_root.exists()
     assert store.resolve_store("demo") == legacy_root
     result = store.migrate_store("demo")
     assert result["migrated_to"].endswith("agent-skills/team/demo/evidence")
+    assert current_parent.stat().st_mode & 0o077 == 0
     assert store.resolve_store("demo") == current_root
     assert not legacy_root.exists()
     with pytest.raises(store.EvidenceError):

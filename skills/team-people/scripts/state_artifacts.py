@@ -76,10 +76,10 @@ def _open_directory(path: Path, boundary: Path, *, create: bool) -> int:
             if index >= boundary_index:
                 if not stat.S_ISDIR(metadata.st_mode) or metadata.st_uid != os.geteuid():
                     raise StateArtifactError("state directory is unsafe")
-                if metadata.st_mode & 0o022:
-                    raise StateArtifactError("state directory is not private")
                 if created or (create and metadata.st_mode & 0o077):
                     os.fchmod(descriptor, 0o700)
+                elif metadata.st_mode & 0o022:
+                    raise StateArtifactError("state directory is not private")
     except FileNotFoundError:
         raise
     except OSError as error:

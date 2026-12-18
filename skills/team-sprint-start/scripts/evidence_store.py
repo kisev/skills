@@ -165,8 +165,7 @@ def migrate_store(profile: str) -> dict[str, Any]:
     if not legacy.exists():
         raise EvidenceError("legacy evidence store is missing")
     inspect_private_directory(legacy, xdg_state_home())
-    current.parent.mkdir(parents=True, exist_ok=True)
-    ensure_private_directory(current.parent.parent, xdg_state_home())
+    ensure_private_directory(current.parent, xdg_state_home())
     try:
         inspect_private_directory(current.parent, current.parent.parent)
     except (OSError, ValueError) as error:

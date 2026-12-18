@@ -364,6 +364,7 @@ def test_write_rejects_symlink_handoff_without_changing_target(tmp_path: Path) -
     destination = Path(reported.stdout.decode().strip())
     destination.parent.mkdir(parents=True, mode=0o700)
     for directory in (
+        state,
         state / "agent-skills",
         state / "agent-skills" / "handoff",
         destination.parent.parent,

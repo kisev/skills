@@ -31,8 +31,10 @@ def load_module(name: str, path: Path) -> Any:
 @pytest.fixture
 def inbox_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     state = tmp_path / "state"
-    inbox = state / "memomatic" / "inbox"
-    inbox.mkdir(parents=True, mode=0o700)
+    memomatic = state / "memomatic"
+    inbox = memomatic / "inbox"
+    for directory in (state, memomatic, inbox):
+        directory.mkdir(mode=0o700)
     monkeypatch.setenv("XDG_STATE_HOME", str(state))
     return inbox
 
