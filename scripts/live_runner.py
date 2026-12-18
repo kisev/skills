@@ -323,6 +323,95 @@ def load_profile(path: Path | None = None) -> dict[str, Any]:
     return profile
 
 
+ASSERTION_REQUIRED_FIELDS: dict[str, tuple[str, ...]] = {
+    "file_exists": ("path",),
+    "is_symlink": ("path",),
+    "is_regular_file": ("path",),
+    "content_equals_sibling": ("path", "sibling"),
+    "hash_unchanged": ("path",),
+    "output_mentions": ("pattern",),
+    "file_matches": ("path", "pattern"),
+    "file_not_matches": ("path", "pattern"),
+}
+REGEX_ASSERTION_TYPES = frozenset({"output_mentions", "file_matches", "file_not_matches"})
+
+
+def _assertion_path(value: Any, field: str, location: str) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise LiveRunError(f"{location}: '{field}' must be a non-empty string")
+    path = Path(value)
+    if path.is_absolute() or ".." in path.parts or "\\" in value or path.as_posix() != value:
+        raise LiveRunError(
+            f"{location}: '{field}' must be a relative path inside the staged fixture "
+            f"(got {value!r}; absolute paths, '..', and backslashes are rejected)"
+        )
+    return value
+
+
+def validate_assertions(checks: Any, *, scenario: str, variant: str, fixture: Path) -> None:
+    """Validate assertion definitions offline, before any model call."""
+    if not isinstance(checks, list):
+        raise LiveRunError(
+            f"scenario '{scenario}' variant '{variant}': assertions must be a JSON list of objects"
+        )
+    known = ", ".join(sorted(ASSERTION_REQUIRED_FIELDS))
+    for index, check in enumerate(checks):
+        location = f"scenario '{scenario}' variant '{variant}' assertion {index + 1}"
+        if not isinstance(check, dict):
+            raise LiveRunError(
+                f"{location}: assertion must be a JSON object, got {type(check).__name__}"
+            )
+        kind = check.get("type")
+        if not isinstance(kind, str) or kind not in ASSERTION_REQUIRED_FIELDS:
+            raise LiveRunError(f"{location}: unknown assertion type {kind!r}; known types: {known}")
+        required = ASSERTION_REQUIRED_FIELDS[kind]
+        missing = [field for field in required if field not in check]
+        if missing:
+            raise LiveRunError(
+                f"{location} ({kind}): missing required field(s): {', '.join(missing)}"
+            )
+        for field in required:
+            if not isinstance(check[field], str) or not check[field].strip():
+                raise LiveRunError(
+                    f"{location} ({kind}): field '{field}' must be a non-empty string"
+                )
+        if "target" in check and (
+            not isinstance(check["target"], str) or not check["target"].strip()
+        ):
+            raise LiveRunError(
+                f"{location} ({kind}): field 'target' must be a non-empty string when present"
+            )
+        if "flags" in check:
+            flags = check["flags"]
+            if not isinstance(flags, str) or any(flag != "i" for flag in flags):
+                raise LiveRunError(
+                    f"{location} ({kind}): flags must be a string containing only 'i' "
+                    f"(got {flags!r})"
+                )
+        for field in ("path", "sibling"):
+            if field in check and field in required:
+                _assertion_path(check[field], field, location)
+        if kind in REGEX_ASSERTION_TYPES:
+            pattern = check["pattern"]
+            flags = re.IGNORECASE if "i" in str(check.get("flags", "")) else 0
+            try:
+                re.compile(pattern, flags)
+            except re.error as error:
+                raise LiveRunError(
+                    f"{location} ({kind}): invalid regular expression {pattern!r}: {error}; "
+                    "fix the pattern before running"
+                ) from error
+        if kind == "hash_unchanged":
+            relative = _assertion_path(check["path"], "path", location)
+            if not (fixture / relative).is_file():
+                raise LiveRunError(
+                    f"{location} (hash_unchanged): path '{relative}' is not a file in fixture/; "
+                    "hash_unchanged requires an existing fixture file (outputs created during "
+                    "the run use file_exists, is_symlink, is_regular_file, "
+                    "content_equals_sibling, file_matches, or file_not_matches)"
+                )
+
+
 def load_scenario(name: str) -> dict[str, Any]:
     directory = LIVE_DIR / name
     manifest = directory / "scenario.json"
@@ -335,9 +424,29 @@ def load_scenario(name: str) -> dict[str, Any]:
         raise LiveRunError(f"scenario '{name}': prompt file is missing")
     if not (directory / "fixture").is_dir():
         raise LiveRunError(f"scenario '{name}': fixture/ directory is missing")
-    for variant, config in scenario.get("variants", {}).items():
-        if not (directory / config.get("assertions", "")).is_file():
+    variants = scenario.get("variants", {})
+    if not isinstance(variants, dict):
+        raise LiveRunError(f"scenario '{name}': 'variants' must be a JSON object")
+    for variant, config in variants.items():
+        if not isinstance(config, dict):
+            raise LiveRunError(
+                f"scenario '{name}' variant '{variant}': config must be a JSON object"
+            )
+        assertions_file = config.get("assertions")
+        if not isinstance(assertions_file, str) or not assertions_file:
+            raise LiveRunError(
+                f"scenario '{name}' variant '{variant}': 'assertions' file is not declared"
+            )
+        assertions_path = directory / assertions_file
+        if not assertions_path.is_file():
             raise LiveRunError(f"scenario '{name}' variant '{variant}': assertions missing")
+        try:
+            checks = json.loads(assertions_path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as error:
+            raise LiveRunError(
+                f"scenario '{name}' variant '{variant}': assertions file is not valid JSON: {error}"
+            ) from error
+        validate_assertions(checks, scenario=name, variant=variant, fixture=directory / "fixture")
     return scenario
 
 

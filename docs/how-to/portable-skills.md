@@ -170,6 +170,16 @@ Skill-text and contract changes follow the three-speed verification model.
 
 A reproducible failure first becomes a speed-1 regression, then the affected live scenario reruns green. No fixed repeat count is required for a wording edit.
 
+### Behavior-Change Evidence
+
+When a behavior change is measured with live runs or acceptance probes, record implementation and effect separately. For each side (guided and control) record:
+
+- **M (mechanism applied):** that the intended mechanism ran, with the transcript line quoted; skill wording alone is not evidence.
+- **G (held-out assertion effect):** the observable outcome from the held-out assertions, with pass counts and the paired delta; when both sides pass, label the result an explicit **null result**, not a win.
+- **Negative control:** for every new or changed assertion, confirm offline that it fails against a deliberately bad artifact, such as an empty reply or an untouched fixture, before spending model runs.
+
+Pair the runs through `scripts/live_compare.py` (`task live:compare`) for descriptive per-scenario deltas, exact McNemar p-values for single-seed binary outcomes, and a task/scenario-clustered bootstrap interval. Five paired repeats per side are underpowered for small effects; p-values and intervals are descriptive, never a gate. No LLM judge stands in for the recorded observations, and the OpenSpec archive gate policy is unchanged: archive only with a clean strict validation and a verify report with no findings or suggestions.
+
 ## Boundaries
 
 - Portable skills are self-contained and do not depend on the repository or the

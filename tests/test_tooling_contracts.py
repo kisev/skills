@@ -466,3 +466,25 @@ def test_verification_rules_follow_the_three_speed_model() -> None:
     assert "live_runner.py run --all" in sweep
     release = (ROOT / ".agents/skills/project-release/SKILL.md").read_text(encoding="utf-8")
     assert "task live:sweep" in release
+
+
+def test_behavior_change_evidence_methodology_and_compare_surface() -> None:
+    portable_en = (ROOT / "docs/how-to/portable-skills.md").read_text(encoding="utf-8").lower()
+    portable_ru = (ROOT / "docs/ru/how-to/portable-skills.md").read_text(encoding="utf-8").lower()
+    live_en = (ROOT / "docs/how-to/live-runs-ccr.md").read_text(encoding="utf-8").lower()
+    live_ru = (ROOT / "docs/ru/how-to/live-runs-ccr.md").read_text(encoding="utf-8").lower()
+    for text in (portable_en, portable_ru, live_en, live_ru):
+        assert "scripts/live_compare.py" in text
+        assert "task live:compare" in text
+        assert "llm" in text
+    for text in (portable_en, portable_ru):
+        assert "m (" in text and "g (" in text
+        assert "null result" in text
+        assert "negative control" in text or "негативный контроль" in text
+    assert "underpowered" in portable_en and "underpowered" in live_en
+    assert "недостаточны" in portable_ru and "недостаточны" in live_ru
+    taskfile = (ROOT / "taskfile.yml").read_text(encoding="utf-8")
+    assert "  live:compare:\n" in taskfile
+    assert "scripts/live_compare.py" in taskfile
+    registry = json.loads((ROOT / "gate-registry.json").read_text(encoding="utf-8"))
+    assert all("live:compare" not in json.dumps(layer) for layer in registry["layers"])

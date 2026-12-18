@@ -37,8 +37,10 @@ task live:preflight -- --profile evals/live/profiles/codex.json
 ```
 
 The preflight verifies the profile file, the host CLI, the host-side profile
-where the host has one, and every scenario format — without any model call.
-Every red line names the exact repair.
+where the host has one, and every scenario format — including every assertion
+definition (known type, required fields, regex compilation, safe relative
+paths, and existing fixture files for `hash_unchanged`) — without any model
+call. Every red line names the exact repair.
 
 ## Run a scenario
 
@@ -63,6 +65,52 @@ run uses its `workspace-write` sandbox; the run also fingerprints the bounded
 host-side engine state before and after and records any drift in the report —
 informational evidence of session artifacts, the documented cost of the real
 HOME, not a leak.
+
+## Compare paired runs
+
+`task live:compare -- <manifest>` reads recorded reports through
+`scripts/live_compare.py` without changing them; it is descriptive evidence,
+never a gate. A manifest names conditions `a` and `b`, one declared variant per
+condition (paired pressure runs use `no-guidance` and `default`), and a map of
+`<scenario>/<id>` keys to report files. Both conditions must have the identical
+key set, and every report must match its key scenario and declared variant, or
+the helper refuses the manifest.
+
+```json
+{
+  "schema": "live-compare/v1",
+  "a": {
+    "label": "no-guidance",
+    "variant": "no-guidance",
+    "runs": {
+      "mr-review-replies/1": ".build/live-runs/run-a/report.json"
+    }
+  },
+  "b": {
+    "label": "guided",
+    "variant": "default",
+    "runs": {
+      "mr-review-replies/1": ".build/live-runs/run-b/report.json"
+    }
+  }
+}
+```
+
+```shell
+task live:compare -- .build/live-runs/compare-manifest.json
+task live:compare -- .build/live-runs/compare-manifest.json --aa
+```
+
+The printed JSON report contains per-scenario deltas, exact McNemar p-values
+for single-seed binary outcomes (omitted when repeated seeds are present), a
+bootstrap interval clustered by task/scenario, and an A/A check when comparing a
+condition with itself (`--aa` or identical inputs). Five paired repeats per side
+are underpowered; treat p-values and intervals as descriptive. Record M
+(mechanism applied, quoted from the transcript) separately from G (held-out
+assertion effect), label both-sides-pass outcomes as explicit null results, and
+check changed assertions offline against a deliberately bad artifact before a
+live run. No LLM judge replaces these observations, and the OpenSpec archive
+gate policy is unchanged.
 
 ## Cross-host evidence
 

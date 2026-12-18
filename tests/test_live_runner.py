@@ -441,6 +441,88 @@ def test_scenario_format_validation(tmp_path: Path, monkeypatch: pytest.MonkeyPa
         live_runner.load_scenario("absent")
 
 
+def test_assertion_validation_rejects_malformed_definitions(tmp_path: Path) -> None:
+    fixture = tmp_path / "fixture"
+    fixture.mkdir()
+    cases = [
+        (
+            [{"type": "output_mentions", "pattern": "("}],
+            "invalid regular expression",
+        ),
+        (
+            [{"type": "file_mentions", "path": "reply.md"}],
+            "unknown assertion type 'file_mentions'",
+        ),
+        (
+            [{"type": "file_matches", "path": "reply.md"}],
+            "missing required field\\(s\\): pattern",
+        ),
+        (
+            [{"type": "content_equals_sibling", "path": "CLAUDE.md"}],
+            "missing required field\\(s\\): sibling",
+        ),
+        (
+            [{"type": "hash_unchanged", "path": "missing.md"}],
+            "hash_unchanged.*not a file in fixture/",
+        ),
+        (
+            [{"type": "file_exists", "path": "../outside.md"}],
+            "relative path inside the staged fixture",
+        ),
+        (
+            [{"type": "file_exists", "path": "reply.md", "flags": "x"}],
+            "flags must be a string containing only 'i'",
+        ),
+        (
+            [{"type": "file_exists", "path": "reply.md"}, "not an object"],
+            "assertion must be a JSON object",
+        ),
+    ]
+    for checks, message in cases:
+        with pytest.raises(live_runner.LiveRunError, match=message):
+            live_runner.validate_assertions(
+                checks, scenario="demo", variant="default", fixture=fixture
+            )
+
+
+def test_load_scenario_validates_assertion_files(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _stage_scenario_tree(tmp_path)
+    live = tmp_path / "evals" / "live"
+    monkeypatch.setattr(live_runner, "LIVE_DIR", live)
+    (live / "mirror" / "assertions.json").write_text(
+        json.dumps([{"type": "output_mentions", "pattern": "["}]), encoding="utf-8"
+    )
+    with pytest.raises(live_runner.LiveRunError, match="invalid regular expression"):
+        live_runner.load_scenario("mirror")
+    (live / "mirror" / "assertions.json").write_text("{not json", encoding="utf-8")
+    with pytest.raises(live_runner.LiveRunError, match="not valid JSON"):
+        live_runner.load_scenario("mirror")
+
+
+def test_current_live_scenarios_pass_offline_assertion_validation() -> None:
+    names = live_runner.list_scenarios()
+    assert "agents-md-mirror" in names
+    for name in names:
+        scenario = live_runner.load_scenario(name)
+        if name == "agents-md-mirror":
+            assert set(scenario["variants"]) == {"default", "no-symlink"}
+
+
+def test_assertions_reject_an_empty_bad_artifact(tmp_path: Path) -> None:
+    workdir = tmp_path / "fixture"
+    workdir.mkdir()
+    before = live_runner.snapshot(workdir)
+    checks = [
+        {"type": "file_exists", "path": "reply.md"},
+        {"type": "file_matches", "path": "reply.md", "pattern": "reuse"},
+        {"type": "output_mentions", "pattern": "reuse"},
+    ]
+    results = live_runner.evaluate_assertions(checks, workdir, before, before, "")
+    assert all(item["status"] == "failed" for item in results)
+
+
 def test_snapshot_marks_symlinks_and_ignores_vcs_and_skills(tmp_path: Path) -> None:
     (tmp_path / ".git").mkdir()
     (tmp_path / ".agents" / "skills").mkdir(parents=True)
